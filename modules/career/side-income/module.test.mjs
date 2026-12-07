@@ -58,7 +58,9 @@ test("the share to set aside: the tax this income adds over what comes in, worke
   near(d.setAside.yearly, se.businessTax); near(d.setAside.rate, se.businessTax / 7600); near(d.setAside.quarter, se.businessTax / 4);
   assert.ok(d.setAside.rate > 0.25 && d.setAside.rate < 0.35, "22% income tax and 14.1% self-employment tax, less the deductions they bring");
   const st = compute(withMonths(VALS, (q) => { q.taxes.state = { rate: 0.05 }; }), { today: TODAY });
-  near(st.setAside.yearly, st.setAside.federal + 0.05 * se.net, 1e-6); near(st.setAside.rate, st.setAside.yearly / 7600);
+  // the state's rate on the profit less half the self-employment tax, as Small business works it (uy-y4, 2026-12-07; it was 0.05 x the whole profit)
+  near(st.setAside.stateBase, se.net - se.half, 1e-6); near(st.setAside.state, 0.05 * (se.net - se.half), 1e-6);
+  near(st.setAside.yearly, st.setAside.federal + 0.05 * (se.net - se.half), 1e-6); near(st.setAside.rate, st.setAside.yearly / 7600);
   // expenses on the Self-employment page lower the share of each payment
   const ex = compute(withMonths(VALS, (q) => { q.whatIfs.selfEmployment = { expenses: 3800 }; }), { today: TODAY });
   assert.ok(ex.setAside.rate < d.setAside.rate * 0.6);

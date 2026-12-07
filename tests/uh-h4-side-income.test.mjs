@@ -58,7 +58,9 @@ const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "u
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.message) }; } };
 const mod = await import(pathToFileURL(path.join(ROOT, "modules/career/side-income/compute.js")).href);
 const ALL = await plans();
-const figures = (plan) => Object.fromEntries(Object.entries(variants(plan, mod)).map(([k, p]) => [k, run(() => mod.compute(structuredClone(p), { today: T }))]));
+// (usability batch uy, track y4, 2026-12-07: the state part is now the rate on the profit less half the self-employment tax; tests/uy-y4-fields-back.mjs puts the old state part back before the digest)
+const { y4FieldsBack } = await import("./uy-y4-fields-back.mjs");
+const figures = (plan) => Object.fromEntries(Object.entries(variants(plan, mod)).map(([k, p]) => [k, y4FieldsBack("career/side-income", run(() => mod.compute(structuredClone(p), { today: T })), p, T)]));
 
 if (process.env.UH_H4_PRINT) {
   const json = { note: "digests of career/side-income compute() before finding p5-side-income-open-12 (commit 94c4294); tests/uh-h4-side-income.test.mjs says how to write them again", today: T, plans: {} };

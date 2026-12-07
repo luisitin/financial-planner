@@ -8,7 +8,7 @@
   its name, holder and monthly amount.
 - `whatIfs.sideIncome = { [incomeId]: { months: { "YYYY-MM": amount } } }`: what came in each of the last twelve whole
   months, typed on this page (blank = not known, 0 = nothing came).
-- The Self-employment page's tax on the household's business income (`taxes/self-employment`: `businessTax`, `net`),
+- The Self-employment page's tax on the household's business income (`taxes/self-employment`: `businessTax`, `net`, `half`),
   and the State tax page's rate (`taxes/state`), worked on a copy of the plan with every side income that has enough
   typed months at its months' average (the share to set aside); and whether the whole return needs quarterly payments,
   what is behind and the next one (`taxes/estimated`: `needsEstimates`, `overdue`, `nextDue`, `harbour`), worked on the
@@ -16,7 +16,7 @@
 - Writes `whatIfs.sideIncome` (the twelve boxes, or the quick way's usual month in each of them: `sameEachMonth`); "Count on ..." saves `income[].countOn` (the careful figure); the Income page's amount stays.
 
 ## Outputs
-`compute(plan, { today })` -> `{ ready, year, months, items: [{ id, name, personName, monthly, period, typedMonths, stats, enough, countOn, gap, below }], setAside: { rate, yearly, quarter, federal, state, stateKnown, stateAverage, onAverage } | null, estimates: { needed, nextDue, overdue, harbour }, rules, notes }`;
+`compute(plan, { today })` -> `{ ready, year, months, items: [{ id, name, personName, monthly, period, typedMonths, stats, enough, countOn, gap, below }], setAside: { rate, yearly, quarter, federal, state, stateBase, stateKnown, stateAverage, onAverage } | null, estimates: { needed, nextDue, overdue, harbour }, rules, notes }`;
 `stats` = `{ n, average, median, low, high, reliable, reached, spread, cushion, deepest, zeros }`.
 
 ## Formulas
@@ -35,7 +35,17 @@
 - **The tax**, worked on what comes in on average (the months typed), so that counting on the careful figure does not
   shrink it: this income adds = the Self-employment page's `businessTax` (self-employment tax on 92.35% of profit,
   federal income tax with half of it and the 20% business deduction off, the 0.9% extra Medicare tax) + the state's
-  rate × the profit. **Set aside from every payment** (the tile) = that ÷ what comes in before expenses (so expenses lower it, and the $400
+  rate × (the profit − half the self-employment tax) (`setAside.stateBase` = `max(0, net − half)`, the Self-employment
+  page's `net` and `half`): half of the self-employment tax comes off income before adjusted gross income (Schedule 1
+  (Form 1040) 2026, line 15 "Deductible part of self-employment tax"; IRC 164(f); IRS Topic no. 554, read on 2026-12-07
+  at irs.gov/taxtopics/tc554 and irs.gov/pub/irs-pdf/f1040s1.pdf), and a state return that starts from federal adjusted
+  gross income carries that through. Small business works its state part the same way, so with nothing extra typed
+  there (no health premiums, no retirement money, no costs of its own) and no months typed here, the two pages say the
+  same tax to the cent (the round 8 freelancer: state 3,189.54, the year 19,087.98 on both). They can still differ: months
+  typed here (the tax is then worked on their average); health premiums, retirement money or costs typed on Small
+  business (it takes them off its state base too); and the invented family's $30 until the Self-employment page changes
+  (below). Before 2026-12-07 this page took the rate on the whole profit ($19,330.44 for the freelancer, $242 more).
+  **Set aside from every payment** (the tile) = that ÷ what comes in before expenses (so expenses lower it, and the $400
   line cannot make a $100 step look like the rate). A quarter = ÷ 4. The state part is an average when it comes from
   last year's return (a note says so).
 - **Quarterly payments**: whether the whole return needs them, what is behind and the next one come from the Estimated
@@ -151,7 +161,8 @@ Test: `module.test.mjs` ("one record for both halves").
   on the Income page's amount; never `onAverage`): "Set aside about {yearly / 12} a month for tax from your {monthly}",
   then "That is about {rate} of each payment, {yearly} a year. Say below how it comes in to see what to count on each
   month." The invented family reads "Set aside about $185 a month for tax from your $600"; the freelancer (round 8)
-  "Set aside about $1,611 a month for tax from your $6,500". The tax card's year sentence moved up there (said once);
+  "Set aside about $1,591 a month for tax from your $6,500" ($1,611 before the state part was worked on the profit less
+  half the self-employment tax, 2026-12-07). The tax card's year sentence moved up there (said once);
   the card keeps its title, its tile, the quarterly sentence and the two links. No new sum: compute() is unchanged.
   Several side incomes, an average from typed months or no tax keep the old hero; an answer keeps "Count on $X a month."
 - Not ready: "This page works out what your plan can count on each month, and the tax to set aside." and "First add it on
@@ -161,9 +172,12 @@ Test: `module.test.mjs` ("one record for both halves").
 - Side income and Small business do not always say the same tax. For the family's $600 a month this page says $2,225 a
   year and Small business $2,255: the self-employment tax (1,017.33) and the 20% business deduction (1,338.27) agree;
   the $30 is all in the income-tax part (Small business 1,237.68, this page through taxes/self-employment 1,207.68). For
-  the round 8 freelancer it is $19,087.98 here against $19,330.44 there ($242), traced only to the state part. The
-  highFreelancer, landlordBusiness and stockAndBusiness households agree to the cent. The cause is not settled (whether
-  the child credit or the state's treatment of half the self-employment tax), so neither page quotes the other's figure;
+  the round 8 freelancer it was $19,330.44 here against $19,087.98 there ($242), all in the state part: this page took
+  the state's rate on the whole profit, Small business on the profit less half the self-employment tax. Since
+  2026-12-07 this page does the same and both say $19,087.98 (tests/uy-y4-side-state.test.mjs). The
+  highFreelancer, landlordBusiness and stockAndBusiness households agree to the cent. The family's $30 comes from the
+  Self-employment page (it lowers income by the 20% business deduction before the child care credit's rate is read), so
+  this page does not copy Small business's figure; neither page quotes the other's figure;
   "Forms and records" says in one sentence that the Small business page works the same tax in more detail with what is
   typed there, so its figure can differ a little. One shared figure is later.
 - Tests: tests/uw-w4-side-business.test.mjs (every ARCHETYPES base plan, the qa/fixtures plans and round 8, on

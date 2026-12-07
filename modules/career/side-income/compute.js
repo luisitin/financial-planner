@@ -48,7 +48,7 @@ export function monthStats(values, labels = []) {
 /**
  * compute(plan, { today }) -> {
  *   ready, year, months (labels), items: [{ id, key (chainId: where its months are kept, `whatIfs.sideIncome[key]`), name, personName, monthly (Income page), period, typedMonths, stats, enough, countOn, counted (income[].countOn on file, or null), gap, below }],
- *   setAside: { rate (of each payment received), yearly (the tax this income adds), quarter, federal, state, stateKnown, stateAverage, onAverage } | null,
+ *   setAside: { rate (of each payment received), yearly (the tax this income adds), quarter, federal, state, stateBase (the profit less half the self-employment tax: what the state's rate is applied to), stateKnown, stateAverage, onAverage } | null,
  *   estimates: { needed, nextDue: { due, label, amount } | null (the next quarter not yet past), overdue: { due, label, amount } | null (past quarters not paid), harbour (the safe amount's rule) } (the whole return on the plan as it is, from the Estimated payments page),
  *   rules: { year (of the table used), stale, form1099NEC, form1099K: { apps: { amount, payments }, cards }, mileage, mileageSteps }, notes
  * }
@@ -89,11 +89,14 @@ export function compute(plan, params = {}) {
   let setAside = null;
   if (se.ready && se.net > 0) {
     // the share of each payment received: the year's tax this income adds (self-employment, federal income and the
-    // 0.9% Medicare tax, from the Self-employment page; the state's rate on the profit) over what comes in before expenses
+    // 0.9% Medicare tax, from the Self-employment page; the state's rate on the profit less half the self-employment tax,
+    // which comes off income before adjusted gross income: Schedule 1 (Form 1040) line 15, IRC 164(f), as Small business
+    // works it) over what comes in before expenses
     const gross = computeIncome(taxPlan, { today }).active.filter((x) => x.type === "business" && x.taxable !== false && x.period !== "once").reduce((t, x) => t + x.yearly, 0);
-    const state = (st.rate ?? 0) * se.net;
+    const stateBase = Math.max(0, se.net - se.half);
+    const state = (st.rate ?? 0) * stateBase;
     const yearly = se.businessTax + state;
-    setAside = { rate: gross > 0 ? yearly / gross : 0, yearly, quarter: yearly / 4, federal: se.businessTax, state, stateKnown: st.rate !== null, stateAverage: st.method === "prior", onAverage };
+    setAside = { rate: gross > 0 ? yearly / gross : 0, yearly, quarter: yearly / 4, federal: se.businessTax, state, stateBase, stateKnown: st.rate !== null, stateAverage: st.method === "prior", onAverage };
     if (st.rate === null) notes.push("Your state's income tax is not in the share to set aside: set its rate on the State tax page.");
     else if (st.method === "prior") notes.push("The state part uses last year's average state rate; the tax on extra income is often higher.");
   }

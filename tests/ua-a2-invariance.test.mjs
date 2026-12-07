@@ -46,6 +46,8 @@ const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "u
 // (usability batch ud, track d3, 2026-11-29: a goal on the Timeline reads "by <date>", never "due"; tests/ud-d3-words-back.mjs
 // puts those words back before the digest, so the stored digests stand and every figure is still compared)
 const { udWordsBack } = await import("./ud-d3-words-back.mjs");
+// (usability batch uy, track y4, 2026-12-07: Side income's state part is the rate on the profit less half the self-employment tax, as on Small business; tests/uy-y4-fields-back.mjs puts the old state part back)
+const { y4FieldsBack } = await import("./uy-y4-fields-back.mjs");
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.message) }; } };
 const mods = {};
 for (const key of PAGES) mods[key] = await imp(`modules/${key}/compute.js`);
@@ -68,7 +70,7 @@ if (process.env.PRINT) {
     for (const { name, plan } of ALL) {
       const now = figures(plan);
       for (const key of PAGES) {
-        assert.equal(digest(udWordsBack(key, now[key], T)), before.plans[name][key], `${name}: ${key} moved`);
+        assert.equal(digest(y4FieldsBack(key, udWordsBack(key, now[key], T), plan, T)), before.plans[name][key], `${name}: ${key} moved`);
         checked++;
         if (now[key] && !now[key].threw && (now[key].ready ?? now[key].hasData ?? true)) answered++;
       }
