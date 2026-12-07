@@ -1,0 +1,504 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8a5a87e..76b0ff0 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Estate documents names each paper as people say it: one adult reads "Your papers" with "Your will", "Your financial power of attorney" (was "Will: You" under "For the household"), a couple "For each of you" with "Ana's will", "Bo's will", and "For the household" holds only "Guardian for the children"; the intro is two sentences with the rest under "More about these papers · one lawyer visit"; Estate documents and Legacy goals end with "More on this" questions ("Who is named on each account and policy? Beneficiary audit ›", "Would the estate or a state tax it? Estate tax ›").
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/estate/beneficiaries/README.md b/modules/estate/beneficiaries/README.md
+index 565213e..50a0ebf 100644
+--- a/modules/estate/beneficiaries/README.md
++++ b/modules/estate/beneficiaries/README.md
+@@ -27,7 +27,7 @@
+   the sum counts every account with no one named, and a joint account may still pass straight to the other owner; critic
+   F4, 2026-11-13), or, when those hold nothing yet, "Name someone on it now, so it goes straight to the people you
+   choose." ("on each now, so they go ..." for more than one);
+-- "Everyone has someone named; 2 need a look" with "Tap the ones marked ⚠️ to see what to fix.";
++- "Everyone has someone named; 2 need a look" with "Tap the ones marked “needs a look” to see what to fix.";
+ - "Every account and policy has someone named, and a backup" with "Check them again every few years, and after a birth,
+   a death, a marriage or a divorce."
+ One filled button: the next one to do ("Name someone on Chase checking", or "See what to fix: ..."), which opens that
+@@ -54,3 +54,10 @@ button and More on this, the six-row cut, and S11 (the green line names the new
+ - Done 2026-11-13: the list prints in Reports > If something happens to us (who is named on each account and policy).
+ 
+ Review 2026-11-06 (round 7): the 401(k) spouse flag ("you are not the main beneficiary ... unless you signed a waiver", "your spouse is not ...") and the born-after flag ("you were born after it was last checked") say you/your for the unnamed first adult ("Me") and "your spouse" for the setup's "My spouse", with the verb to match; typed names read as before, and the quick-pick chips keep the names as labels (core/words.js). Words only. Test: "the first adult left unnamed ("Me") and the setup's "My spouse": the flags say you and your spouse".
++
++## Usability review 2026-11-26 (uo-o3: p10-12, p10-16)
++Each row's mark is words in the app's pill after the account's name, never an emoji: "no one named yet" (amber), "looks
++right" (green), "needs a look" (amber), from `markOf(x)` in view.js. The row button's spoken name says it first
++(`rowLabel(x)`: "Chase checking: no one named yet, add who"), then the names, the flags and the value. It never was a tick
++box: tapping the row still opens its form, and there is no "checked" state (lead's decision). Tests: module.test.mjs,
++tests/uo-o3-estate.test.mjs.
+diff --git a/modules/estate/beneficiaries/module.test.mjs b/modules/estate/beneficiaries/module.test.mjs
+index 0d221e0..0925920 100644
+--- a/modules/estate/beneficiaries/module.test.mjs
++++ b/modules/estate/beneficiaries/module.test.mjs
+@@ -130,10 +130,11 @@ test("the headline, one written sentence per case (R3, R5)", () => {
+   const look = everyone(); look.estate.beneficiaries[0].contingent = [];
+   const l = compute(look, { today: TODAY });
+   assert.equal(headlineOf(l), "Everyone has someone named; 1 needs a look");
+-  assert.equal(ledeOf(l, usd), "Tap the one marked ⚠️ to see what to fix.");
++  // (uo-o3, p10-12: the mark is the words "needs a look", no longer an emoji)
++  assert.equal(ledeOf(l, usd), "Tap the one marked “needs a look” to see what to fix.");
+   const look2 = everyone(); look2.estate.beneficiaries[0].contingent = []; look2.estate.beneficiaries[1].contingent = [];
+   assert.equal(headlineOf(compute(look2, { today: TODAY })), "Everyone has someone named; 2 need a look");
+-  assert.equal(ledeOf(compute(look2, { today: TODAY }), usd), "Tap the ones marked ⚠️ to see what to fix.");
++  assert.equal(ledeOf(compute(look2, { today: TODAY }), usd), "Tap the ones marked “needs a look” to see what to fix.");   // (uo-o3: words, not ⚠️)
+   const ok = compute(everyone(), { today: TODAY });
+   assert.equal(headlineOf(ok), "Every account and policy has someone named, and a backup");
+   assert.equal(ledeOf(ok, usd), "Check them again every few years, and after a birth, a death, a marriage or a divorce.");
+@@ -146,12 +147,13 @@ test("simple first: the sentence, one filled way on (the next one to fill in), t
+   const t = said(s.root);
+   // no busier than the two tiles it replaced (critic F3): the sentence, the way on, then straight to the list; how to
+   // copy the names waits in the form, where it is used
+-  assert.match(t, /^4 of 6 accounts and policies have no one named \$75,700 could go through the courts before anyone gets it\. Name someone on Chase checking Accounts and policies ⬜ Chase checking/);
++  assert.match(t, /^4 of 6 accounts and policies have no one named \$75,700 could go through the courts before anyone gets it\. Name someone on Chase checking Accounts and policies Chase checking no one named yet/);   // (uo-o3, p10-12: the mark in words after the name)
+   assert.ok(!t.includes("Copy each name"), "the copying hint is in the form, not on the first view");
+   const words = (x) => x.split(" ").filter((w) => /[A-Za-z0-9$]/.test(w)).length;
+   // the family with nothing named: 97 words before this page opened simple first, 141 with the long lede, the hint and
+   // the questions; now the hint is in the form and the lede is short (the rest is the packet's row in More on this)
+-  assert.ok(words(said(draw(withRows([])).root)) <= 110, `${words(said(draw(withRows([])).root))} words on the first view`);
++  // (uo-o3, p10-12: each row's mark is now words, "no one named yet", where an emoji said nothing: 6 rows, 24 words)
++  assert.ok(words(said(draw(withRows([])).root)) <= 135, `${words(said(draw(withRows([])).root))} words on the first view`);
+   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Name someone on Chase checking"], "one filled button");
+   assert.ok(!all(s.root).some((e) => /\bstat\b/.test(e.className)), "the two tiles became the sentence");
+   // the filled button opens that row's form, which starts with where to copy the names from; while a form is open its
+@@ -189,5 +191,5 @@ test("a long list shows six rows, then the rest under one quiet row; a row with
+   assert.equal(textOf(more.querySelector(".fold-title")), "6 more accounts and policies");
+   const shown = all(root).filter((e) => e.className === "eb-t" && !e.closest("details")).map((e) => textOf(e));
+   assert.equal(shown.length, 7);
+-  assert.ok(shown.includes("New savings"), "the one with no one named is kept in sight");
++  assert.ok(shown.some((t) => t.startsWith("New savings")), "the one with no one named is kept in sight");   // (uo-o3: the row's title now carries its mark)
+ });
+diff --git a/modules/estate/beneficiaries/view.js b/modules/estate/beneficiaries/view.js
+index 9c2396c..9c8acb9 100644
+--- a/modules/estate/beneficiaries/view.js
++++ b/modules/estate/beneficiaries/view.js
+@@ -22,10 +22,21 @@ export function ledeOf(d, money) {
+   if (missing > 0 && d.missingValue > 0) return `${money(d.missingValue)} could go through the courts before anyone gets it.`;
+   if (missing === 1) return "Name someone on it now, so it goes straight to the people you choose.";
+   if (missing > 1) return "Name someone on each now, so they go straight to the people you choose.";
+-  if (look === 1) return "Tap the one marked ⚠️ to see what to fix.";
+-  if (look > 1) return "Tap the ones marked ⚠️ to see what to fix.";
++  if (look === 1) return "Tap the one marked “needs a look” to see what to fix.";
++  if (look > 1) return "Tap the ones marked “needs a look” to see what to fix.";
+   return "Check them again every few years, and after a birth, a death, a marriage or a divorce.";
+ }
++/** Each row's mark, in words a person and a screen reader can read (usability review 2026-11-26, p10-12: an empty square
++ * said nothing; it never was a tick box, tapping the row opens its form): [words, pill tone]. */
++export function markOf(x) {
++  if (!x.primary.length) return ["no one named yet", "warn"];
++  return x.ok ? ["looks right", "ok"] : ["needs a look", "warn"];
++}
++/** The row button's spoken name: "<account>: no one named yet, add who", "<account>: needs a look, see what to fix". */
++export function rowLabel(x) {
++  const [w] = markOf(x);
++  return `${x.name}: ${w}${!x.primary.length ? ", add who" : x.ok ? "" : ", see what to fix"}`;
++}
+ /** The one to do next: the first with no one named, else the first that needs a look. */
+ const nextOf = (d) => d.items.find((x) => !x.primary.length) ?? d.items.find((x) => !x.ok) ?? null;
+ 
+@@ -37,7 +48,7 @@ const STYLE = `
+ .eb-root .eb-list > li { border-bottom: 1px solid var(--line); }
+ .eb-root .eb-list > li:last-child { border-bottom: 0; }
+ .eb-root .eb-row { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 52px; padding: 10px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+-.eb-root .eb-ic { flex: none; width: 24px; text-align: center; }
++.eb-root .eb-t .pill { margin-left: 0; font-weight: 400; }
+ .eb-root .eb-body { flex: 1; min-width: 0; }
+ .eb-root .eb-t { font-weight: 600; }
+ .eb-root .eb-d { color: var(--text-2); font-size: var(--fs-sm); }
+@@ -87,12 +98,16 @@ export function render(page, ctx) {
+     const others = x.flags.filter((f) => !minorText.has(f));
+     const sentence = (f) => f[0].toUpperCase() + f.slice(1) + ".";
+     const draw = () => {
+-      li.replaceChildren(ui.h("button", { type: "button", class: "eb-row", "aria-expanded": openKey === x.key ? "true" : "false", onClick: () => { openKey = openKey === x.key ? null : x.key; redraw(); } },
+-        ui.h("span", { class: "eb-ic" }, !x.primary.length ? "⬜" : x.ok ? "✅" : "⚠️"),
+-        ui.h("span", { class: "eb-body" }, ui.h("div", { class: "eb-t" }, x.name),
+-          ui.h("div", { class: "eb-d" }, x.primary.length ? `${names(x.primary)}${x.contingent.length ? `; then ${names(x.contingent)}` : ""}` : `${x.typeLabel}: ${x.form}`),
+-          x.primary.length ? [...minorText].map((t) => ui.h("div", { class: "eb-f eb-minor" }, sentence(t))) : null,
+-          others.length && x.primary.length ? ui.h("div", { class: "eb-f" }, others.map((f) => f[0].toUpperCase() + f.slice(1)).join(". ") + ".") : null),
++      // the mark is words in the app's pill, after the name (p10-12), and the button says it too
++      const [mark, tone] = markOf(x);
++      const line = x.primary.length ? `${names(x.primary)}${x.contingent.length ? `; then ${names(x.contingent)}` : ""}` : `${x.typeLabel}: ${x.form}`;
++      const minorLines = x.primary.length ? [...minorText].map(sentence) : [];
++      const otherLine = others.length && x.primary.length ? others.map((f) => f[0].toUpperCase() + f.slice(1)).join(". ") + "." : "";
++      li.replaceChildren(ui.h("button", { type: "button", class: "eb-row", "aria-label": [`${rowLabel(x)}.`, `${line}.`, ...minorLines, otherLine, money(x.value)].filter(Boolean).join(" "), "aria-expanded": openKey === x.key ? "true" : "false", onClick: () => { openKey = openKey === x.key ? null : x.key; redraw(); } },
++        ui.h("span", { class: "eb-body" }, ui.h("div", { class: "eb-t" }, `${x.name} `, ui.h("span", { class: `pill ${tone}` }, mark)),
++          ui.h("div", { class: "eb-d" }, line),
++          minorLines.map((t) => ui.h("div", { class: "eb-f eb-minor" }, t)),
++          otherLine ? ui.h("div", { class: "eb-f" }, otherLine) : null),
+         ui.h("span", { class: "eb-v" }, money(x.value))));
+       if (openKey === x.key) li.append(editor(x, () => { openKey = null; redraw(); }));
+     };
+diff --git a/modules/estate/documents/README.md b/modules/estate/documents/README.md
+index 9dc5761..5b96b3c 100644
+--- a/modules/estate/documents/README.md
++++ b/modules/estate/documents/README.md
+@@ -43,3 +43,15 @@ Only one paper's form is open at a time: opening another row, by its name or by
+ - The guardian's form asks "Who would raise the children?" first; the answer is kept in the paper's `notes` (N14).
+ - A guardian typed but not in a signed will yet is said as chosen: the warning reads "You chose who would raise Cy (Aunt Kay). Until a signed will names them, a court would still choose...", the row reads "Chosen: ...", the button "Put the guardian in your will". Needs attention says the same. Choice made without the owner: a name alone does not count as done, since only a signed will does.
+ - For a few hours (6a29d2a, on main) the name was typed into Notes. A guardian with no `who` and a one-line note of up to four words fills the "Who would raise the children?" box from it; it counts as chosen only once Save stores it in `who`. Choice made without the owner: no migration, since an old note cannot be told from a name for sure.
++
++## Usability review 2026-11-26 (uo-o3: p10-05, p10-11, p10-12)
++- Papers are named as people say them: `paperName(item, single)` in compute.js gives "Your will" for one adult (or nobody on
++  file, or an adult left unnamed, "You"/"Me") and "Ruth's will" for each of a couple; household papers keep their names.
++  `paperGroups(d)` heads the list "Your papers" (one adult) or "For each of you" (a couple), "For the household" (only the
++  guardian, with a child under 18) and "Worth having". `adultCount(d)` counts the adults the list is drawn for. Additions
++  only: `label`, `personName` and `nextPaper()`'s words are as they were.
++- The intro is two short sentences ("Tap the square beside a paper to mark it signed..." unchanged); the rest is one shut
++  part of core/ui/more.js, "More about these papers" (kind "item", status "one lawyer visit"), at the intro's own size. A
++  visit that opened it keeps it open across the redraw after a tick or a Save (test "S11"); opening it writes nothing.
++- "More on this" is the shared `links()` card: "Who is named on each account and policy? Beneficiary audit" and "Who could
++  get into your online accounts and photos? Digital assets". Tests: module.test.mjs "S11", tests/uo-o3-estate.test.mjs.
+diff --git a/modules/estate/documents/compute.js b/modules/estate/documents/compute.js
+index 93f6169..7ba286f 100644
+--- a/modules/estate/documents/compute.js
++++ b/modules/estate/documents/compute.js
+@@ -3,7 +3,7 @@
+ // household (a guardian for children under 18, a trust), each one's status, and the reasons to look at
+ // a signed one again: it is old, or a child was born or someone joined the household after it was signed.
+ import { ageOn } from "../../../core/math/dates.js";
+-import { nameIn, verbFor } from "../../../core/words.js";
++import { nameIn, NameOf, verbFor } from "../../../core/words.js";
+ 
+ /** The documents, who needs each, and what it does, in plain words. */
+ export const KINDS = {
+@@ -65,6 +65,38 @@ export function compute(plan, params = {}) {
+   return { items, required: required.length, done, share: required.length ? done / required.length : 0, minors: minors.map((m) => m.name), warnings };
+ }
+ 
++/**
++ * A paper's name as people say it (usability review 2026-11-26, p10-12: rows read "Will: You"). A paper each adult needs
++ * reads "Your will" when one adult (or nobody yet) is on file, "Ruth's will" for each of a couple ("Your will" for an adult
++ * left unnamed, "You" or "Me"); a household paper keeps its own name ("Guardian for the children"). Pure; words only.
++ * @param {object} x an item of compute()
++ * @param {boolean} single true when the plan has at most one adult (`adultCount(d) <= 1`)
++ */
++export function paperName(x, single) {
++  if (KINDS[x?.kind]?.per !== "adult") return x?.label ?? "";
++  const l = String(x.label ?? "");
++  const lower = /^[A-Z][A-Z]/.test(l) ? l : l.charAt(0).toLowerCase() + l.slice(1);   // "HIPAA release" keeps its capitals
++  return `${single ? "Your" : NameOf(x.personName)} ${lower}`;
++}
++/** The same name inside a sentence ("Mark your will signed"). */
++export const paperNameIn = (x, single) => { const n = paperName(x, single); return n.startsWith("Your ") ? `y${n.slice(1)}` : n; };
++/** How many adults the list is drawn for (one set of per-adult papers each; nobody on file counts as one). */
++export const adultCount = (d) => (d?.items ?? []).filter((x) => x.kind === "will").length;
++/**
++ * The headings of the list, by whose papers they are: "Your papers" (one adult) or "For each of you" (a couple), "For the
++ * household" (only what is the household's own: the guardian), "Worth having" (the optional ones). Each group keeps the
++ * list's order; an empty group is left out. Pure.
++ * @returns {[string, object[]][]}
++ */
++export function paperGroups(d) {
++  const items = d?.items ?? [], single = adultCount(d) <= 1;
++  return [
++    [single ? "Your papers" : "For each of you", items.filter((x) => !x.optional && KINDS[x.kind]?.per === "adult")],
++    ["For the household", items.filter((x) => !x.optional && KINDS[x.kind]?.per !== "adult")],
++    ["Worth having", items.filter((x) => x.optional)],
++  ].filter(([, list]) => list.length);
++}
++
+ /**
+  * The paper to start with, for the page's filled button (stress test MR-7: Needs attention's "Name a guardian" opened a
+  * page with no button on its first screen). The guardian when there are children and none is named; otherwise the first
+diff --git a/modules/estate/documents/module.test.mjs b/modules/estate/documents/module.test.mjs
+index f10d7b9..20d9c84 100644
+--- a/modules/estate/documents/module.test.mjs
++++ b/modules/estate/documents/module.test.mjs
+@@ -86,3 +86,34 @@ test("attack on N14: a guardian typed but not yet in a signed will is said as ch
+   const a = alertsOf(p, { today: "2026-11-11" }).alerts.find((x) => x.id === "guardian-chosen");
+   assert.ok(a && !/No one is named/.test(a.title), a?.title);
+ });
++
++// ---- the page drawn (usability review 2026-11-26, uo-o3: p10-05, p10-11, p10-12)
++const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++const uiKit = await import("../../../core/ui/dom.js");
++const fmtKit = await import("../../../core/format.js");
++const { migrate } = await import("../../../core/schema/migrate.js");
++const { render } = await import("./view.js");
++function drawPage(plan0) {
++  const route = { group: "estate", id: "documents", rest: [], query: {} };
++  const s = { saved: [], root: null, plan: migrate(structuredClone(plan0)) };
++  const go = () => { s.root = new FakeElement("main"); render(s.root, { ui: uiKit, fmt: { ...fmtKit, today: () => TODAY }, plan: s.plan, route, module: { group: "estate", id: "documents" },
++    store: { get: () => s.plan, update: (fn) => { const d = structuredClone(s.plan); fn(d); s.saved.push(d); s.plan = d; go(); } } }); };
++  go();
++  return s;
++}
++const everyEl = (el) => [el, ...el.all()];
++const partOf = (root, id) => everyEl(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
++
++test("S11: after a tick only the paper ticked changes: the intro's open part stays open, and opening it writes nothing", () => {
++  const s = drawPage(familyPlan(TODAY));
++  const about = partOf(s.root, "about");
++  assert.ok(about && !about.hasAttribute("open"), "the rest of the intro starts shut");
++  about.setAttribute("open", ""); about.dispatch("toggle");
++  assert.equal(s.saved.length, 0, "opening the part writes nothing");
++  const tick = everyEl(s.root).find((e) => e.tagName === "BUTTON" && e.getAttribute("aria-label") === "Mark Ana's will signed");
++  assert.ok(tick, "the square has a spoken name with the paper's own name");
++  tick.click();
++  assert.equal(s.saved.length, 1);
++  assert.ok(partOf(s.root, "about")?.hasAttribute("open"), "still open after the redraw");
++  assert.match(textOf(s.root), /Ana's will marked signed\./);
++});
+diff --git a/modules/estate/documents/view.js b/modules/estate/documents/view.js
+index fac6bd1..9071618 100644
+--- a/modules/estate/documents/view.js
++++ b/modules/estate/documents/view.js
+@@ -1,10 +1,12 @@
+ // modules/estate/documents/view.js -- DOM only. How many of the essential papers are signed, then one
+ // row per paper (per person where each adult needs their own), tap to mark it and say where it is kept.
+-import { compute, nextPaper, KINDS, STATUS, REVIEW_YEARS } from "./compute.js";
++import { compute, nextPaper, paperName, paperNameIn, paperGroups, adultCount, KINDS, STATUS, REVIEW_YEARS } from "./compute.js";
++import { part, links } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ let openKey = null;   // the row being edited, kept across the re-render that follows a save
+ let heroRoute = null; // the visit that opened on the intro keeps it, so the first tick does not pull the list up under the thumb
++let aboutRoute = null; // the visit that opened "More about these papers": it stays open across the redraw after a tick (S11)
+ let tickWords = null; // a tick's confirmation: drawn at the foot of the page so nothing above the thumb moves
+ // For a few hours (6a29d2a) the guardian's name was typed into Notes under "Who would raise the children?". A one-line note
+ // of a few words, on a guardian with no `who`, fills the box so the name is not typed again; nothing counts as chosen until
+@@ -43,27 +45,31 @@ export function render(page, ctx) {
+   if (d.done === 0) heroRoute = ctx.route;
+   if (d.done === 0 || heroRoute === ctx.route) root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, "The papers that protect your family"),
+-    ui.h("p", { class: "lede" }, "A will, powers of attorney and a few health papers decide who looks after your children, your money and your medical care if you cannot. Most families put them off; together they usually take one visit to a lawyer, or an online service for simple cases."),
++    // two short sentences on the first view; the rest one quiet tap away, at the intro's own size (usability review
++    // 2026-11-26, p10-05; the rule of p13-hero-size: a fold here saves four lines at 390 px)
++    ui.h("p", { class: "lede" }, "A will and a few signed papers decide who looks after your children, your money and your health if you cannot."),
+     ui.h("p", { class: "muted small" }, "Tap the square beside a paper to mark it signed; tap its name to note where the original is kept."),
++    about(ctx),
+     d.warnings.length ? null : go));
+   else root.append(ui.card(null, ui.row(ui.stat("Signed", `${d.done} of ${d.required}`, d.done === d.required ? "all the essentials" : "essential papers"), ui.stat("To look at again", String(d.items.filter((x) => x.stale).length), `older than ${REVIEW_YEARS} years, or the family has grown since`)), d.warnings.length ? null : go));
+   // a warning (no guardian) carries the button itself, right under what it says
+   d.warnings.forEach((w, i) => { const n = ui.notice("warn", w); if (!i && go) n.append(go); root.append(n); });
+ 
+-  const groups = [["For each of you", d.items.filter((x) => !x.optional && x.personId)], ["For the household", d.items.filter((x) => !x.optional && !x.personId)], ["Worth having", d.items.filter((x) => x.optional)]];
+-  for (const [title, list] of groups) {
+-    if (!list.length) continue;
++  // by whose papers they are (p10-12): "Your papers" for one adult (or nobody on file yet), "For each of you" for a couple;
++  // "For the household" holds only the household's own (the guardian)
++  const single = adultCount(d) <= 1;
++  for (const [title, list] of paperGroups(d)) {
+     const ul = ui.h("ul", { class: "ed-list" });
+     const seen = new Set();
+     for (const x of list) {
+       const first = !seen.has(x.kind); seen.add(x.kind);
+       const li = ui.h("li");
+       const draw = () => {
+-        const name = x.personName ? `${x.label}: ${x.personName}` : x.label;
++        const name = paperName(x, single), nameIn = paperNameIn(x, single);   // "Your will", "Ruth's will" (p10-12)
+         const signed = x.status === "done";
+         // the square is its own 44 px button: one tap marks the paper signed (today), another tap takes it back; it
+         // looked like a tick box but opened a form set to "Not yet" (stress test IE-6)
+-        const tick = ui.h("button", { type: "button", class: "ed-tick", "aria-pressed": signed ? "true" : "false", "aria-label": signed ? `${name}: signed. Tap to mark it not signed` : `Mark ${name} signed`, onClick: () => {
++        const tick = ui.h("button", { type: "button", class: "ed-tick", "aria-pressed": signed ? "true" : "false", "aria-label": signed ? `${name}: signed. Tap to mark it not signed` : `Mark ${nameIn} signed`, onClick: () => {
+           const on = !signed;
+           tickWords = on ? `${name} marked signed. Tap its name to note where the original is kept.` : `${name} marked not signed.`;
+           store.update((p) => {
+@@ -93,7 +99,7 @@ export function render(page, ctx) {
+           { key: "where", label: "Where the original is kept", type: "text", placeholder: "e.g. fire safe at home; the lawyer's office" },
+           notesField,
+         ], { status: x.status, updatedAt: x.updatedAt, where: x.where, notes: x.notes, ...(guardian ? { who: x.who || oldWho(x) } : {}) }, (v) => {
+-          pending = `${x.label} saved.`;
++          pending = `${name} saved.`;
+           openKey = null;
+           store.update((p) => {
+             p.estate = p.estate ?? { documents: [], beneficiaries: [] }; p.estate.documents = p.estate.documents ?? [];
+@@ -112,7 +118,20 @@ export function render(page, ctx) {
+     }
+     root.append(ui.card(title, ul));
+   }
+-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/beneficiaries" }, "Beneficiaries"), ui.h("a", { class: "btn secondary", href: "#/estate/digital" }, "Digital assets"))));
++  // the way on as the questions the pages answer, each with the page's name (p10-11)
++  root.append(links(ctx, [
++    { href: "#/estate/beneficiaries", ask: "Who is named on each account and policy?", says: "Beneficiary audit" },
++    { href: "#/estate/digital", ask: "Who could get into your online accounts and photos?", says: "Digital assets" },
++  ]));
+   if (tickWords) { root.append(ui.notice("ok", tickWords)); tickWords = null; }
+   root.append(ui.h("p", { class: "muted small" }, `What each paper is called and how it is signed differs by state. This list is a reminder, not legal advice: ${Object.keys(KINDS).length} papers most estate lawyers start from.`));
+ }
++
++/** The rest of the intro, one quiet tap away at the intro's own size (p10-05). A visit that opened it keeps it open across
++ * the redraw after a tick or a Save, so nothing above the thumb moves (S11); opening or shutting it writes nothing. */
++function about(ctx) {
++  const ui = ctx.ui;
++  const el = part(ctx, { id: "about", kind: "item", title: "More about these papers", says: "one lawyer visit", open: aboutRoute === ctx.route || undefined, body: [ui.h("p", { class: "lede" }, "The will says who gets what you own and who carries it out. The powers of attorney let someone you trust pay your bills and make medical choices when you cannot; the living will says what care you want. Most families put them off. Together they usually take one visit to a lawyer, or an online service for simple cases.")] });
++  el.addEventListener?.("toggle", () => { const on = typeof el.open === "boolean" ? el.open : el.hasAttribute?.("open"); aboutRoute = on ? ctx.route : null; });
++  return el;
++}
+diff --git a/modules/estate/legacy/README.md b/modules/estate/legacy/README.md
+index 5c01fa5..c7ea5c5 100644
+--- a/modules/estate/legacy/README.md
++++ b/modules/estate/legacy/README.md
+@@ -210,3 +210,10 @@ step on one page would make it read two ways.
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ Remove goes at once (no pop-up): "Cy removed." with one Undo.
++
++## Usability review 2026-11-26 (uo-o3: p10-11)
++The page ends with the shared "More on this" card (`links()` of core/ui/more.js), each row the question and the page's name:
++"Would the estate or a state tax it? Estate tax", "Could you give some of it now, while you are alive? Gifting", "What should
++you write down before seeing a lawyer? Choices to take to a lawyer" (were the bare buttons "Estate tax", "Give some now",
++"Choices for a lawyer"). Not drawn on a plan with nothing on it yet (no one listed and nothing for Who gets what), where the
++first view is the intro and the form (the empty plan's 100-word budget). Test: tests/uo-o3-estate.test.mjs.
+diff --git a/modules/estate/legacy/view.js b/modules/estate/legacy/view.js
+index 0eed6ef..1db43d6 100644
+--- a/modules/estate/legacy/view.js
++++ b/modules/estate/legacy/view.js
+@@ -4,7 +4,7 @@
+ // account forms, the other owner and the will's wishes, with what no one is named for as its own bar. Nothing there is saved.
+ import { KINDS, listedLevers, roomWords, verdictWords, whoGetsWhat, WHO_TITLE, UNNAMED, NOT_ADVICE, GAP_LINKS, ledeWords, detailWords, unnamedWords, gapWords, keptWords, debtWords, ruleWords, goalsWords } from "./compute.js";
+ import { needsWords } from "../../../core/words.js";
+-import { part, parts } from "../../../core/ui/more.js";
++import { part, parts, links } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ let homeSaid = null;  // the home tick box's confirmation, drawn under the box on the next render
+@@ -202,8 +202,13 @@ export function render(page, ctx) {
+     }
+     // one quiet row (gap list, next 60, item 15): who would get what today, one tap away; none while there is nothing to picture
+     if (who?.ready) host.append(parts(ctx, { id: "who", kind: "more", title: WHO_TITLE, says: who.status, body: () => whoBody(ctx, money) }));
+-    host.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/estate-tax" }, "Estate tax"), ui.h("a", { class: "btn secondary", href: "#/estate/gifting" }, "Give some now"),
+-      // the will is what passes it on: the choices to write down before seeing a lawyer (gap design #14)
+-      ui.h("a", { class: "btn secondary", href: "#/estate/will-worksheet" }, "Choices for a lawyer"))));
++    // the way on as the questions the pages answer, each with the page's name (usability review 2026-11-26, p10-11); the will
++    // is what passes it on: the choices to write down before seeing a lawyer (gap design #14). Not on a plan with nothing on
++    // it yet (no one listed, nothing to picture): there the first view is the intro and the form, nothing else to read first
++    if (d.bequests.length || who?.ready) host.append(links(ctx, [
++      { href: "#/estate/estate-tax", ask: "Would the estate or a state tax it?", says: "Estate tax" },
++      { href: "#/estate/gifting", ask: "Could you give some of it now, while you are alive?", says: "Gifting" },
++      { href: "#/estate/will-worksheet", ask: "What should you write down before seeing a lawyer?", says: "Choices to take to a lawyer" },
++    ]));
+   }
+ }
+diff --git a/tests/uo-o3-estate.test.mjs b/tests/uo-o3-estate.test.mjs
+new file mode 100644
+index 0000000..1322c71
+--- /dev/null
++++ b/tests/uo-o3-estate.test.mjs
+@@ -0,0 +1,118 @@
++// tests/uo-o3-estate.test.mjs -- usability review 2026-11-26, job uo-o3 (p10-12, p10-11, p10-05, p10-16): papers named as
++// people say them ("Your will", "Ruth's will") under headings that say whose they are; Estate documents' intro in two short
++// sentences with the rest in one shut part; Beneficiary audit's marks in words (no one named yet, looks right, needs a look);
++// Legacy goals and Estate documents end with "More on this" rows that ask the question and name the page.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { compute as papers, paperName, paperNameIn, paperGroups, adultCount, nextPaper } from "../modules/estate/documents/compute.js";
++import { compute as named } from "../modules/estate/beneficiaries/compute.js";
++import { markOf, rowLabel } from "../modules/estate/beneficiaries/view.js";
++import { compute as legacy } from "../modules/estate/legacy/compute.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { widowPlan } from "../qa/fixtures/widow-plan.mjs";
++import { emptyPlan } from "../core/schema/migrate.js";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++
++const TODAY = "2026-11-26";
++const DOCS = new URL("../modules/estate/documents/view.js", import.meta.url);
++const BEN = new URL("../modules/estate/beneficiaries/view.js", import.meta.url);
++const LEG = new URL("../modules/estate/legacy/view.js", import.meta.url);
++const all = (el) => [el, ...el.all()];
++const cards = (root) => all(root).filter((e) => e.tagName === "SECTION" && /\bcard\b/.test(e.className));
++const headed = (root, h) => cards(root).find((c) => c.querySelector("h2")?.textContent === h);
++const rowNames = (card) => all(card).filter((e) => /\bed-t\b/.test(e.className)).map((e) => textOf(e));
++/** Filled buttons: a button or a link drawn as one, not outlined, not a chip and not a row of a list (the form's Save has no class here). */
++const filled = (root) => all(root).filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && !/secondary|chip|danger|eb-|ed-/.test(e.className));
++
++test("paperName: one adult reads 'Your will'; each of a couple by name; an unnamed adult 'Your'; household papers keep their names", () => {
++  const one = papers(widowPlan(), { today: TODAY });
++  assert.equal(adultCount(one), 1);
++  const will = one.items.find((x) => x.kind === "will");
++  assert.equal(paperName(will, true), "Your will");
++  assert.equal(paperNameIn(will, true), "your will");
++  assert.equal(paperName(one.items.find((x) => x.kind === "hipaa"), true), "Your HIPAA release", "a name in capitals keeps them");
++  const nobody = papers(emptyPlan(), { today: TODAY });
++  assert.equal(adultCount(nobody), 1, "nobody on file counts as one");
++  assert.equal(paperName(nobody.items.find((x) => x.kind === "poaFinance"), true), "Your financial power of attorney");
++  const two = papers(familyPlan(TODAY), { today: TODAY });
++  assert.equal(adultCount(two), 2);
++  assert.deepEqual(two.items.filter((x) => x.kind === "will").map((x) => paperName(x, false)), ["Ana's will", "Bo's will"]);
++  const me = familyPlan(TODAY); me.household.people[0].name = "Me";
++  assert.deepEqual(papers(me, { today: TODAY }).items.filter((x) => x.kind === "will").map((x) => paperName(x, false)), ["Your will", "Bo's will"], "the unnamed first adult reads 'your', once a name is typed it is the name");
++  assert.equal(paperName(two.items.find((x) => x.kind === "guardian"), false), "Guardian for the children");
++  // additions only: the item's own label and nextPaper's words are as they were
++  assert.equal(will.label, "Will"); assert.equal(nextPaper(one).label, "Start here: Will for Ruth");
++});
++
++test("paperGroups: 'Your papers' or 'For each of you'; 'For the household' holds only the guardian, and only with children", () => {
++  const heads = (p) => paperGroups(papers(p, { today: TODAY })).map(([h, l]) => `${h}: ${l.map((x) => x.kind).join(" ")}`);
++  assert.deepEqual(heads(emptyPlan()), ["Your papers: will poaFinance poaHealth livingWill hipaa", "Worth having: trust letter"]);
++  assert.deepEqual(heads(widowPlan()), ["Your papers: will poaFinance poaHealth livingWill hipaa", "Worth having: trust letter"]);
++  const h = heads(familyPlan(TODAY));
++  assert.equal(h[0].split(":")[0], "For each of you"); assert.equal(h[1], "For the household: guardian"); assert.equal(h[2], "Worth having: trust letter");
++});
++
++test("Estate documents, one adult: 'Your papers' with 'Your will', never 'Will: You', and no household heading", async () => {
++  for (const plan of [emptyPlan(), widowPlan()]) {
++    const r = await renderPage(DOCS, plan, TODAY, { route: { group: "estate", id: "documents", rest: [], query: {} } });
++    const t = r.text();
++    assert.ok(!/Will: |: You\b|For the household/.test(t), t.slice(0, 300));
++    assert.deepEqual(rowNames(headed(r.root, "Your papers")).slice(0, 2), ["Your will", "Your financial power of attorney"]);
++    assert.ok(all(r.root).some((e) => e.getAttribute?.("aria-label") === "Mark your will signed"));
++  }
++});
++
++test("Estate documents, a couple with a child: each adult's papers by name, the guardian alone under 'For the household'", async () => {
++  const r = await renderPage(DOCS, familyPlan(TODAY), TODAY, { route: { group: "estate", id: "documents", rest: [], query: {} } });
++  assert.deepEqual(rowNames(headed(r.root, "For each of you")).slice(0, 3), ["Ana's will", "Bo's will", "Ana's financial power of attorney"]);
++  assert.deepEqual(rowNames(headed(r.root, "For the household")), ["Guardian for the children"]);
++});
++
++test("Estate documents' intro: two short sentences, the rest in one shut part with a title and a status; the guide's words stand", async () => {
++  const r = await renderPage(DOCS, emptyPlan(), TODAY, { route: { group: "estate", id: "documents", rest: [], query: {} } });
++  const hero = cards(r.root).find((c) => /\bhero\b/.test(c.className));
++  const shown = all(hero).filter((e) => e.tagName === "P" && !e.closest("details")).map((e) => textOf(e));
++  assert.equal(shown.length, 2);
++  assert.ok(shown.every((x) => x.split(/[.;]\s/).length <= 2 && x.split(" ").length <= 22), shown.join(" | "));
++  assert.equal(shown[1], "Tap the square beside a paper to mark it signed; tap its name to note where the original is kept.");
++  const about = all(hero).find((e) => e.tagName === "DETAILS");
++  assert.equal(about.dataset.part, "about"); assert.ok(!about.hasAttribute("open"));
++  assert.equal(textOf(about.querySelector(".fold-title")), "More about these papers");
++  assert.equal(textOf(about.querySelector(".fold-status")), "one lawyer visit");
++  assert.match(textOf(about), /Most families put them off\. Together they usually take one visit to a lawyer/, "no word of the old intro's advice is lost");
++  assert.equal(filled(r.root).length, 1, "one filled button on the first view");
++});
++
++test("Estate documents and Legacy goals end with 'More on this' rows that ask the question and name the page", async () => {
++  const d = await renderPage(DOCS, familyPlan(TODAY), TODAY, { route: { group: "estate", id: "documents", rest: [], query: {} } });
++  const dl = all(d.root).find((e) => e.dataset?.links !== undefined);
++  assert.equal(textOf(dl), "More on this Who is named on each account and policy? Beneficiary audit › Who could get into your online accounts and photos? Digital assets ›");
++  const l = await renderPage(LEG, familyPlan(TODAY), TODAY, { computeRemote: { "estate/legacy": legacy }, route: { group: "estate", id: "legacy", rest: [], query: {} } });
++  const ll = all(l.root).find((e) => e.dataset?.links !== undefined);
++  assert.equal(textOf(ll), "More on this Would the estate or a state tax it? Estate tax › Could you give some of it now, while you are alive? Gifting › What should you write down before seeing a lawyer? Choices to take to a lawyer ›");
++  assert.deepEqual(all(ll).filter((e) => e.tagName === "A").map((a) => a.getAttribute("href")), ["#/estate/estate-tax", "#/estate/gifting", "#/estate/will-worksheet"]);
++  assert.ok(!all(l.root).some((e) => e.tagName === "A" && /\bbtn\b/.test(e.className) && /^(Estate tax|Give some now|Choices for a lawyer)$/.test(textOf(e))), "no bare page names left");
++  assert.equal(filled(l.root).length, 1, "one filled button on Legacy goals' first view");
++  const empty = await renderPage(LEG, emptyPlan(), TODAY, { computeRemote: { "estate/legacy": legacy }, route: { group: "estate", id: "legacy", rest: [], query: {} } });
++  assert.ok(!all(empty.root).some((e) => e.dataset?.links !== undefined), "a plan with nothing on it: the intro and the form only");
++});
++
++test("Beneficiary audit: each mark in words, in the app's pill; the row button says it; a tap still opens the form", async () => {
++  const p = familyPlan(TODAY);
++  p.estate.beneficiaries = [{ accountId: "a-401", primary: [{ name: "Bo", personId: "p-bo", share: 1 }], contingent: [{ name: "Cy's trust", share: 1 }], reviewedAt: "2026-01-01" }, { accountId: "a-roth", primary: [{ name: "Ana", personId: "p-ana", share: 1 }], contingent: [], reviewedAt: "2026-01-01" }];
++  const d = named(p, { today: TODAY });
++  const by = (id) => d.items.find((x) => x.id === id);
++  assert.deepEqual(markOf(by("a-chk")), ["no one named yet", "warn"]);
++  assert.deepEqual(markOf(by("a-401")), ["looks right", "ok"]);
++  assert.equal(markOf(by("a-roth"))[0], by("a-roth").ok ? "looks right" : "needs a look");
++  assert.equal(rowLabel(by("a-chk")), "Chase checking: no one named yet, add who");
++  assert.equal(rowLabel(by("a-401")), `${by("a-401").name}: looks right`);
++  const r = await renderPage(BEN, p, TODAY, { route: { group: "estate", id: "beneficiaries", rest: [], query: {} } });
++  const t = r.text();
++  assert.ok(!/[⬜✅⚠]/u.test(t), "no emoji carries a meaning");
++  const chase = all(r.root).find((e) => e.tagName === "BUTTON" && /\beb-row\b/.test(e.className) && /^Chase checking: no one named yet, add who\./.test(e.getAttribute("aria-label") ?? ""));
++  assert.ok(chase, "the row's spoken name says the mark");
++  assert.ok(all(chase).some((e) => e.className === "pill warn" && textOf(e) === "no one named yet"));
++  assert.equal(chase.getAttribute("aria-expanded"), "false");
++  assert.equal(r.saved.length, 0, "no new 'checked' state: nothing is written by drawing");
++});

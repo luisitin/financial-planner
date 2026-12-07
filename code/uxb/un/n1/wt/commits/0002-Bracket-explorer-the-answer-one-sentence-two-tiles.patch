@@ -1,7 +1,7 @@
 From 6efbf33 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 22:45:42 +0000
-Subject: [PATCH 2/2] Bracket explorer: the answer, one sentence, two tiles
+Subject: [PATCH 2/3] Bracket explorer: the answer, one sentence, two tiles
 
 Usability review p9-brackets-length, p9-hero-density-everywhere (un-n1). The hero keeps its
 headline and one sentence of about 25 words on what the next dollar costs (compute.js

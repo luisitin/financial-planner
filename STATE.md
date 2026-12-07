@@ -9,7 +9,58 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 00:10 UTC (newest)**
+**Update 2026-12-07 01:05 UTC (newest)**
+
+- LIVE: main = branch = b3852a9 (the claim of batches up, uq, ur). Before it ef68759, live 06:49 PM CST Sun 6 Dec
+  (193,033 tests, 0 fail, live-check OK 169 pages): um m1, m2, m3 (Goals; Policies, Auto home umbrella, Cash-value
+  model; Allocation, Stocks by age) plus the said-once test fix. Batch um is complete; its worktrees are removed.
+  23 of the 30 jobs of the first plan are live.
+- un (n1..n5) all built, checked READY, small faults fixed by the lead (Job offer compare's "$0 a year kept" row
+  with no job; first-view counts lowered for Bracket explorer, Advisor's plan, Job offer compare; design-log notes).
+  Also in n2's worktree: commit "Speed checks time the processor, not the wall clock" (qa/fixtures/cpu-ms.mjs; the
+  five wall-clock speed checks now read process.cpuUsage, limits unchanged). LANDING NOW: background task
+  bwflgeoif, log $SP/land-un2-run.log, 13 commits. The first try stopped while picking: n1 and n4 had each wired a
+  words-back helper into the same two lines of tests/worked-balance-invariance.test.mjs; resolved by hand in the
+  land tree (both imports, n4Back(key, n1Back(key, ...))) and resumed with the new $SP/land-mix-resume.sh
+  <tracks> <commits> "<subject>" <note.py> (the land tree already holds the picks; it runs the rest of
+  land-mix-run.sh). If this landing fails on tests, the picks are still in $SP/land: fix and run land-mix-resume.sh
+  again; if the land tree was reset, re-pick with land-mix-run.sh and redo that one conflict the same way.
+  Notes script: $SP/land-un-note.py (dry-run passed).
+- uo (o1..o5) BUILDING as workflow wazi3zxo4 (run wf_5990d52f-47b) since 00:25 UTC. When it returns: wave-read.py,
+  fix small findings, notes (title_starts in $SP/uxb/uo-claim.txt), land with land-mix-run.sh.
+- ROUND 2 IS PLANNED AND CLAIMED: $SP/uxb/plan/plan2.json holds twelve checked jobs j31..j42 (raw planner output
+  $SP/uxb/plan2/raw.json; what needs the owner's yes and what was dropped: $SP/uxb/plan2/owner-and-dropped.md).
+  Batches made on ef68759 and claimed in b3852a9:
+    up (ports 10000+, $SP/uxb/ux-lean-batch-up.js): p1 = j36 Financial statements, Annual review pack; p2 = j38
+      Contribution limits; p3 = j31 Retirement contributions; p4 = j35 Ask the plan, Plan critic, Explain a page
+      (and additions to modules/ai/health.js); p5 = j39 Performance.
+    uq (ports 10100+, ux-lean-batch-uq.js): q1 = j34 House down payment; q2 = j37 Term vs permanent; q3 = j32
+      Glossary; q4 = j33 Backups, Change log (the icon change is withdrawn: the menu's look is the owner's).
+    ur (ports 10200+, ux-lean-batch-ur.js): r1 = j42 Estimated payments, Tax report, Assumptions; r2 = j40
+      Policies, Auto home umbrella, Holdings; r3 = j41 Gifting, Expected inheritance, Healthcare before 65.
+  Start up when the un landing has finished (one workflow beside a landing, never two):
+    Workflow({scriptPath: "$SP/uxb/ux-wave.js", args: {script: "$SP/uxb/ux-lean-batch-up.js", keys: ["p1","p2","p3","p4","p5"]}})
+  then uq (keys q1..q4) and ur (keys r1..r3) the same way, landing each finished batch while the next builds.
+- New owner items from round 2 planning (on the pipeline page's waiting list, version 61): more page names where
+  the menu and the page's own heading differ (Glossary, House down payment, Term vs permanent, Contribution
+  limits, Performance, Three buckets, Annual review pack, Financial statements, Healthcare before 65); folding
+  the retired household's empty contribution form (R20); a "Back to top" that stays in reach on long pages;
+  House down payment for an owner opening on the answer instead of "Your next home"; own menu icons for Backups
+  and Change log; Settings' AI part naming the helper program on a phone with no computer; whether the Change
+  log's intro may be shortened.
+- Usage at 00:34 UTC: five_hour 49% (resets 03:30 UTC), seven_day 30%, overage-included 25%. The week moved 8
+  points in about 3 hours (five builds, nine planners with nine checkers, the lead). The week, not the clock, is
+  what runs out: one workflow at a time is enough. A planning group costs about as much as a build job.
+- Idea not done (only needed if landings ever run beside four agents): qa/first-view-lib.mjs SETTLE_MS is a wall
+  clock (3 s); under heavy load a page still working out its bad-run figure is counted unsettled and a first-view
+  rule can fail (seen once: retirement/projection S7 renterDebt in a checker's combined run). It could count the
+  process's own processor time with a wall cap of about 15 s.
+- Pipeline page: version 61 published 01:00 UTC ("as of Sun 6 Dec, 7:00 PM CST"); script $SP/pipe-v61.py <file>
+  "<usage sentence>" <main> "<live time>" <tests> "<as-of time>" with $SP/pipe-v61-um.json. Careful: a "%" inside
+  a %-formatted string breaks it (write the words with + instead). Next firing about 06:31 UTC Mon 7 Dec; window
+  from 7:00 PM CST, commits b3852a9..tip; rails for the newest four batches.
+
+**Update 2026-12-07 00:10 UTC**
 
 - The um landing of m1, m2, m3 (Goals; Policies, Auto home umbrella, Cash-value model; Allocation, Stocks by age)
   FAILED TWICE at 23:40 UTC and pushed nothing: tests/guess-estimates.test.mjs "Will the money last? ... what you

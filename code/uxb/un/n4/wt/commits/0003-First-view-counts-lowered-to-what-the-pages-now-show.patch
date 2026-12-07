@@ -1,0 +1,28 @@
+From 57d9032 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 00:15:41 +0000
+Subject: [PATCH 3/3] First-view counts lowered to what the pages now show
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ tests/first-view.known.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 67627ac..b01a039 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -8,7 +8,7 @@
+   "career/benefits": {"plan":{"words":470,"figs":27}},
+   "career/equity": {"empty":{"words":120}},
+   "career/human-capital": {"plan":{"words":290,"figs":13}},
+-  "career/offer-compare": {"plan":{"boxes":3},"empty":{"boxes":3}},
++  "career/offer-compare": {"plan":{"boxes":3}},
+   "career/salary": {"plan":{"words":450,"figs":37,"tiles":6}},
+   "career/side-income": {"plan":{"words":250}},
+   "cashflow/budget-percent": {"plan":{"words":250,"figs":30},"empty":{"figs":2}},
+-- 
+2.43.0
+

@@ -1,7 +1,7 @@
 From 1aca66d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 23:12:40 +0000
-Subject: [PATCH] Compare what-ifs and Advisor's plan start short
+Subject: [PATCH 1/2] Compare what-ifs and Advisor's plan start short
 
 Compare: two short sentences and one row of chips ending "+ Make your own"; a new
 what-if's green line on its own card; a one-sentence caption with the rest under

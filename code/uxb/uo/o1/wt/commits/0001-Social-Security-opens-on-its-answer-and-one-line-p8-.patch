@@ -1,0 +1,334 @@
+From 6e5a280 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 00:40:44 +0000
+Subject: [PATCH] Social Security opens on its answer and one line
+ (p8-ss-editor-first-view, p8-empty-wordy-hero)
+
+The hero is the yearly figure and each person's monthly amount and starting age;
+the survivor and top-up sentences move to a shut row under the people; today's
+dollars and the privacy line move into How this is worked out. A person with no
+figure reads "not set yet" and opens at the amount box; "won't get it" says how
+to change it; Future earnings choices fit at 320 px. The owner's pass-4 folds
+(one per person, first open, saved stays open) stand.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/retirement/social-security/README.md  |  17 +++
+ .../social-security/module.test.mjs           |   9 +-
+ modules/retirement/social-security/view.js    |  43 +++++--
+ tests/uo-o1-ss-first-view.test.mjs            | 106 ++++++++++++++++++
+ 5 files changed, 165 insertions(+), 11 deletions(-)
+ create mode 100644 tests/uo-o1-ss-first-view.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8a5a87e..1b95a71 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Social Security opens on its answer and one line: for the invented Pat and Lee "$58,656 a year from Social Security" then "Pat's $3,044 a month from 67, Lee's $1,844 a month from 67."; the survivor sentence sits in a shut row under the people, "If one of you dies · the smaller stops"; "In today's dollars" and "Nothing is sent anywhere" moved into How this is worked out; a person with no figure reads "not set yet" on their row and it opens at the amount box; "won't get it" says how to change it; Future earnings reads "Same pay until I retire" or "No more pay from now", whole at 320 px.
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/retirement/social-security/README.md b/modules/retirement/social-security/README.md
+index 77d2a8d..2d4a404 100644
+--- a/modules/retirement/social-security/README.md
++++ b/modules/retirement/social-security/README.md
+@@ -453,3 +453,20 @@ has died) is not worked out. The limits are a table in code, not an input: see t
+   from your earnings record ($2,793 a month at 67). To use this amount instead, clear the record under "More details
+   (optional)" and tap Save." (a2-P1: a typed amount was ignored without a word; the old label began "If you have no
+   record:"). No arithmetic changed. Test: "ua a2 fix".
++
++## The first view: the answer and one line (usability review 2026-11-26, p8-ss-editor-first-view, p8-empty-wordy-hero)
++- With a figure on file the hero is the yearly figure and one line, each person's monthly amount and the age it starts
++  (`heroLine`, exported and tested): "Pat's $3,044 a month from 67, Lee's $1,844 a month from 67." One adult alone is not
++  named ("$2,650 a month from 67."); someone already paid reads "now"; someone with no figure is left out.
++- "In today's dollars, at the claiming ages chosen above ..." and "Nothing is sent anywhere ..." moved word for word into
++  "How this is worked out". A couple's "If one of you dies, the one left keeps ..." and the top-up sentence
++  (`heroTopUpWords`) moved to a shut row of their own under the people (part "together", kind item): "If one of you dies
++  · the smaller stops" (or "A spouse's benefit" when only the top-up applies).
++- The owner's fold rule stands (design log 2026-09-16, pass 4): one fold per person, the first open, the one just saved
++  stays open, green Saved.
++- A person with no figure says "not set yet" on the shut row (the helper's own spelling, `missing`); the row opens at the
++  form, the amount box first. Someone who "won't get it" (saved here, on Get started or on the projection) reads "Saved:
++  Bo won't get Social Security, so the plan counts none. If that changes, tap "Undo: Bo may get it" below."
++- "Future earnings" choices are `FUTURE_LABELS`: "Same pay until I retire" and "No more pay from now" (were "keep earning
++  about the same until I retire", cut off in the select at 390 px). Values unchanged ("same", "none").
++- No arithmetic changed; the form's boxes, names and Save are as they were. Test: tests/uo-o1-ss-first-view.test.mjs.
+diff --git a/modules/retirement/social-security/module.test.mjs b/modules/retirement/social-security/module.test.mjs
+index ce4efb7..0642450 100644
+--- a/modules/retirement/social-security/module.test.mjs
++++ b/modules/retirement/social-security/module.test.mjs
+@@ -763,7 +763,8 @@ test("S11: after a save only the saved part changes: a person's Save opens that
+     return p;
+   };
+   const r = await renderPage(VIEW, couple(), T);
+-  assert.deepEqual(states(r.root), { "person-a": true, "person-b": false, how: false }, "the first person's part is open by default (owner, pass 4), every part drawn by the helper; How this is worked out shut");
++  // (uo-o1: a couple's survivor sentence moved from the hero to a shut row of its own, "together")
++  assert.deepEqual(states(r.root), { "person-a": true, "person-b": false, together: false, how: false }, "the first person's part is open by default (owner, pass 4), every part drawn by the helper; How this is worked out shut");
+   assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && !e.dataset?.part && !e.classList.contains("form-more")).length, 0, "no fold by hand (each form's More details (optional) is the kit's own line)");
+   // Bo's Save, inside Bo's part: Bo's part opens on the redraw and Ana's stays open (before, saving Bo shut Ana's)
+   const bo = partOf(r.root, "person-b");
+@@ -772,7 +773,7 @@ test("S11: after a save only the saved part changes: a person's Save opens that
+   assert.equal(r.saved.length, 1);
+   assert.equal(r.saved[0].retirement.socialSecurity.b.monthlyAtFRA, 3000);
+   const r2 = await renderPage(VIEW, r.saved[0], T);
+-  assert.deepEqual(states(r2.root), { "person-a": true, "person-b": true, how: false }, "only the part saved in changed");
++  assert.deepEqual(states(r2.root), { "person-a": true, "person-b": true, together: false, how: false }, "only the part saved in changed");
+   assert.match(textOf(r2.root), /Bo's Social Security saved\./, "the green line (never folded)");
+   // someone already paid: the figures fold under Correct these figures (round 4); a Save there keeps it open on the redraw
+   const paid = () => {
+@@ -1340,9 +1341,9 @@ test("ua a2 item 10: the hero leads with typing the statement's monthly figure;
+   assert.equal(fold.hasAttribute("open"), false);
+   assert.ok(fold.all().some((e) => e.tagName === "TEXTAREA"), "the earnings record is one tap away");
+   assert.match(t(fold), /^More details \(optional\) › Earnings record from ssa\.gov sign in at ssa\.gov, open Earnings Record, copy the year and earnings columns and paste them here: one year per line Future earnings/);
+-  // a figure on file: the hero's small line says only that nothing is sent
++  // a figure on file: the hero has no small line (uo-o1: "Nothing is sent anywhere" moved to How this is worked out)
+   const r2 = await renderPage(VIEW, soloPlan(), T27);
+-  assert.equal(t(r2.root.all().find((e) => e.classList.contains("hero")).querySelector(".small")), "Nothing is sent anywhere: this device does the math with the Social Security Administration's own formula.");
++  assert.equal(r2.root.all().find((e) => e.classList.contains("hero")).querySelector(".small"), null);
+   assert.equal(foldOf(r2.root).hasAttribute("open"), false);
+   // a record pasted in the shut line is saved as before (the record is read whether the line is open or shut)
+   const box = foldOf(r2.root).all().find((e) => e.tagName === "TEXTAREA");
+diff --git a/modules/retirement/social-security/view.js b/modules/retirement/social-security/view.js
+index a0d1f63..5a0858e 100644
+--- a/modules/retirement/social-security/view.js
++++ b/modules/retirement/social-security/view.js
+@@ -1,7 +1,7 @@
+ // modules/retirement/social-security/view.js -- DOM only. Per adult: paste the ssa.gov earnings
+ // record (or type the statement's figure), pick a claiming age, see the monthly benefit at
+ // each age. Saved with a green line; the projection picks it up.
+-import { compute, readRecord, saveFigures, survivorWords, spousalWords, heroTopUpWords } from "./compute.js";
++import { compute, readRecord, saveFigures, survivorWords, spousalWords, heroTopUpWords, ageWords as ageSaid } from "./compute.js";
+ import { ssMissingFor, possessive } from "../../overview/setup/compute.js";
+ import { nameIn, NameIn, nameOf, NameOf, verbFor } from "../../../core/words.js";
+ import { links, part, parts } from "../../../core/ui/more.js";
+@@ -20,6 +20,19 @@ export const EMPTY_SAVE = "Type the monthly amount first, or paste your earnings
+ /** The line under the amount box while an earnings record is on file (a2-P1): the plan uses the record, not the box. */
+ export const recordWords = (amount, age) => `Not counted now: the plan works it out from your earnings record (${amount} a month at ${age}). To use this amount instead, clear the record under "More details (optional)" and tap Save.`;
+ const listYears = (ys) => (ys.length < 2 ? String(ys[0]) : `${ys.slice(0, -1).join(", ")} and ${ys.at(-1)}`);
++/**
++ * The hero's one line under the yearly figure (usability review 2026-11-26, p8-ss-editor-first-view): each person with a
++ * figure, their monthly amount and the age it starts ("Pat's $3,044 a month from 67, Lee's $1,844 a month from 67."); one
++ * adult alone is not named. Someone with no figure is left out: their row says "not set yet".
++ */
++export function heroLine(d, money) {
++  const shown = (d?.people ?? []).filter((p) => p.source !== "none" && p.monthly > 0);
++  const one = (p) => `${money(p.monthly)} a month ${p.claimed ? "now" : p.ageNow !== null && p.ageNow >= 70 && p.claimAge >= 70 ? "if claimed now" : `from ${ageSaid(p.claimAge)}`}`;
++  if (shown.length === 1 && d.people.length === 1) return `${one(shown[0])}.`;
++  return `${shown.map((p, i) => `${i ? nameOf(p.name) : NameOf(p.name)} ${one(p)}`).join(", ")}.`;
++}
++/** "Future earnings" choices, short enough to show whole in the select at 320 px (p8-ss-editor-first-view). */
++export const FUTURE_LABELS = Object.freeze({ same: "Same pay until I retire", none: "No more pay from now" });
+ let openFor = null;   // the person whose part stays open after a save (the first person's is open anyway)
+ let saidFor = null;    // the person whose "More details (optional)" boxes a Save changed: the green line names their new answers (R7)
+ let fixedFor = null;  // the person whose "Correct these figures" was saved in: open on the next draw only (R17)
+@@ -51,17 +64,19 @@ export function render(root, ctx) {
+   }
+   saidFor = null;
+ 
++  // with a figure on file: the headline and one line, each person's monthly amount and starting age (usability review
++  // 2026-11-26, p8-ss-editor-first-view: a seven-line paragraph); "in today's dollars" and "nothing is sent" moved to "How
++  // this is worked out", the top-up and the survivor sentences to a shut row under the people
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, d.hasData ? `${fmt.money(d.householdYearly, cur)} a year from Social Security` : "Social Security"),
+-    ui.h("p", { class: "lede" }, d.hasData ? `In today's dollars, at the claiming ages chosen below. The projection counts it from those ages, rising with inflation.${topUpWords ? ` ${topUpWords}` : ""}${together ? ` ${together}` : ""}`
++    ui.h("p", { class: "lede" }, d.hasData ? heroLine(d, money)
+       // nobody on file yet: what the page is for, and the card under it says the one step (a2-P10: the hero told the person to
+       // type into a box the page does not show until the adults are added)
+       : !d.people.length ? "What Social Security will pay each adult in your home, and from what age."
+       : "Type the monthly amount your Social Security statement shows at full retirement age, and pick the age you plan to start."),
+     // the simplest way first (usability review 2026-11-26: the hero led with pasting the ssa.gov earnings table); the record
+     // is one tap away under the form's "More details (optional)"
+-    !d.people.length ? null : ui.h("p", { class: "muted small" }, d.hasData ? "Nothing is sent anywhere: this device does the math with the Social Security Administration's own formula."
+-      : "No statement? Sign in at ssa.gov to see it. To have it worked out from your earnings instead, open \"More details (optional)\" and paste your earnings record. Nothing is sent anywhere."),
++    !d.people.length || d.hasData ? null : ui.h("p", { class: "muted small" }, "No statement? Sign in at ssa.gov to see it. To have it worked out from your earnings instead, open \"More details (optional)\" and paste your earnings record. Nothing is sent anywhere."),
+   ));
+   root.append(out);
+   // the way on is a 44 px button, not a word inside a sentence (stress test 2026-11-11, R-A9)
+@@ -82,7 +97,9 @@ export function render(root, ctx) {
+     const paidMonthly = p.paidLine ? (p.paidLine.period === "monthly" ? p.paidLine.amount : null) : null;
+     // 70 or over and not claimed: at 70 (compute's default from 70 on) that is what claiming now pays
+     const old70 = !p.claimed && p.ageNow !== null && p.ageNow >= 70;
+-    const status = p.claimed && p.source !== "none" ? `${fmt.money(p.monthly, cur)} a month ${p.startedEarly ? "now" : `since ${ageWords(p.claimAge)}`}` : p.claimed && paidMonthly ? `${fmt.money(paidMonthly, cur)} a month now` : p.source === "record" || p.source === "typed" ? `${fmt.money(p.monthly, cur)} a month ${old70 && p.claimAge >= 70 ? "if claimed now" : `at ${ageWords(p.claimAge)}`}` : p.claimed ? "already getting it" : none ? "won't get it" : "nothing yet";
++    const status = p.claimed && p.source !== "none" ? `${fmt.money(p.monthly, cur)} a month ${p.startedEarly ? "now" : `since ${ageWords(p.claimAge)}`}` : p.claimed && paidMonthly ? `${fmt.money(paidMonthly, cur)} a month now` : p.source === "record" || p.source === "typed" ? `${fmt.money(p.monthly, cur)} a month ${old70 && p.claimAge >= 70 ? "if claimed now" : `at ${ageWords(p.claimAge)}`}` : p.claimed ? "already getting it" : none ? "won't get it" : "";
++    // no figure: the shut row says so in the helper's own spelling, "not set yet" (p8-ss-editor-first-view)
++    const unset = status === "";
+     const setNone = (on) => {
+       pending = on ? `Saved: no Social Security for ${who}. The retirement pages plan without it.` : `${NameOf(p.name)} Social Security is open again: add a figure below.`; openFor = p.id;
+       if (p.claimed) fixedFor = p.id;   // the buttons sit in the form, inside "Correct these figures" for someone already paid
+@@ -94,7 +111,7 @@ export function render(root, ctx) {
+     const claimSel = ui.select(ages.map((a, i) => ({ value: String(a), label: !p.claimed && p.ageNow > 62 && i === 0 && !Number.isInteger(a) ? `now (${ageWords(a)})` : a === (p.fra?.years ?? 67) && !(p.fra?.months) ? `${a} (full retirement age)` : ageWords(a) })), String(nearest), { "aria-label": "Claiming age" });
+     const recordBox = ui.h("textarea", { rows: 5, placeholder: "2024\t$69,000\n2023\t$66,500\n...", "aria-label": "Earnings record from ssa.gov" }, (p.record ?? []).map((r) => `${r.year}\t${r.earnings}`).join("\n"));
+     const typedIn = ui.input({ type: "number", value: p.claimed && p.source !== "none" ? Math.round(p.monthly * 100) / 100 : p.monthlyAtFRA ?? "", min: 0, step: "10", inputmode: "decimal", placeholder: "e.g. 2800", "aria-label": p.claimed ? `What ${who} ${gets} a month now` : "Monthly benefit at full retirement age" });
+-    const futureSel = ui.select([{ value: "same", label: "keep earning about the same until I retire" }, { value: "none", label: "no more earnings from now" }], p.futureEarnings, { "aria-label": "Future earnings" });
++    const futureSel = ui.select([{ value: "same", label: FUTURE_LABELS.same }, { value: "none", label: FUTURE_LABELS.none }], p.futureEarnings, { "aria-label": "Future earnings" });
+     const saidHere = ui.h("div");   // a word under the Save button when there was nothing to save
+     // divorced, still working (gap design #27): optional boxes under the kit's own line (ui.moreFold), shut until one holds
+     // something: "More details (optional)" in the form of someone not yet paid. Someone already paid has no form in sight (it
+@@ -219,7 +236,7 @@ export function render(root, ctx) {
+     const est = p.estimate;
+     // a part per person (core/ui/more.js, kind "item": named for the person), a card of its own as before. The first is open
+     // by default and stays open; the one just saved opens too and no other part moves (design log 2026-09-16, pass 4; R17)
+-    root.append(part(ctx, { id: `person-${p.id}`, kind: "item", card: true, title: `${p.name}${p.age !== null ? `, ${p.age}` : ""}`, says: status,
++    root.append(part(ctx, { id: `person-${p.id}`, kind: "item", card: true, title: `${p.name}${p.age !== null ? `, ${p.age}` : ""}`, says: status, missing: unset,
+       open: idx === 0 || openFor === p.id ? true : undefined,
+       body: (() => {
+         // one form, so the keyboard's Go (Enter in a box) saves like the button (R-A3); a line break in the record box stays a line break
+@@ -263,6 +280,8 @@ export function render(root, ctx) {
+           // gave no hint of them (review 2026-11-13)
+           part(ctx, { id: `fix-${p.id}`, kind: "item", title: askEx ? "Correct these, or add a divorce or a job" : "Correct these, or add a job", open: fixOpen === p.id ? true : undefined, body: form }),
+         ];
++        // "won't get it", saved here or on another page (Get started, the projection): said, with the way to change it
++        const noneLine = none ? ui.h("p", {}, `Saved: ${who} won't get Social Security, so the plan counts none. If that changes, tap "Undo: ${who} may get it" below.`) : null;
+         const w = p.wait;
+         if (old70 && p.options.length && p.source !== "none") return [
+           ui.h("p", {}, `${Who} can claim now: about ${fmt.money(p.options[0].monthly, cur)} a month. Waiting adds nothing after 70.`),
+@@ -272,7 +291,10 @@ export function render(root, ctx) {
+           ...couplePart,
+           ...form,
+         ];
++        // no figure yet: the form first, so one tap on the row opens it at the amount box (p8-ss-editor-first-view)
++        if (unset) return [...form, ...couplePart];
+         return [
++          noneLine,
+           ui.h("p", { class: "muted small" }, `Full retirement age ${p.fra ? `${p.fra.years}${p.fra.months ? ` and ${p.fra.months} months` : ""}` : "unknown"}.`),
+           // past 62, not yet claimed: the question that is left, answered (claim now or at 70)
+           w ? ui.h("p", { class: "si-say" }, `Claim now (${ageWords(w.nowAge)}): about ${fmt.money(w.nowMonthly, cur)} a month. Wait until 70 (${new Date(`${w.at70}-15T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" })}): about ${fmt.money(w.at70Monthly, cur)} a month. Waiting pays back if ${who} ${verbFor(p.name, "lives", "live")} past about ${Math.round(w.breakEven)}.`) : null,
+@@ -285,9 +307,16 @@ export function render(root, ctx) {
+       })(),
+     }));
+   });
++  // a couple: what is left if one dies, and a spouse's top-up inside the yearly figure: a shut row under the people, no
++  // longer sentences in the hero (p8-ss-editor-first-view). The status names no state, only what it holds
++  if (together || topUpWords) root.append(part(ctx, { id: "together", kind: "item", card: true,
++    title: together ? "If one of you dies" : "A spouse's benefit", says: together ? "the smaller stops" : "",
++    body: [together ? ui.h("p", {}, together) : null, topUpWords ? ui.h("p", {}, topUpWords) : null] }));
+   // how the benefit is worked out: one quiet row (kind `how`, R12), no longer a paragraph in sight; the working switch opens it
+   root.append(ui.h("div", {}, parts(ctx, { id: "how", kind: "how", body: [
+     ui.h("p", { class: "small" }, `Your past earnings are raised in line with wage growth up to the year you turn 60; your best 35 years are averaged; that average goes through the benefit formula for the year you turn 62; cost-of-living raises are added from 62; and the result goes down or up with the age you claim.${d.couple ? " A survivor's amount is for a widow or widower at full retirement age or later (less before); when the one who died claimed early, it is still at least 82.5% of their full-age amount." : ""}`),
++    // moved here from the hero (p8-ss-editor-first-view)
++    d.hasData ? ui.h("p", { class: "small" }, "The amounts are in today's dollars, at the claiming ages chosen above. The projection counts them from those ages, rising with inflation. Nothing is sent anywhere: this device does the math with the Social Security Administration's own formula.") : null,
+     // divorced, still working, children (gap design #27): the rules in plain words, with the limits used and their years
+     ui.h("p", { class: "small" }, `Three things are worked out on this page only, and the plan's totals leave them out. Divorced: after a marriage of 10 years or more, someone who has not married again can get up to half of what their ex gets at full retirement age, less their own full amount, once both are 62; it is cut for starting before your own full retirement age, and if the ex has not started theirs it waits until two years after the divorce. Still working: before full retirement age, Social Security holds back $1 for every $2 of pay over ${limitsWords(EARNINGS_TEST_BY_YEAR, money)}; in the year you reach it, $1 for every $3 over ${limitsWords(EARNINGS_TEST_HIGHER_BY_YEAR, money)}, counting only the months before; later years use the newest limit, and your pay is taken as even through the year. What is held back raises the monthly amount from full retirement age. Children: each child under 18 (19 if still in high school) can get up to half your full amount, and all of them together no more than the family limit less your own full amount; a parent caring for them may share that limit.`),
+     ui.h("p", { class: "muted small" }, "Tables from the Social Security Administration via ssa.tools."),
+diff --git a/tests/uo-o1-ss-first-view.test.mjs b/tests/uo-o1-ss-first-view.test.mjs
+new file mode 100644
+index 0000000..63b33d4
+--- /dev/null
++++ b/tests/uo-o1-ss-first-view.test.mjs
+@@ -0,0 +1,106 @@
++// tests/uo-o1-ss-first-view.test.mjs -- usability review 2026-11-26, p8-ss-editor-first-view and p8-empty-wordy-hero:
++// Social Security's first view is the yearly figure and one line (each person's monthly amount and starting age); the
++// survivor and top-up sentences sit in a shut row under the people; a person with no figure says "not set yet" on the
++// shut row and opens at the amount box; the "Future earnings" choices are short enough to show whole at 320 px. The
++// owner's fold rule stands (design log 2026-09-16, pass 4: one fold per person, the first open, the one saved stays open).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { emptyPlan } from "../core/schema/migrate.js";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { heroLine, FUTURE_LABELS } from "../modules/retirement/social-security/view.js";
++import { compute } from "../modules/retirement/social-security/compute.js";
++
++const VIEW = new URL("../modules/retirement/social-security/view.js", import.meta.url).href;
++const T = "2026-11-26";
++const t = (e) => textOf(e).replace(/\s+/g, " ").trim();
++const hero = (root) => root.all().find((e) => e.classList.contains("hero"));
++const partOf = (root, id) => root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === id);
++const statusOf = (d) => t(d.querySelector(".fold-status") ?? { childNodes: [] });
++const couple = (ss = { a: { monthlyAtFRA: 2650 }, b: { monthlyAtFRA: 1500 } }) => {
++  const p = emptyPlan();
++  p.household.people = [{ id: "a", name: "Ana", role: "self", birthDate: "1990-04-02" }, { id: "b", name: "Bo", role: "partner", birthDate: "1988-09-12" }];
++  p.retirement.socialSecurity = ss;
++  return p;
++};
++const solo = (ss = { a: { monthlyAtFRA: 2650 } }) => {
++  const p = emptyPlan();
++  p.household.people = [{ id: "a", name: "Ana", role: "self", birthDate: "1990-04-02" }];
++  p.retirement.socialSecurity = ss;
++  return p;
++};
++
++test("one person: the headline and one line, the amount and the age, no name; the rest moved to How this is worked out", async () => {
++  const r = await renderPage(VIEW, solo(), T);
++  const h = hero(r.root);
++  assert.equal(t(h.querySelector("h1")), "$31,800 a year from Social Security");
++  assert.equal(t(h.querySelector(".lede")), "$2,650 a month from 67.");
++  assert.equal(h.querySelector(".small"), null, "no second line under the headline");
++  assert.match(t(partOf(r.root, "how")), /in today's dollars, at the claiming ages chosen above\. .*Nothing is sent anywhere/);
++  assert.equal(partOf(r.root, "together"), undefined, "one adult: no survivor row");
++});
++
++test("a couple: each person's amount and age in one line; the survivor sentence in a shut row under the people", async () => {
++  const r = await renderPage(VIEW, couple(), T);
++  assert.equal(t(hero(r.root).querySelector(".lede")), "Ana's $2,650 a month from 67, Bo's $1,500 a month from 67.");
++  assert.doesNotMatch(t(hero(r.root)), /dies|today's dollars/);
++  const tog = partOf(r.root, "together");
++  assert.ok(tog, "a row of its own");
++  assert.equal(tog.hasAttribute("open"), false, "shut");
++  assert.equal(t(tog.querySelector(".fold-title")), "If one of you dies");
++  assert.equal(statusOf(tog), "the smaller stops");
++  assert.match(t(tog.querySelector(".fold-body")), /^If one of you dies, the one left keeps about/);
++  // the people's rows come before it, the first open (owner, pass 4)
++  const order = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part).map((e) => e.dataset.part);
++  assert.deepEqual(order.slice(0, 3), ["person-a", "person-b", "together"]);
++  assert.equal(partOf(r.root, "person-a").hasAttribute("open"), true);
++  // opening a row writes nothing
++  tog.setAttribute("open", ""); partOf(r.root, "person-b").setAttribute("open", "");
++  assert.equal(r.saved.length, 0);
++});
++
++test("the unnamed first adult reads 'Your', the next one by name", () => {
++  const p = couple(); p.household.people[0].name = "Me";
++  const d = compute(p, { today: T });
++  assert.equal(heroLine(d, (n) => `$${Math.round(n).toLocaleString("en-US")}`), "Your $2,650 a month from 67, Bo's $1,500 a month from 67.");
++});
++
++test("one person with no figure: the shut row says 'not set yet', and opens at the amount box; the hero leaves them out", async () => {
++  const r = await renderPage(VIEW, couple({ a: { monthlyAtFRA: 2650 } }), T);
++  assert.equal(t(hero(r.root).querySelector(".lede")), "Ana's $2,650 a month from 67.");
++  const bo = partOf(r.root, "person-b");
++  assert.equal(bo.hasAttribute("open"), false, "not the first: shut, as the owner chose");
++  assert.equal(statusOf(bo), "not set yet");
++  const body = bo.querySelector(".fold-body");
++  assert.equal(body.childNodes[0].tagName, "FORM", "the form first");
++  const firstBox = body.all().find((e) => e.tagName === "INPUT" || e.tagName === "SELECT" || e.tagName === "TEXTAREA");
++  assert.equal(firstBox.getAttribute("aria-label"), "Monthly benefit at full retirement age");
++  // the first person with no figure is open at the amount box too
++  const n = await renderPage(VIEW, couple({}), T);
++  assert.equal(statusOf(partOf(n.root, "person-a")), "not set yet");
++  assert.equal(partOf(n.root, "person-a").hasAttribute("open"), true);
++});
++
++test("'won't get it' saved elsewhere: the row says so, and inside, how to change it", async () => {
++  const p = couple({ a: { monthlyAtFRA: 2650 } }); p.guide = { setup: { ss: { b: "none" } } };
++  const r = await renderPage(VIEW, p, T);
++  const bo = partOf(r.root, "person-b");
++  assert.equal(statusOf(bo), "won't get it");
++  assert.match(t(bo), /Saved: Bo won't get Social Security, so the plan counts none\. If that changes, tap "Undo: Bo may get it" below\./);
++  assert.ok(bo.all().some((e) => e.tagName === "BUTTON" && t(e) === "Undo: Bo may get it"), "the button the line names");
++});
++
++test("an earnings record on file: the hero line still names the amount and age; More details (optional) opens by itself", async () => {
++  const rec = []; for (let y = 2010; y <= 2025; y++) rec.push({ year: y, earnings: 60000 });
++  const r = await renderPage(VIEW, solo({ a: { record: rec } }), T);
++  assert.match(t(hero(r.root).querySelector(".lede")), /^\$[\d,]+ a month from 67\.$/);
++  const more = partOf(r.root, "person-a").all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
++  assert.equal(more.hasAttribute("open"), true);
++});
++
++test("the Future earnings choices are short enough to show whole in the select at 320 px", async () => {
++  assert.deepEqual(FUTURE_LABELS, { same: "Same pay until I retire", none: "No more pay from now" });
++  for (const l of Object.values(FUTURE_LABELS)) assert.ok(l.length <= 24, l);
++  const r = await renderPage(VIEW, solo(), T);
++  const sel = r.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Future earnings");
++  assert.deepEqual(sel.all().filter((e) => e.tagName === "OPTION").map(t), [FUTURE_LABELS.same, FUTURE_LABELS.none]);
++});
+-- 
+2.43.0
+

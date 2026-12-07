@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uo/o2/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 430c94a
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: a0fb24d
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 21a8-097f-cbee-ae53-68d2-17eb-8e1a-d8d7-ec77-517e
+tree: 866a-f695-454f-0a34-e89b-644c-85cd-661c-07bc-1ecc
+  a0fb24d HSA and FSA: one question first by chips, Save in sight (p9-hsa-form-first)

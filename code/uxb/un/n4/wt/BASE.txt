@@ -1,7 +1,9 @@
 worktree: $SP/uxb/un/n4/wt
 base (a commit on the shared branch): 430c94a
-head when packaged: 3e2381c
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: 57d9032
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: bee8-1bdf-7411-2773-802e-928c-dfda-6671-97c2-e4c9
+tree: df91-e02f-50f6-de28-d5f6-fed2-3d2f-9d45-ce0a-b43f
+  57d9032 First-view counts lowered to what the pages now show
+  ab46364 Job offer compare: no row for a job there is not
   3e2381c Job offer compare leads with the answer (p5-offer-first-view, p5-hero-long)

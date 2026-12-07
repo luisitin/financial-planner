@@ -1,7 +1,7 @@
 From a6588f6 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Sun, 6 Dec 2026 23:00:45 +0000
-Subject: [PATCH 1/2] Categorize: one filled button, a row says File, the
+Subject: [PATCH 1/3] Categorize: one filled button, a row says File, the
  owner's filed line
 
 Finding p11-categorize-filled-ok, p11-cents-mixed: nine filled buttons (File all and an OK per row)

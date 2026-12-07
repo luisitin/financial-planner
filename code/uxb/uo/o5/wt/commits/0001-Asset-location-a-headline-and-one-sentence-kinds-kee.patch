@@ -1,0 +1,411 @@
+From 896ec0e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 00:28:23 +0000
+Subject: [PATCH 1/2] Asset location: a headline and one sentence, kinds keep
+ their names, no ideal mix for holdings with no kind
+
+Findings p6-jargon and p6-us-lowercase (usability review 2026-11-26, job j30). The rates and the
+rules of thumb move into one shut part (core/ui/more.js); inSentence and noKind added to compute.js,
+no figure moves. Tests: tests/uo-o5-plain-tax-words.test.mjs (also covers Dividends, next commit).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/investments/asset-location/README.md  |  14 +-
+ modules/investments/asset-location/compute.js |  23 +++
+ .../asset-location/module.test.mjs            |  15 ++
+ modules/investments/asset-location/view.js    |  86 ++++++---
+ tests/uo-o5-plain-tax-words.test.mjs          | 177 ++++++++++++++++++
+ 6 files changed, 292 insertions(+), 24 deletions(-)
+ create mode 100644 tests/uo-o5-plain-tax-words.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8a5a87e..fba16a3 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Asset location opens on "Two swaps could save about $155 a year in tax" and one sentence ("Today you pay about $461 a year in tax on what your taxable accounts pay out; placed better, the same mix would cost $306." for the invented Sam and Lee), the rates and rules of thumb in plain words behind a shut "How this is worked out  12% and 15%"; the swaps read "buy US stocks", and the Roth card reads "ACME has no kind yet (stocks, bonds and so on), so this page cannot place it. Pick one on Holdings." with an outlined "Pick a kind for ACME ›" instead of "Ideal: Not classified yet 100%"; one kind of account reads "Nothing to move between accounts".
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/investments/asset-location/README.md b/modules/investments/asset-location/README.md
+index 5be52db..7fc7929 100644
+--- a/modules/investments/asset-location/README.md
++++ b/modules/investments/asset-location/README.md
+@@ -16,7 +16,7 @@ Yearly tax drag of a taxable holding = income x (ordinary share x marginal rate
+ One kind of account only: nothing to place, a note says so. The tax on selling in a taxable account to make a swap is not in the saving; the page says to use new money and dividends there.
+ 
+ ## Tests
+-`tests/investments.test.mjs`, `module.test.mjs`.
++`tests/investments.test.mjs`, `module.test.mjs`, `tests/uo-o5-plain-tax-words.test.mjs`.
+ 
+ ## Ideas / not yet
+ - The foreign tax credit as a bonus for international funds in taxable; state tax; growth-adjusted (Roth) placement.
+@@ -32,3 +32,15 @@ The button is chosen by what is missing, as on Allocation (`modules/investments/
+ investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
+ first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
+ "Your accounts are in. Now the funds inside them."
++
++## Plain words, names kept (usability review 2026-11-26, p6-jargon and p6-us-lowercase)
++- The first card is a headline and one sentence of about 25 words, from `heroFor` (view.js): "Two swaps could save about
++  $155 a year in tax" / "Today you pay about $461 a year in tax on what your taxable accounts pay out; placed better, the
++  same mix would cost $306." (Sam and Lee). Cases: one kind of account ("Nothing to move between accounts"), no swap or a
++  tie, swaps saving under $50, and swaps worth doing. The one-kind-of-account note is not drawn twice.
++- The rates and the rules of thumb wait in one shut part, "How this is worked out" (core/ui/more.js, status "12% and
++  15%"). Each tax word is said plainly first; the tax form's word ("qualified") once, where the rates are.
++- Kinds keep their names as written inside sentences: `inSentence` (compute.js) lowers only an ordinary first word
++  ("bonds", "real estate (REITs)") and keeps "US stocks".
++- An account whose holdings have no kind on file shows no "Ideal" line for them: `noKind` (compute.js) names the holding
++  ("ACME has no kind yet ..."), with an outlined "Pick a kind for ACME ›" to Holdings' edit form (`?edit=<id>`).
+diff --git a/modules/investments/asset-location/compute.js b/modules/investments/asset-location/compute.js
+index 0a0fc52..284d2f1 100644
+--- a/modules/investments/asset-location/compute.js
++++ b/modules/investments/asset-location/compute.js
+@@ -75,3 +75,26 @@ export function compute(plan, params = {}) {
+   if (buckets.filter((b) => b.value > 0).length < 2) notes.push("All the holdings sit in one kind of account, so there is nothing to place; the question only arises with both taxable and retirement accounts.");
+   return { ready: h.hasData, marginal, floored, gainsRate, buckets, byClass, dragNow, dragIdeal, saving, ideal, now, swaps: swaps.filter((s) => s.amount >= 100), score, notes, total: h.total };
+ }
++
++// ---------------------------------------------------------------- words kept as written (usability review 2026-11-26, p6-us-lowercase)
++/**
++ * inSentence(label) -> a kind's name as written, inside a sentence: the first letter lowered only when the first word is
++ * an ordinary word ("Bonds" -> "bonds", "Real estate (REITs)" -> "real estate (REITs)"); a first word in capitals stays
++ * as it is ("US stocks" stays "US stocks"; it read "us stocks").
++ */
++export function inSentence(label) {
++  const s = String(label ?? "");
++  const first = s.split(/\s/)[0] ?? "";
++  if (first.length > 1 && first === first.toUpperCase() && /[A-Z]/.test(first)) return s;
++  return s.charAt(0).toLowerCase() + s.slice(1);
++}
++/**
++ * noKind(plan, params) -> [{ bucket, id, symbol, name }]: the holdings with no kind on file (all or part of their mix is
++ * "unknown"), each with the kind of account it sits in, so the page names them and taps to Holdings instead of an
++ * "ideal" mix of "Not classified yet". Reads Holdings' compute only; no figure of this page changes.
++ */
++export function noKind(plan, params = {}) {
++  return computeHoldings(plan, params).items
++    .filter((x) => Object.keys(BUCKETS).includes(x.bucket) && x.value > 0 && (x.mix?.unknown ?? 0) > 0)
++    .map((x) => ({ bucket: x.bucket, id: x.id, symbol: x.symbol || x.name || "a holding", name: x.name || "" }));
++}
+diff --git a/modules/investments/asset-location/module.test.mjs b/modules/investments/asset-location/module.test.mjs
+index 4f36a75..7460f5c 100644
+--- a/modules/investments/asset-location/module.test.mjs
++++ b/modules/investments/asset-location/module.test.mjs
+@@ -10,3 +10,18 @@ test("asset-location: runs on the investments fixture and on an empty plan", ()
+   assert.ok(d && typeof d === "object");
+   assert.ok(compute(emptyPlan(), { today: "2026-09-16" }));
+ });
++
++// usability review 2026-11-26 (p6-jargon): the rates and the rules of thumb wait in one shut part; opening it writes nothing
++test("S11: the page saves nothing (no box, no form, no store.update); 'How this is worked out' starts shut and opening it writes nothing", async () => {
++  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const r = await renderPage(new URL("./view.js", import.meta.url), investmentsPlan(), "2026-11-15", { route: { rest: [], query: {} } });
++  const how = r.root.querySelectorAll("details").find((x) => x.dataset.part === "how");
++  assert.ok(how && !how.hasAttribute("open"));
++  how.querySelector("summary").dispatch?.("click", { isTrusted: false });
++  how.setAttribute("open", "");
++  how.dispatch?.("toggle", { newState: "open" });
++  assert.match(textOf(how), /Rules of thumb/);
++  assert.equal(r.saved.length, 0);
++  const src = (await import("node:fs")).readFileSync(new URL("./view.js", import.meta.url), "utf8");
++  assert.doesNotMatch(src, /store\.update|"form"/);
++});
+diff --git a/modules/investments/asset-location/view.js b/modules/investments/asset-location/view.js
+index d9ecf6f..610acd2 100644
+--- a/modules/investments/asset-location/view.js
++++ b/modules/investments/asset-location/view.js
+@@ -1,8 +1,43 @@
+-// modules/investments/asset-location/view.js -- DOM only. The yearly tax drag and the saving
+-// first, the swaps that get there, then what sits where and the rules behind it.
+-import { compute, BUCKETS } from "./compute.js";
++// modules/investments/asset-location/view.js -- DOM only. The answer first (a headline and one sentence of about 25
++// words), the swaps that get there, then what sits where; the rates and the rules of thumb wait in one shut part,
++// "How this is worked out" (usability review 2026-11-26, p6-jargon).
++import { compute, inSentence, noKind } from "./compute.js";
+ import { ASSET_CLASSES } from "../holdings/compute.js";
+ import { firstStep } from "../holdings/first.js";
++import { parts } from "../../../core/ui/more.js";
++
++const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
++/** The rules of thumb, in plain words (each tax word said plainly first; the form's word once, where the rates are). */
++export const RULES = Object.freeze([
++  ["Pre-tax accounts take the tax-hungry funds", "Bonds, real estate funds and cash pay out income taxed at your full rate every year. Inside a 401(k) or IRA nothing is taxed until you take it out, so the bonds go there first."],
++  ["Taxable accounts take broad stock funds", "Stock index funds pay small dividends, mostly taxed at the lower rate, and their growth is not taxed until you sell. International funds there also give back part of the tax paid abroad (the foreign tax credit)."],
++  ["Roth takes the fastest growers", "Nothing that grows in a Roth is ever taxed, so the funds expected to grow most (stocks) do the most good there."],
++  ["Same mix, different drawers", "Placement never changes how much stock or bond you own overall; it only changes which account holds which. The Allocation page keeps the mix; this page keeps the tax bill down."],
++]);
++
++/**
++ * heroFor(d, money) -> { key, title, line }: the headline and its one sentence, one pair per case.
++ *   one    fewer than two kinds of account hold anything: nothing to move
++ *   none   no swap would help (a tie included: the same tax either way)
++ *   small  swaps exist but save under $50 a year
++ *   save   the swaps save $50 or more a year
++ */
++export function heroFor(d, money) {
++  if (d.buckets.filter((b) => b.value > 0).length < 2) return { key: "one", title: "Nothing to move between accounts", line: "All your investments sit in one kind of account. Where a fund sits only saves tax when you have both a taxable account and a retirement account." };
++  if (!d.swaps.length) return { key: "none", title: "Your investments are in the right accounts", line: `Each kind already sits where it costs the least tax: about ${money(d.dragNow)} a year on what your taxable accounts pay out.` };
++  if (d.score === "good") return { key: "small", title: "Your investments are in the right accounts", line: `The swaps below would save only about ${money(d.saving)} a year in tax, so they can wait.` };
++  const n = d.swaps.length;
++  return { key: "save", title: `${COUNT[n] ?? n} swap${n === 1 ? "" : "s"} could save about ${money(d.saving)} a year in tax`, line: `Today you pay about ${money(d.dragNow)} a year in tax on what your taxable accounts pay out; placed better, the same mix would cost ${money(d.dragIdeal)}.` };
++}
++/** swapLine(s, money) -> the sentence under a swap, the kinds' names kept as written ("buy US stocks"). */
++export function swapLine(s, money) {
++  return `Sell ${money(s.amount)} of ${inSentence(s.sellLabel)} and buy ${inSentence(s.buyLabel)} for the same amount, inside ${s.accounts.join(" or ")}.${s.bucket === "taxable" ? " Selling in a taxable account can mean tax on its growth: check the Capital gains page first." : " No tax on this trade."}`;
++}
++/** unsortedLine(symbols) -> the line for an account whose holdings have no kind yet (no "ideal" mix then). */
++export function unsortedLine(symbols) {
++  const s = symbols.length === 1 ? symbols[0] : symbols.length === 2 ? `${symbols[0]} and ${symbols[1]}` : `${symbols.slice(0, -1).join(", ")} and ${symbols.at(-1)}`;
++  return `${s} ${symbols.length === 1 ? "has" : "have"} no kind yet (stocks, bonds and so on), so this page cannot place ${symbols.length === 1 ? "it" : "them"}. Pick one on Holdings.`;
++}
+ 
+ export function render(root, ctx) {
+   const { ui, fmt, plan } = ctx;
+@@ -13,30 +48,35 @@ export function render(root, ctx) {
+     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Which investments belong in which account"), ui.h("p", { class: "lede" }, "Bonds and real estate funds (REITs) pay income taxed like wages every year, so they belong in 401(k)s and IRAs; stock index funds pay little and belong in taxable accounts. Once your holdings are in, this page shows how much tax you lose because of where they are held now."), ...firstStep(ui, plan)));   // (c3 fix P14)
+     return;
+   }
+-  root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, d.score === "good" ? "Your investments are in the right accounts" : d.score === "fair" ? `About ${money(d.saving)} a year could be saved with a few swaps` : `Placement costs you about ${money(d.saving)} a year in tax`),
+-    ui.h("p", { class: "lede" }, `Holding what you hold where you hold it costs about ${money(d.dragNow)} a year in tax on dividends and interest in taxable accounts; the same mix placed as well as your accounts allow would cost ${money(d.dragIdeal)}. ${d.swaps.length ? `${d.swaps.length} swap${d.swaps.length === 1 ? "" : "s"} below, each inside one kind of account, so the overall mix does not change.` : "No swap would improve it."}`),
+-    ui.h("p", { class: "muted small" }, `The yearly cost is the dividends and interest paid in taxable accounts times the tax on them: ${fmt.pct(d.marginal, 0)} on interest and most bond-fund payouts ${d.floored ? "(counted at a 10% minimum: your income pays little or no income tax, so the real rate is lower)" : "(the rate on your next dollar of pay)"}, ${fmt.pct(d.gainsRate, 0)} on stock dividends taxed at the lower rate ("qualified" on your 1099), nothing inside retirement accounts. Growth and the tax on selling are not in this figure.`),
+-  ));
+-  for (const n of d.notes) root.append(ui.notice("info", n));
++  const hero = heroFor(d, money);
++  root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, hero.title), ui.h("p", { class: "lede" }, hero.line)));
++  // (the one-kind-of-account note says what the headline already says: not twice)
++  for (const n of d.notes) if (hero.key !== "one" || !/one kind of account/.test(n)) root.append(ui.notice("info", n));
+   if (d.swaps.length) root.append(ui.card("The swaps",
+     ui.h("ul", { class: "records" }, d.swaps.map((s) => ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${s.bucketLabel}: ${s.sellLabel} → ${s.buyLabel}`), ui.h("span", { class: "rec-value" }, money(s.amount))),
+-      ui.h("div", { class: "rec-sub" }, `Sell ${money(s.amount)} of ${s.sellLabel.toLowerCase()} and buy ${s.buyLabel.toLowerCase()} for the same amount, inside ${s.accounts.join(" or ")}.${s.bucket === "taxable" ? " Selling in a taxable account can realize a gain: check the Capital gains page first." : " No tax on this trade."}`)))),
+-    ui.h("p", { class: "muted small" }, "Do the taxable side with new money and dividends where you can, so no gain is realized."),
++      ui.h("div", { class: "rec-sub" }, swapLine(s, money))))),
++    ui.h("p", { class: "muted small" }, "Do the taxable side with new money and dividends where you can, so nothing is sold at a gain."),
+   ));
++  const unsorted = noKind(plan, { today: fmt.today() });
++  const mixOf = (classes, total) => Object.entries(classes).filter(([cls, v]) => v > 0 && cls !== "unknown").sort((x, y) => y[1] - x[1]).map(([cls, v]) => `${ASSET_CLASSES[cls].label} ${Math.round(v / total * 100)}%`).join(" · ");
+   root.append(ui.card("What sits where",
+-    ui.h("ul", { class: "records" }, d.buckets.filter((b) => b.value > 0).map((b) => ui.h("li", {},
+-      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, b.label), ui.h("span", { class: "rec-value" }, money(b.value))),
+-      ui.h("div", { class: "rec-sub" }, Object.entries(b.classes).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([cls, v]) => `${ASSET_CLASSES[cls].label} ${Math.round(v / b.value * 100)}%`).join(" · ")),
+-      ui.h("div", { class: "rec-sub" }, `Ideal: ${Object.entries(d.ideal[b.key]).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).map(([cls, v]) => `${ASSET_CLASSES[cls].label} ${Math.round(v / b.value * 100)}%`).join(" · ") || "-"}`)))),
+-  ));
+-  root.append(ui.card("The rules behind it",
+-    ui.h("ul", { class: "records" }, [
+-      ["Pre-tax accounts take the tax-hungry assets", "Bonds, REITs and cash pay interest and non-qualified dividends taxed at your full rate. Inside a 401(k) or IRA that income is untaxed until withdrawal, so the bonds go there first."],
+-      ["Taxable accounts take broad stock funds", "Index funds pay small, mostly qualified dividends taxed at the gains rate, and their growth is untaxed until you sell. International funds also earn the foreign tax credit there."],
+-      ["Roth takes the fastest growers", "Nothing that grows in a Roth is ever taxed, so the assets expected to grow most (stocks) do the most good there."],
+-      ["Same mix, different drawers", "Placement never changes how much stock or bond you own overall; it only changes which account holds which. The Allocation page keeps the mix; this page keeps the tax bill down."],
+-    ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))),
++    ui.h("ul", { class: "records" }, d.buckets.filter((b) => b.value > 0).map((b) => {
++      const mine = unsorted.filter((x) => x.bucket === b.key);
++      const now = mixOf(b.classes, b.value), ideal = mixOf(d.ideal[b.key], b.value);
++      return ui.h("li", {},
++        ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, b.label), ui.h("span", { class: "rec-value" }, money(b.value))),
++        now ? ui.h("div", { class: "rec-sub" }, now) : null,
++        // the best mix only for the kinds on file: "Ideal: Not classified yet 100%" compared a thing with itself
++        now ? ui.h("div", { class: "rec-sub" }, `Ideal: ${ideal || "-"}`) : null,
++        mine.length ? ui.h("div", { class: "rec-sub" }, unsortedLine(mine.map((x) => x.symbol))) : null,
++        mine.length ? ui.h("div", { class: "rec-foot" }, ui.h("a", { class: "btn secondary", href: mine.length === 1 && mine[0].id ? `#/investments/holdings?edit=${mine[0].id}` : "#/investments/holdings" }, mine.length === 1 ? `Pick a kind for ${mine[0].symbol} ›` : "Open Holdings ›")) : null);
++    })),
+   ));
++  const how = parts(ctx, { id: "how", kind: "how", says: `${fmt.pct(d.marginal, 0)} and ${fmt.pct(d.gainsRate, 0)}`, body: () => [
++    ui.h("p", {}, `The yearly cost is what your taxable accounts pay out in a year times the tax on it: ${fmt.pct(d.marginal, 0)} on interest and most bond-fund payouts ${d.floored ? "(counted at a 10% minimum: your income pays little or no income tax, so the real rate is lower)" : "(the rate on your next dollar of pay)"}, ${fmt.pct(d.gainsRate, 0)} on stock dividends taxed at the lower rate (the tax form from your broker calls them "qualified"), and nothing inside retirement accounts. Growth and the tax on selling are not in this figure.`),
++    ui.h("h3", {}, "Rules of thumb"),
++    ui.h("ul", { class: "records" }, RULES.map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))),
++  ] });
++  if (how) root.append(how);
+ }
+diff --git a/tests/uo-o5-plain-tax-words.test.mjs b/tests/uo-o5-plain-tax-words.test.mjs
+new file mode 100644
+index 0000000..4bb2f5e
+--- /dev/null
++++ b/tests/uo-o5-plain-tax-words.test.mjs
+@@ -0,0 +1,177 @@
++// tests/uo-o5-plain-tax-words.test.mjs -- usability review 2026-11-26, p6-jargon and p6-us-lowercase (job j30): Asset
++// location and Dividends in plain words. Kinds keep their names as written ("buy US stocks"); an account whose holdings
++// have no kind shows no "ideal" mix but names the holding and taps to Holdings; Asset location leads with a headline and
++// one sentence, the rates and rules of thumb in one shut part; Dividends writes out the two amounts for the Federal
++// estimate's two boxes, named as they read there, with one button to them. Every figure is the code's, as before.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { compute as location, inSentence, noKind, BUCKETS } from "../modules/investments/asset-location/compute.js";
++import { heroFor, swapLine, unsortedLine, RULES } from "../modules/investments/asset-location/view.js";
++import { compute as dividends, taxBoxes, taxNote, BOXES_HREF } from "../modules/investments/dividends/compute.js";
++import { boxesFor, noneFor, BOX_NAMES } from "../modules/investments/dividends/view.js";
++
++const T = "2026-11-15";
++const money = (n) => `$${Math.round(Number(n)).toLocaleString("en-US")}`;
++const LOC = new URL("../modules/investments/asset-location/view.js", import.meta.url);
++const DIV = new URL("../modules/investments/dividends/view.js", import.meta.url);
++const only = (ids, edit) => { const p = investmentsPlan(); p.holdings = p.holdings.filter((h) => ids.includes(h.id)); edit?.(p); return migrate(p); };
++const draw = async (url, plan) => renderPage(url, plan, T, { route: { rest: [], query: {} } });
++const words = (s) => s.split(/\s+/).filter(Boolean).length;
++const shutText = (root) => { const out = []; const walk = (n, shut) => { for (const k of n.childNodes ?? []) { if (k.nodeType === 3) { if (!shut) out.push(k.textContent); continue; } walk(k, shut || (k.tagName === "DIV" && k.classList?.contains?.("fold-body") && !k.parentNode?.hasAttribute?.("open"))); } }; walk(root, false); return out.join(" ").replace(/\s+/g, " "); };
++
++test("inSentence: a kind's name as written; only an ordinary first word is lowered", () => {
++  assert.equal(inSentence("US stocks"), "US stocks");
++  assert.equal(inSentence("Bonds"), "bonds");
++  assert.equal(inSentence("Real estate (REITs)"), "real estate (REITs)");
++  assert.equal(inSentence("International stocks"), "international stocks");
++  assert.equal(inSentence(""), "");
++  assert.equal(inSentence(undefined), "");
++});
++
++test("swaps say 'buy US stocks', never 'us stocks'", async () => {
++  const d = location(investmentsPlan(), { today: T });
++  const lines = d.swaps.map((s) => swapLine(s, money));
++  assert.ok(lines.some((l) => l.startsWith("Sell $51,100 of bonds and buy US stocks for the same amount, inside Brokerage.")), lines.join("\n"));
++  assert.ok(lines.some((l) => l.startsWith("Sell $51,100 of US stocks and buy bonds for the same amount")));
++  const r = await draw(LOC, investmentsPlan());
++  assert.doesNotMatch(r.text(), /\bus stocks\b/);
++});
++
++test("an account whose holdings have no kind: no 'ideal' mix, the holding named and one tap to it on Holdings", async () => {
++  assert.deepEqual(noKind(investmentsPlan(), { today: T }), [{ bucket: "free", id: "h8", symbol: "ACME", name: "Acme Robotics" }]);
++  assert.deepEqual(noKind(emptyPlan(), { today: T }), []);
++  assert.equal(unsortedLine(["ACME"]), "ACME has no kind yet (stocks, bonds and so on), so this page cannot place it. Pick one on Holdings.");
++  assert.equal(unsortedLine(["ACME", "XYZ"]), "ACME and XYZ have no kind yet (stocks, bonds and so on), so this page cannot place them. Pick one on Holdings.");
++  const r = await draw(LOC, investmentsPlan());
++  const text = r.text();
++  assert.doesNotMatch(text, /Not classified yet/);
++  assert.doesNotMatch(text, /Ideal: -/);
++  const roth = r.root.querySelectorAll("li").find((li) => /^Roth and HSA/.test(textOf(li)));
++  assert.ok(roth && /ACME has no kind yet/.test(textOf(roth)) && !/Ideal/.test(textOf(roth)), textOf(roth));
++  const a = roth.querySelectorAll("a")[0];
++  assert.equal(a.getAttribute("href"), "#/investments/holdings?edit=h8");
++  assert.equal(textOf(a), "Pick a kind for ACME ›");
++  assert.ok(a.getAttribute("class").includes("secondary"), "outlined: not the page's filled button");
++  // the accounts with kinds keep their ideal line
++  assert.match(text, /Ideal: US stocks 91% · Cash 9%/);
++});
++
++test("Asset location: a headline and one sentence of about 25 words, the code's figures; rates and rules in one shut part", async () => {
++  const d = location(investmentsPlan(), { today: T });
++  const h = heroFor(d, money);
++  assert.equal(h.key, "save");
++  assert.equal(h.title, `Two swaps could save about ${money(d.saving)} a year in tax`);
++  assert.equal(h.title, "Two swaps could save about $155 a year in tax");
++  assert.equal(h.line, "Today you pay about $461 a year in tax on what your taxable accounts pay out; placed better, the same mix would cost $306.");
++  assert.ok(words(h.line) <= 30, `${words(h.line)} words`);
++  const r = await draw(LOC, investmentsPlan());
++  const hero = r.root.querySelector(".hero");
++  assert.equal(textOf(hero.querySelector("h1")), h.title);
++  assert.equal(hero.querySelectorAll("p").length, 1);
++  const parts = r.root.querySelectorAll("details").filter((x) => x.dataset.part);
++  assert.deepEqual(parts.map((p) => [p.dataset.part, p.dataset.kind, p.hasAttribute("open"), textOf(p.querySelector(".fold-title")), textOf(p.querySelector(".fold-status"))]), [["how", "how", false, "How this is worked out", "12% and 15%"]]);
++  // the rates, the form's word and the rules wait behind the tap
++  const seen = shutText(r.root);
++  for (const w of ["qualified", "foreign tax credit", "rate on your next dollar", "Rules of thumb", "non-qualified"]) assert.ok(!seen.includes(w), `"${w}" on the first view`);
++  const all = r.text();
++  assert.equal((all.match(/qualified/g) ?? []).length, 1, "the form's word once");
++  assert.ok(all.indexOf("taxed at the lower rate") < all.indexOf("\"qualified\""), "plain words first");
++  for (const [t] of RULES) assert.ok(all.includes(t));
++  assert.doesNotMatch(all, /non-qualified|realize a gain/);
++  assert.equal(r.saved.length, 0);
++});
++
++test("Asset location, the other states: one kind of account, all in retirement accounts, no swap (a tie), small swaps, nothing invested", async () => {
++  const one = only(["h4", "h5"]);   // Sam's 401(k) only: one account
++  const d1 = location(one, { today: T });
++  assert.equal(heroFor(d1, money).key, "one");
++  const r1 = await draw(LOC, one);
++  assert.match(r1.text(), /^Nothing to move between accounts All your investments sit in one kind of account\./);
++  assert.doesNotMatch(r1.text(), /there is nothing to place/, "not said twice");
++  const retired = only(["h4", "h5", "h6", "h7"]);   // 401(k) and IRA: both pre-tax, one kind
++  assert.equal(heroFor(location(retired, { today: T }), money).key, "one");
++  const stub = { buckets: [{ value: 1 }, { value: 1 }], swaps: [], score: "good", dragNow: 120, dragIdeal: 120, saving: 0 };
++  assert.deepEqual(heroFor(stub, money), { key: "none", title: "Your investments are in the right accounts", line: "Each kind already sits where it costs the least tax: about $120 a year on what your taxable accounts pay out." });
++  const small = { ...stub, swaps: [{}], saving: 30 };
++  assert.equal(heroFor(small, money).line, "The swaps below would save only about $30 a year in tax, so they can wait.");
++  assert.equal(heroFor({ ...stub, swaps: [{}], score: "poor", saving: 900, dragNow: 1000, dragIdeal: 100 }, money).title, "One swap could save about $900 a year in tax");
++  const e = await draw(LOC, emptyPlan());
++  assert.match(e.text(), /^Which investments belong in which account/);
++  assert.equal(e.root.querySelectorAll("details").length, 0);
++  assert.deepEqual(Object.keys(BUCKETS), ["taxable", "deferred", "free"]);
++});
++
++test("taxBoxes: the two amounts from the page's own figures, in every case", () => {
++  assert.deepEqual(taxBoxes({ taxable: 3604.3, qualifiedGuess: 1044.4 }), { case: "both", qualified: 1044.4, other: 3604.3 - 1044.4 });
++  assert.deepEqual(taxBoxes({ taxable: 2000, qualifiedGuess: 1000 }), { case: "both", qualified: 1000, other: 1000 }, "a tie");
++  assert.deepEqual(taxBoxes({ taxable: 1044, qualifiedGuess: 1044 }), { case: "qualified", qualified: 1044, other: 0 });
++  assert.deepEqual(taxBoxes({ taxable: 346.2, qualifiedGuess: 0.49 }), { case: "other", qualified: 0, other: 346.2 });
++  assert.equal(taxBoxes({ taxable: 0.4, qualifiedGuess: 0 }), null);
++  assert.equal(taxBoxes(null), null);
++  // the same 50-cent lines as the note
++  for (const [t, q] of [[3604.3, 1044.4], [346.2, 0.49], [346.2, 0]]) assert.equal(taxBoxes({ taxable: t, qualifiedGuess: q }).case === "other", /None of it looks/.test(taxNote(t, q)));
++  const d = dividends(investmentsPlan(), { today: T });
++  const b = taxBoxes(d);
++  assert.equal(money(b.qualified), "$1,044"); assert.equal(money(b.other), "$2,560");
++});
++
++test("Dividends: the card names the Federal estimate's boxes as they read there, the two amounts, and one button to them", async () => {
++  const fed = readFileSync(new URL("../modules/taxes/federal/view.js", import.meta.url), "utf8");
++  assert.ok(fed.includes(`key: "qualifiedIncome", label: "${BOX_NAMES.qualified}"`) && fed.includes(`key: "otherOrdinary", label: "${BOX_NAMES.other}"`));
++  assert.match(fed, /id: "figures", kind: "own", title: "Figures the plan cannot see", holds: FIELDS\.map\(\(f\) => f\.key\)/, "?show=<box> opens the part that holds it");
++  assert.equal(BOXES_HREF, "#/taxes/federal?show=qualifiedIncome");
++  const r = await draw(DIV, investmentsPlan());
++  const card = r.root.children.find((c) => /^On your tax return/.test(textOf(c)));
++  assert.ok(card);
++  assert.equal(textOf(card), "On your tax return $3,604 of it lands in taxable accounts and is taxed every year, even when reinvested. About $1,044 of that is dividends from stock funds, which are taxed at a lower rate. “Qualified dividends” $1,044 “Other income taxed at regular rates” $2,560 Type these in the boxes of that name on the Federal estimate page. Type them on Federal estimate ›");
++  const a = card.querySelectorAll("a");
++  assert.equal(a.length, 1);
++  assert.equal(a[0].getAttribute("href"), BOXES_HREF);
++  assert.ok(a[0].getAttribute("class").includes("secondary"));
++  // the long note is not said twice; the other notes stay
++  assert.ok(!r.root.querySelectorAll(".notice").some((n) => /Federal estimate/.test(textOf(n))));
++  assert.ok(r.root.querySelectorAll(".notice").some((n) => /2 holdings have no yield on file/.test(textOf(n))));
++  // "qualified" only inside the box's own name
++  assert.doesNotMatch(textOf(card).replace(/“Qualified dividends”/, ""), /qualified/i);
++  assert.equal(r.saved.length, 0);
++});
++
++test("Dividends, the other states: one account, all in retirement accounts, all taxed lower, none taxed lower, no dividends, nothing invested", async () => {
++  // one account (the brokerage): no By account card; the card shows both boxes
++  const brk = await draw(DIV, only(["h1", "h2", "h3"]));
++  assert.ok(!/By account/.test(brk.text()) && /On your tax return/.test(brk.text()));
++  // all in retirement accounts: nothing to type, no card
++  const ret = await draw(DIV, only(["h4", "h5", "h6", "h7"]));
++  assert.match(ret.text(), /^About \$\d/);
++  assert.doesNotMatch(ret.text(), /On your tax return|Federal estimate/);
++  // only a stock fund in the brokerage: one box, "it"
++  const q = boxesFor(taxBoxes(dividends(only(["h1"]), { today: T })), dividends(only(["h1"]), { today: T }).taxable, money);
++  assert.deepEqual([q.key, q.rows.map((x) => x.box), q.button], ["qualified", [BOX_NAMES.qualified], "Type it on Federal estimate ›"]);
++  // only bonds and cash in the brokerage: the other box
++  const dO = dividends(only(["h2", "h3"]), { today: T });
++  const o = boxesFor(taxBoxes(dO), dO.taxable, money);
++  assert.deepEqual([o.key, o.rows.map((x) => x.box), o.lead.endsWith("None of it looks like dividends from stock funds, the kind taxed at a lower rate.")], ["other", [BOX_NAMES.other], true]);
++  // a tie: two rows of the same amount
++  const tie = boxesFor(taxBoxes({ taxable: 2000, qualifiedGuess: 1000 }), 2000, money);
++  assert.deepEqual(tie.rows.map((x) => money(x.amount)), ["$1,000", "$1,000"]);
++  // no dividends: yields of 0 on file, or none on file
++  const zero = only(["h1", "h4"], (p) => { for (const h of p.holdings) h.yield = 0; });
++  const z = dividends(zero, { today: T });
++  assert.ok(z.total < 0.5 && z.unknownCount === 0 && z.portfolio > 0, JSON.stringify([z.total, z.unknownCount]));
++  const rz = await draw(DIV, zero);
++  assert.match(rz.text(), /^No dividends or interest on file Your holdings pay no dividends or interest/);
++  assert.doesNotMatch(rz.text(), /\$0 a year in dividends/);
++  const unknown = only(["h8"]);
++  assert.equal(noneFor(dividends(unknown, { today: T })), "None of your holdings has a yield on file yet. Type each one's yield on Holdings (the fund's own page shows it), and this page works out what they pay each year.");
++  const ru = await draw(DIV, unknown);
++  assert.match(ru.text(), /^No dividends or interest on file None of your holdings/);
++  assert.equal(ru.root.querySelectorAll("a").filter((x) => x.getAttribute("class") === "btn").length, 1, "one filled button");
++  assert.equal(noneFor({ unknownCount: 1, items: [{}, {}] }), "1 of your holdings has no yield on file, and the others pay nothing. Type its yield on Holdings (the fund's own page shows it), and this page works out what they pay.");
++  // nothing invested: the first step by what is missing (design log 2026-11-26), as before
++  const e = await draw(DIV, emptyPlan());
++  assert.match(e.text(), /^Dividends and interest What your holdings pay out/);
++});
+-- 
+2.43.0
+

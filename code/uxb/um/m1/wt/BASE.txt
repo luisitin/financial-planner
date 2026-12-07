@@ -1,7 +1,0 @@
-worktree: $SP/uxb/um/m1/wt
-base (a commit on the shared branch): 9db2f9a
-head when packaged: 0b90e27
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: cdc1-1b21-005b-1350-7e87-ac45-4529-9993-fadf-b7b8
-  0b90e27 Goals: open with the answer in one sentence; two-line goal rows
