@@ -10,31 +10,44 @@ export function render(root, ctx) {
   const d = compute(plan, { months: 12, today: fmt.today() });
   // what the plan keeps each month is the figure the Dashboard shows (after tax, spending and saving), never pay before tax minus spending
   const nba = d.planned ? ctx.computeOf?.("overview/next-best-action", { today: fmt.today() }) : null;
-  // one sentence that adds up: in - tax - spending - saving = left (all Next best action's own figures, the Dashboard's). It names
-  // the tax rather than an "after tax" amount, which would sit next to the Income page's take-home (that one also takes out the
-  // 401(k) and health cover) and read as a second figure for the same thing. Every line Next best action takes off the month is
-  // named (review 2026-11-02: state tax, business costs, the extra on debts and the side income held back were missing, so the
-  // words did not add up to the figure, and with "count on" the sign flipped).
-  const plannedLine = () => {
-    if (!nba?.ready) return `From the Income and Expenses pages: ${fmt.money(d.planned.in, cur)} a month comes in before tax and ${fmt.money(d.planned.out, cur)} goes out.`;
-    const s = nba.spare, tax = s.federalTax + s.payrollTax + (s.stateTax ?? 0), saving = s.retirementSaving + s.goalSaving;
-    const parts = [(s.businessCosts ?? 0) >= 1 ? [s.businessCosts, "business costs"] : null, tax >= 1 ? [tax, "tax"] : null, [s.spending, "spending"], saving >= 1 ? [saving, "saving"] : null,
-      (s.debtExtra ?? 0) >= 1 ? [s.debtExtra, "extra on debts"] : null].filter(Boolean).map(([v, w], i) => `${fmt.money(v, cur)}${i ? "" : " goes"} to ${w}`);
-    const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
-    const held = (s.held ?? 0) >= 1 ? `, and ${fmt.money(s.held, cur)} of side income above what you count on (after its tax) is kept as a bonus to save when it comes` : "";
-    return `From the Income and Expenses pages: ${fmt.money(s.gross, cur)} a month comes in before tax; about ${list}${held}, so about ${fmt.money(Math.abs(s.monthly), cur)} a month is ${s.monthly >= 0 ? "left" : "short"}.`;
+  // Next best action's month (the Dashboard's), regrouped: in before tax, less tax, spending, saving and the rest = left. Tax and
+  // saving are added as before (federal + payroll + state; retirement + goals); every other line it takes off the month is a
+  // row of its own (review 2026-11-02: state tax, business costs, the extra on debts and the side income held back were
+  // missing, so the words did not add up). No new money math: compute's and Next best action's figures only.
+  const spareRows = (s) => {
+    const tax = s.federalTax + s.payrollTax + (s.stateTax ?? 0), saving = s.retirementSaving + s.goalSaving;
+    const other = (s.careLost ?? 0) + (s.rentCosts ?? 0) + (s.rentLoan ?? 0);
+    return [[s.businessCosts ?? 0, "Business costs", "business costs"], [tax, "Tax", "tax"], [s.spending, "Spending", "spending"], [saving, "Saving", "saving"],
+      [s.debtExtra ?? 0, "Extra on debts", "extra on debts"], [s.held ?? 0, "Side income held back", null], [other, "Other costs", "other costs"]]
+      .filter(([v, , w], i) => v >= 1 || (i === 2 && w));
   };
 
   if (!d.hasData) {
     // no bank file: what the plan keeps answers first (e2-P12), the Dashboard's figure; the plan's own pages are the filled
-    // way, the bank file the outlined second (p2-empty-states-bank-first)
-    const keep = nba?.ready ? nba.spare.monthly : null;
-    root.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, keep === null ? "Income statement" : keepWords(keep, (n) => fmt.money(n, cur))),
-      ui.h("p", { class: "lede" }, d.planned ? plannedLine() : "What came in, what went out and what you kept, month by month. Type what comes in and what you spend, or bring in a file from your bank."),
-      d.planned ? ui.h("p", { class: "muted small" }, "Bring in a file from your bank to see what really happened, month by month.") : null,
-      ui.row(ui.h("a", { class: "btn", href: d.planned ? "#/cashflow/expenses" : "#/cashflow/income" }, d.planned ? "See it on Expenses" : "Type what comes in"), ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file")),
-    ));
+    // way, the bank file the outlined second (p2-empty-states-bank-first). A side with nothing typed never gets a figure
+    // (p2-income-statement-confident-zero: "$0 goes out" stated what nobody typed): the page asks for it instead.
+    const money = (n) => fmt.money(n, cur);
+    const hasIn = !!d.planned && d.planned.in >= 0.5, hasOut = !!d.planned && d.planned.out >= 0.5;
+    const ready = hasIn && hasOut && !!nba?.ready;
+    const keep = ready ? nba.spare.monthly : null;
+    const bank = ui.h("a", { class: "btn secondary", href: "#/transactions/import" }, "Import a bank file");
+    const hero = (head, lede, filled, more) => root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head), ui.h("p", { class: "lede" }, lede), more ?? null, ui.row(filled, bank)));
+    const typeIn = () => ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Type what comes in");
+    const muted = () => ui.h("p", { class: "muted small" }, "Bring in a file from your bank to see what really happened, month by month.");
+    const seeExp = () => ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "See it on Expenses");
+    if (!hasIn && !hasOut) return hero("Add what comes in and what you spend to see what you keep.", "Then this page shows what is left each month, and a file from your bank shows what really happened.", typeIn());
+    if (!hasOut) return hero("Add what you spend to see what you keep.", `${money(d.planned.in)} a month comes in before tax, from your Income page; nothing is on your Expenses page yet.`, ui.h("a", { class: "btn", href: "#/cashflow/expenses" }, "Type what you spend"));
+    if (!hasIn) return hero("Add what comes in to see what you keep.", `${money(d.planned.out)} a month goes out, from your Expenses page; nothing is on your Income page yet.`, typeIn());
+    if (keep === null) return hero("Income statement", `From the Income and Expenses pages: ${money(d.planned.in)} a month comes in before tax and ${money(d.planned.out)} goes out.`, seeExp(), muted());
+    // both typed and the month worked out: the headline is the Dashboard's figure, one sentence, the split one tap away
+    const s = nba.spare, rows = spareRows(s);
+    const names = rows.map((r) => r[2]).filter(Boolean);
+    const said = names.length > 3 ? [...names.slice(0, 3), "more"] : names;
+    const less = said.length > 1 ? `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}` : said[0];
+    hero(keepWords(keep, money), `That is ${money(s.gross)} a month before tax, less ${less}, from the Income and Expenses pages.`, seeExp(), muted());
+    const left = Math.round(keep), row = (t, v, strong) => ui.h("li", {}, ui.h("span", { class: "body" }, ui.h("div", { class: strong ? "t" : null }, t)), ui.h("span", { class: "st", style: strong ? { fontWeight: "600" } : null }, money(v)));
+    root.append(ui.h("div", { class: "card" }, part(ctx, { id: "figures", kind: "figures", says: left >= 0 ? `${money(left)} left over` : `${money(-left)} short`,
+      body: () => ui.h("ul", { class: "page-list" }, row("Comes in before tax", s.gross), rows.map(([v, t]) => row(t, v)), row(left >= 0 ? "Left over" : "Short", Math.abs(left), true)) })));
     return;
   }
   const latest = d.rows[0];

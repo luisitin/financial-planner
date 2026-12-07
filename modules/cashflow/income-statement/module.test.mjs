@@ -386,3 +386,22 @@ test("S11: the page saves nothing: opening The figures writes no plan, and a sec
   assert.equal(r2.saved.length, 0);
   assert.deepEqual(Object.keys(states(r2.root)), ["figures"]);
 });
+
+// ut/t5 (p2-income-statement-confident-zero): with no bank file and both pages typed, the plan's split is the part "The
+// figures" too; opening it writes nothing and a second draw keeps it.
+test("S11, no bank file: opening the plan's The figures writes no plan", async () => {
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const { compute: nba } = await import("../../overview/next-best-action/compute.js");
+  const view = new URL("./view.js", import.meta.url).href, T = "2026-11-16";
+  const plan = familyPlan(T); plan.transactions = [];
+  const opts = { computeOf: { "overview/next-best-action": nba } };
+  const r = await renderPage(view, plan, T, opts);
+  const det = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
+  assert.ok(det && !det.hasAttribute("open"), "shut at first");
+  det.querySelector("summary").dispatch("click");
+  assert.equal(r.saved.length, 0, "no save");
+  const r2 = await renderPage(view, plan, T, opts);
+  assert.equal(r2.saved.length, 0);
+  assert.ok(r2.root.all().some((e) => e.tagName === "DETAILS" && e.dataset.part === "figures"));
+});

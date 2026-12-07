@@ -34,7 +34,8 @@ test("Income statement (e2-P12): no bank file: what the plan keeps (the Dashboar
   assert.equal(keepWords(-296, money), "Your plan is about $296 short a month.");
   const p = familyPlan(T); p.transactions = [];
   const r = await renderPage(url("income-statement"), p, T, { computeOf: { "overview/next-best-action": nba } });
-  assert.match(textOf(heroOf(r.root)), /^Your plan (keeps about \$[\d,]+ a month|is about \$[\d,]+ short a month)\. From the Income and Expenses pages: /);
+  // the lede is one sentence since ut/t5 (p2-income-statement-confident-zero); the split is in "The figures"
+  assert.match(textOf(heroOf(r.root)), /^Your plan (keeps about \$[\d,]+ a month|is about \$[\d,]+ short a month)\. That is \$[\d,]+ a month before tax/);
   assert.deepEqual(ways(r.root), [["See it on Expenses", "filled", "#/cashflow/expenses"], ["Import a bank file", "outlined", "#/transactions/import"]]);
   const blank = await renderPage(url("income-statement"), emptyPlan(), T);
   assert.deepEqual(ways(blank.root).map((w) => w.slice(0, 2)), [["Type what comes in", "filled"], ["Import a bank file", "outlined"]]);

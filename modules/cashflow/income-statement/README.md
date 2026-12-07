@@ -16,7 +16,7 @@ Plan sections read (`needs`): `transactions`, `categories`, `income`, `expenses`
 - Net = in - out; rate = net / in when in > 0.
 - `complete` = the month is before the month of `today`; averages use complete months only so the current month does not drag them down.
 - Plan versus real, money in (2026-11-01, round 2 of the owner's experience list): the bank sees pay after tax, so the plan's money in is compared at take-home, `takeHomeIn` = `cashflow/paycheck` `takeHome().monthly` (each salary at its earner's take-home share, other income as typed). `inGap` = average money in over complete months - `takeHomeIn`; `inShort` when it is below by more than `IN_BAND` = 10% of `takeHomeIn` (and $50). The band is my choice: pay every two weeks puts two paychecks in most months, 12/13 of the average month (7.7% below), so a tighter band would call ordinary months short. Before, the page compared pay before tax with deposits, showed the sample family "Income page says $14,250 a month; the bank shows $10,318" in red and said "Fix whichever is wrong", which invited typing take-home pay over the salary and breaking tax and retirement everywhere.
-- The plan's sentence in the empty state uses Next best action's own figures, so it adds up: "$14,250 a month comes in before tax; about $2,385 goes to tax, $5,426 to spending and $2,268 to saving, so about $4,170 a month is left" (tax = `federalTax + payrollTax`, saving = `retirementSaving + goalSaving`, left = `spare.monthly`, the Dashboard's figure). It names the tax rather than an "after tax" amount ($11,865), which sat next to the Income page's take-home ($11,398, which also takes out the 401(k) and health cover) as a second figure for the same thing. The Paycheck page's take-home is kept for Plan versus real, where it meets the bank's deposits. `planned.net` (before tax) stays in the output for the reports that read it.
+- The plan's month in the empty state (no bank file) is Next best action's own, so it adds up: `spare.monthly` = gross - business costs - tax - spending - saving - extra on debts - held - other costs (tax = `federalTax + payrollTax + stateTax`, saving = `retirementSaving + goalSaving`, other costs = `careLost + rentCosts + rentLoan`, each missing field read as 0; the Dashboard's figure, which Budget's start from Expenses also quotes). The view only regroups those figures; see "No figure for a side with nothing typed" below. It names the tax rather than an "after tax" amount ($11,865), which sat next to the Income page's take-home ($11,398, which also takes out the 401(k) and health cover) as a second figure for the same thing. The Paycheck page's take-home is kept for Plan versus real, where it meets the bank's deposits. `planned.net` (before tax) stays in the output for the reports that read it.
 
 ## Bank versus plan (round 4, 2026-11-02): `bankVsPlan`
 What the bank files show going out, on average over the whole months they cover (the last 6 at most, at least 2: a month
@@ -115,13 +115,13 @@ No transactions: empty state, plus the planned figures if entered. Months with o
 ## Tests
 `module.test.mjs`: empty and planned, month rows and completeness, uncategorised money in as income, totals/averages, category lists, the `months` cap; money in compared at take-home (exact, 8% below, 20% below). The card stand-in on the sample family (October out $4,843.32 + $2,610.30, the year's four payments, the typical month over September and October only, bank versus plan over and the Dashboard's headline) and on a small plan where it goes once the card has lines (out $2,140 -> $1,590) (2026-11-02). Re-check: finding 5 (rule 6: August to October, $7,298.34 out, the same as bank versus plan, July left out as "your files start on 7/31"), finding 4 (quarterly savings and no card: bank versus plan and the typical month over 3 months, $4,617.99), and the typical month's card part on plan3 ($2,795.43 of $8,090.33). Re-check 4: money 1 (one file a month: 3 months, $4,205.78, bank versus plan -$1,220.55), money 2 (a Discover savings transfer: the typical month stays $8,090.33), money 4 (a payment for one of two Chase cards: no typical month, each month's sentence, no bank check), pages 1 (the next move and Needs attention are the Visa file, before and after every Add) and pages 4 ("Visa card (July), before its file starts on 8/1").
 
-## The planned sentence adds up (review 2026-11-02)
-Before a bank file is imported, the sentence from the Income and Expenses pages names every line Next best action takes
-off the month: business costs, tax (federal, Social Security and Medicare, and the state's), spending, saving, the extra on
-debts, and side income above what you count on (after its tax) "kept as a bonus to save when it comes", each only when it
-is $1 or more, so pay before tax minus the lines is the "left" or "short" figure. Before, state tax and the part held back
-were missing: a freelancer read "$7,100 comes in; $1,488 to tax and $4,180 to spending, so $770 is short" (those lines
-leave +$1,432).
+## The planned split adds up (review 2026-11-02; one sentence since ut/t5, 2026-11-26)
+Before a bank file is imported, the plan's month names every line Next best action takes off it: business costs, tax
+(federal, Social Security and Medicare, and the state's), spending, saving, the extra on debts, side income above what you
+count on (after its tax) held back, and other costs (care, rental costs and loan), each only when it is $1 or more, so pay
+before tax minus the lines is the "left over" or "short" figure. Before, state tax and the part held back were missing: a
+freelancer read "$7,100 comes in; $1,488 to tax and $4,180 to spending, so $770 is short" (those lines leave +$1,432).
+Since ut/t5 the lines are rows of the shut part "The figures", not one long sentence (see below).
 
 ## Ideas / not yet
 - Yearly view and year-over-year; export to CSV; budget lines next to actuals (phase 4).
@@ -174,3 +174,27 @@ View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
   filled "See it on Expenses" and the bank file the outlined second way; a blank plan: "Type what comes in" (filled).
 - Words (e2-P11): spending with no kind is "Not sorted yet" in "Where it went" (it was "Uncategorized"), and rows count
   "payments" ("12 payments in and out"), not "transactions".
+
+## No figure for a side with nothing typed (usability batch ut, track t5: p2-income-statement-confident-zero, 2026-11-26)
+View only; compute.js untouched (compute's `planned.in` / `.out` still read 0 for an empty page, for the pages that read them).
+The page never states a planned figure for a side with nothing typed: before, a freelancer with income and no expenses read
+"$6,500 a month comes in before tax and $0 goes out". With no bank file (`d.hasData` false) the states are decided from
+`planned.in < 0.5` / `planned.out < 0.5`, never from Next best action alone:
+- A. Nothing typed: "Add what comes in and what you spend to see what you keep." / "Then this page shows what is left each
+  month, and a file from your bank shows what really happened." Filled "Type what comes in" (#/cashflow/income).
+- B. Income only: "Add what you spend to see what you keep." / "$6,500 a month comes in before tax, from your Income page;
+  nothing is on your Expenses page yet." Filled "Type what you spend" (#/cashflow/expenses).
+- C. Spending only: "Add what comes in to see what you keep." / "$X a month goes out, from your Expenses page; nothing is on
+  your Income page yet." Filled "Type what comes in".
+- D'. Both typed, Next best action absent or not ready: "Income statement" / "From the Income and Expenses pages: $X a month
+  comes in before tax and $Y goes out.", the muted bank line, filled "See it on Expenses".
+- D. Both typed and Next best action ready: `keepWords` ("Your plan keeps about $3,884 a month.") and one sentence: "That is
+  $14,250 a month before tax, less tax, spending and saving, from the Income and Expenses pages." The list names the parts
+  of $1 or more in the order business costs, tax, spending, saving, extra on debts, other costs, at most three, then "and
+  more" (the side income held back is only in the rows). Then the muted bank line, filled "See it on Expenses". Under the
+  hero, one card with the shut part "The figures" (status "$3,884 left over" / "$296 short"): rows "Comes in before tax",
+  "Business costs", "Tax", "Spending", "Saving", "Extra on debts", "Side income held back", "Other costs" (each but
+  spending only when $1 or more) and "Left over" / "Short", which shows keepWords' own rounded figure (the rows are rounded,
+  so they can differ from it by a dollar or two).
+Every state draws "Import a bank file" outlined. Tests: tests/ut-t5-income-statement-states.test.mjs (pins the headline to
+Next best action's `spare.monthly` and to Budget's "about $X is left each month" for the family, renter and retired couple).
