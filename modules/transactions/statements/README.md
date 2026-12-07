@@ -29,7 +29,7 @@ it, sets the kind of statement from it, and says under the box "This looks like 
 names none puts the box back on "Pick the account". Picked by hand, the guess line goes.
 
 ## Edge cases
-No bank or card account (none a statement can belong to): asks for one. AI off: text PDFs still work; scans and pictures explain what to turn on. More than 12 pages: only the first 12 are read (warning). A picture that yields nothing: advice to retake it. Everything already on file: "nothing to do". Undo removes the whole statement's rows by `importId`.
+No bank or card account (none a statement can belong to): "First add the account the statement belongs to." with an outlined 44 px "Add an account" (Net worth's add form, back here after). AI off: text PDFs still work; scans and pictures explain what to turn on. More than 12 pages: only the first 12 are read (warning). A picture that yields nothing: advice to retake it. Everything already on file: "nothing to do". Undo removes the whole statement's rows by `importId`.
 
 ## Tests
 `module.test.mjs` with `qa/fixtures/statement-card.txt` and `statement-checking.txt` (fake statements): period/balance/year rollover, card and checking parsing, wrapped lines, sections, model-answer parsing, prompts, the import shape. The live model path is exercised by hand with `qa/flows/statement-live.mjs` (see README of qa/).
@@ -43,3 +43,11 @@ No bank or card account (none a statement can belong to): asks for one. AI off: 
 "Undo" on a statement read so far removes its transactions at once (no pop-up, `ui.removeWithUndo`); the green line in that card says how many ("Removed the 3 transactions from checking-oct.csv.") with one Undo that brings them back.
 
 Statements read so far (e1-P1, e1-P2, e1-P6): each statement's button reads "Remove", the green line stands where its row stood, and a second removal keeps the first one's Undo (ui.removeWithUndo).
+
+## Without the computer (usability track uo/o4, p11-statements-nohelper, 2026-11-26)
+On a phone with no computer behind it (`store.backend()` is not "server") nothing here can work, so the page draws one
+card: "Read a statement", one line ("This needs your computer, so it can't read a statement on this phone. A file
+downloaded from your bank works here instead.") and one filled "Import a bank file" (Import's own words). No helper pill,
+no steps. With the computer the page is as the owner chose (2026-09-15, pass 2 round 8: "Choose a PDF or picture", "Take
+a photo" with the file name beside, "Read the statement" off until a file is picked), with the computer and helper words
+cut to one line; the helper's pill wraps instead of pushing the page past 320 px.

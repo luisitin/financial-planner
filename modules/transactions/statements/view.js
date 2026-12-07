@@ -21,7 +21,15 @@ export function render(root, ctx) {
   let kind = kindOf(accountId);
   let file = null, result = null, flipSign = false, guessed = null;
 
-  const aiPill = ui.h("span", { class: "pill" }, "checking the AI...");
+  // without the computer behind it (a phone on its own) nothing here can work: one plain line and the page that does
+  // work here, Import, and no steps drawn as if they would (uo/o4, p11-statements-nohelper)
+  if (!store.backend || store.backend() !== "server") {
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Read a statement"),
+      ui.h("p", { class: "lede" }, "This needs your computer, so it can't read a statement on this phone. A file downloaded from your bank works here instead."),
+      ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file"))));
+    return;
+  }
+  const aiPill = ui.h("span", { class: "pill", style: { whiteSpace: "normal" } }, "checking the AI...");   // wraps at 320 px
   ai.status().then((s) => {
     const ok = String(s).startsWith("on");
     aiPill.textContent = ok ? `AI ${s}` : s === "off" ? "AI off: only PDFs with real text can be read" : `AI ${s}: only PDFs with real text can be read`;
@@ -29,11 +37,14 @@ export function render(root, ctx) {
   }).catch(() => { aiPill.textContent = "AI not reachable"; aiPill.className = "pill warn"; });
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "Read a statement"),
-    ui.h("p", { class: "lede" }, "No file to download from your bank? Give the plan the statement itself: a PDF, or a photo or screenshot of the page with the transactions. Your computer reads it and shows you the rows before anything is added."),
-    ui.h("p", { class: "muted small" }, "A PDF with real text is read on your computer directly. A scan or photo needs the AI on your computer. Nothing leaves your computer unless you chose an online AI in Settings. ", aiPill),
+    ui.h("p", { class: "lede" }, "No file to download from your bank? Give the plan the statement itself: a PDF, or a photo or screenshot of the page with the transactions. You see the rows before anything is added."),
+    ui.h("p", { class: "muted small" }, "A scan or photo needs the AI on your computer; nothing leaves your computer unless you chose an online AI in Settings. ", aiPill),
   ));
-  if (!store.backend || store.backend() !== "server") { root.append(ui.notice("warn", "This page needs your computer: the pill at the top should say Saved on your computer. On the phone, connect to your computer in Settings first.")); }
-  if (!choices.length) { root.append(ui.notice("warn", ui.h("span", {}, "Add the account the statement belongs to first: ", ui.h("a", { href: "#/balance/net-worth" }, "Net worth")))); return; }
+  if (!choices.length) {
+    root.append(ui.h("div", { class: "notice warn" }, ui.h("div", {}, "First add the account the statement belongs to."),
+      ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=checking&back=transactions/statements" }, "Add an account"))));
+    return;
+  }
 
   // the box, and under it the guess (or the only account) in words
   const guessLine = ui.h("small", { class: "help" });
