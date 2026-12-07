@@ -7,7 +7,7 @@
 `retirement.annuities` (quotes), the plan (`buildInputs`), `retirement.longevity` (survival). Writes `retirement.annuities[]`: `{ id, name, insurer, personId, premium, monthly, startAge, joint, cola }`. A quote is a what-if: the plan counts an annuity only once bought (entered as a pension). Heavy: per quote one plan run with 300 simulated markets and the affordable-spending search.
 
 ## Outputs
-`compute(plan, { today, paths })` -> `{ ready, missing, base, quotes[], bondRate, inflation }`; each quote `{ ..., ageNow, payoutRate, rate, ladderCost, ladderSaving, endAge, withIt, floorBefore, floorAfter }` (`base` and `withIt` are scenarios/compare `results`).
+`compute(plan, { today, paths })` -> `{ ready, missing, base, quotes[], bondRate, inflation, floorNow, floorYear, floorFrom }`; each quote `{ ..., ageNow, payoutRate, rate, ladderCost, ladderSaving, endAge, withIt, floorBefore, floorAfter }` (`base` and `withIt` are scenarios/compare `results`).
 
 ## Formulas
 - Payout rate = monthly x 12 / premium.
@@ -16,7 +16,8 @@
 - Bond ladder = the payments until the plan's end age discounted at the plan's bond return (no mortality pooling, nothing after). Ladder - premium > 0: the annuity is cheaper for the plan's horizon; the annuity also pays beyond it.
 - With it: the plan's inputs with the premium out of savings this year (an `events` entry) and the payment as guaranteed income from the start age (`cola: false` keeps it fixed in dollars), through scenarios/compare `results` (does it last, the chance over simulated markets, the most it could spend a month, at the end).
 - The chance shown (stress test 2026-11-11, review-w7 2; the same rule as scenarios/compare `chanceShown`): "Plan now" and "With it" run on the same 300 pretend futures (`results` draws them with seed 1). When Chance the money lasts has run this plan on this visit (`retirement/careful.js` `knownChance`), "Plan now" shows that page's figure and "With it" shows it plus the quote's difference; otherwise both read "about", to the nearest 5.
-- Guaranteed income covers = Social Security, pensions and annuities in the first retirement year, fixed-dollar ones in today's dollars, / that year's spending.
+- Paid by income (was "Guaranteed income covers") = all the income paid in the first retirement year, fixed-dollar lines in today's dollars, / that year's spending and health cover: the projection's `coverage`, shown with the same name and the same rounding (`fmt.pct(x, 0)`).
+- `floorNow` = that share for the plan as it is (no quote): `guaranteedShare(I)`, the same number as every quote's `floorBefore`; null when that year has no spending. `floorYear` = `I.retireYear`. `floorFrom` = the INCOME_WORDS names of the lines paid that year, in INCOME_WORDS order, built exactly as projection `coverageFrom` (modules/retirement/projection/compute.js, `wordKey` copied as a local function).
 
 ## Edge cases
 - The whole payment is taxed (as from an IRA); bought with taxed savings part of it would be a return of principal (the exclusion ratio): the page says so.
@@ -74,3 +75,21 @@ the page's own defaults), so "Show every box in forms" and the person's own tap 
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Remove goes at once (no pop-up), with one Undo (`ui.removeWithUndo`).
+
+## The plan's own answer first (usability review 2026-11-26, uz/z7: p7-ann-hero, p7-ann-result)
+- **No quote yet**, plan ready: the hero states the share of the first retirement year paid by income (`floorNow`, rounded as
+  Will the money last?'s "Paid by income" tile), names that year ("this year" when it is the current one) and what pays it
+  (`floorFrom`). Four cases: all of it ("All your spending this year is paid by Social Security, pensions and rent"), part of
+  it ("37% of your spending in 2055 is paid by Social Security"; "Almost all" when it rounds to 100%, "Less than 1%" when to
+  0%), none ("Only savings pay for 2067, your first year retired") and no spending that year (the old line). It states a share
+  only; it never says whether to buy.
+- **Each quote card**: a first line in the page's own colour ("With it, about $X is left at the end instead of $Y, in today's
+  dollars; the chance the money lasts goes from A to B" or "stays A"), the quote, the table ("Paid by income", whole percents).
+  The bond comparison, the return it pays like, the futures the chances are tried on and the tax note are in "How this is
+  worked out" (core/ui/more.js, kind how, status "N quotes"). The amber/green verdict line is gone: the bond line is neutral.
+- **Good to know** keeps the what-if bullet in sight; with no quote it keeps all four bullets and no part is drawn.
+  "More on this" ends the page (Pensions, Chance the money lasts).
+- **The green line** stands at the top of the page and says the figures back ("Quote 1 added: $100,000 for $500 a month.";
+  an edit "... saved: ..."). Removal with Undo is unchanged.
+- Tests: `module.test.mjs` (floorNow, floorYear, floorFrom; S11), `tests/uz-z7-annuities-floor.test.mjs` (equal to the
+  projection over every invented plan; the hero cases; the first card), `tests/uz-z7-annuities-card.test.mjs`.

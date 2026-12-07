@@ -298,8 +298,14 @@ test("Pensions with people: one line, four boxes on the first view, five behind 
 
 // ---- 10. p7-annuities-form-first: one plain line, two boxes, the rest folded ----------------------------------------------------
 test("Annuities, no quote yet: one plain line, 'You pay' and 'It pays a month' only, the rest behind 'More details (optional)'", async () => {
-  const r = await drawn("retirement/annuities", migrate(P.finishSetup("patLee", P.patLee(T), T)));
-  assert.match(r.text, /\} An income for life Got a quote from an insurer\? Type two numbers and see\. Add a quote You pay/);
+  const plan = migrate(P.finishSetup("patLee", P.patLee(T), T));
+  const r = await drawn("retirement/annuities", plan);
+  // (uz/z7, p7-ann-hero: the hero answers with the plan's own share of its first retired year, built from compute's fields)
+  const { compute: annuities } = await import("../modules/retirement/annuities/compute.js");
+  const { pct } = await import("../core/format.js");
+  const a = annuities(plan, { today: T, paths: 0 }), esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  assert.ok(a.floorNow >= 1 && a.floorYear > 2026);
+  assert.match(r.text, new RegExp(esc(`} All your spending in ${a.floorYear} is paid by ${a.floorFrom.join(", ")} That is ${pct(a.floorNow, 0)} of it, in your first year retired. Got a quote anyway? Type its two numbers below. Add a quote You pay`)));
   const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
   assert.ok(more && !more.hasAttribute("open"));
   const outside = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p === more) return false; return true; };

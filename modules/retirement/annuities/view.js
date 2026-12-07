@@ -6,6 +6,7 @@ import { nameIn, nameOf, verbFor, withA, needsWords } from "../../../core/words.
 import { chanceShown } from "../../scenarios/compare/compute.js";
 import { knownChance } from "../careful.js";
 import { needsFirst } from "../needs.js";
+import { parts, links } from "../../../core/ui/more.js";
 import { PATHS } from "./compute.js";
 
 let pending = null;   // the confirmation shown on the next render
@@ -17,8 +18,7 @@ const STYLE = `
 .an-root .an-figs .an-h { color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .04em; }
 .an-root .an-figs b { white-space: nowrap; text-align: right; min-width: 76px; }
 .an-root .an-d { color: var(--text-2); font-size: var(--fs-sm); }
-.an-root .an-v { font-weight: 650; margin: 8px 0 2px; }
-.an-root .an-v.ok { color: var(--ok); } .an-root .an-v.warn { color: var(--warn); }
+.an-root .an-w { margin: 4px 0 6px; }
 `;
 
 export function render(page, ctx) {
@@ -26,24 +26,51 @@ export function render(page, ctx) {
   const cur = plan.meta.currency;
   const money = (n) => fmt.money(Math.round(n / 10) * 10, cur);
   const pct = (x) => `${(Math.round(x * 1000) / 10).toFixed(1)}%`;
+  // a share of the spending in whole percent, rounded as Will the money last?'s "Paid by income" tile rounds it (p7-ann-result)
+  const whole = (x) => (x === null || x === undefined ? "-" : fmt.pct(x, 0));
+  const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
   const people = (plan.household?.people ?? []).filter((p) => p.role !== "dependent");
   const root = ui.h("div", { class: "an-root" }, ui.h("style", {}, STYLE));
   page.append(root);
+  // the green line stands at the top of the page, where the eye lands after the redraw (p7-ann-result: "Quote 1 added." landed
+  // under every quote card)
   const out = ui.h("div");
+  let saidLine = false;
   // a removal carries its Undo and stays until the next change (ue-e1); other lines go after 4 seconds
-  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+  if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); saidLine = true; if (!said.notice) setTimeout(() => n.remove(), 4000); }
   const host = ui.h("div");
   root.append(host);
   host.append(ui.notice("info", "Running your plan with each quote..."));
   ctx.computeRemote("retirement/annuities", { today: fmt.today() }).then(draw, (e) => host.replaceChildren(ui.notice("error", `The quotes could not be checked: ${e}. Reload the page; if it keeps happening, check Will the money last? first.`)));
 
+  /** The headline and its one sentence when no quote is on file yet: [h1, lede] from compute's floorNow, floorYear, floorFrom. */
+  function heroWords(d) {
+    const isNow = d.floorYear <= Number(String(fmt.today()).slice(0, 4));
+    const when = isNow ? "this year" : `in ${d.floorYear}`;
+    const share = fmt.pct(d.floorNow, 0);
+    // the names as Will the money last? writes them ("Social Security", "pensions", "a partner's pay"): they follow "paid by",
+    // so none takes a capital it does not have
+    const From = listOf(d.floorFrom ?? []) || "income";
+    const ask = "Got a quote? Type its two numbers below.";
+    if (d.floorNow >= 1) return [`All your spending ${when} is paid by ${From}`, `That is ${share} of it${isNow ? "" : ", in your first year retired"}. Got a quote anyway? Type its two numbers below.`];
+    if (d.floorNow > 0) {
+      const lead = share === "100%" ? "Almost all of your spending" : d.floorNow < 0.005 ? "Less than 1% of your spending" : `${share} of your spending`;
+      return [`${lead} ${when} is paid by ${From}`, `${isNow ? "" : "That is your first year retired. "}An annuity turns savings into a monthly payment for life, so more is paid whatever markets do. ${ask}`];
+    }
+    return [`Only savings pay for ${isNow ? "this year" : `${d.floorYear}, your first year retired`}`, "An annuity turns savings into a monthly payment for life. Got a quote? Type its two numbers below; Social Security that starts later is counted too."];
+  }
+
   function draw(d) {
     host.replaceChildren();
+    if (saidLine) host.append(out);
     let editing = null;
-    if (!d.quotes.length) host.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, "An income for life"),
-      // one plain line (review 2026-11-26, p7-annuities-form-first: an eight-box form and a promise the page never showed first)
-      ui.h("p", { class: "lede" }, d.ready ? "Got a quote from an insurer? Type two numbers and see." : "An income annuity turns savings into a monthly payment for life, like a pension you buy.")));
+    if (!d.quotes.length) {
+      // the plan's own answer first (p7-ann-hero): how much of the first retirement year income already pays, the share and the
+      // names Will the money last? shows (compute's floorNow, floorYear, floorFrom); it states the share and names its year, and
+      // never says whether to buy. No spending that year, or the plan not ready: one plain line (p7-annuities-form-first)
+      const [h1, lede] = d.ready && d.floorNow !== null && d.floorNow !== undefined ? heroWords(d) : ["An income for life", d.ready ? "Got a quote from an insurer? Type two numbers and see." : "An income annuity turns savings into a monthly payment for life, like a pension you buy."];
+      host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, h1), ui.h("p", { class: "lede" }, lede)));
+    }
     // the plan cannot check a quote yet: what is missing, as buttons, and no form (stress test 2026-11-11: a quote added here was
     // "added" and then shown nowhere until the plan had its basics, so it was added twice)
     if (!d.ready) {
@@ -54,28 +81,34 @@ export function render(page, ctx) {
         saved ? ui.h("p", { class: "muted small" }, `${saved === 1 ? "Your saved quote waits" : `Your ${saved} saved quotes wait`} here until then.`) : null));
       return;
     }
+    const how = [];   // the body of "How this is worked out": each quote's bond comparison and return
+    let aboutChance = false, knownSeen = false;
     for (const q of d.quotes) {
       const card = ui.card(q.name);
+      const b = d.base, w = q.withIt;
+      // the chance: Chance the money lasts' own figure for the plan when it ran on this visit, "with it" moved from it by the
+      // difference on the same pretend futures; else "about", to the nearest 5 (as Compare; stress test 2026-11-11, review-w7 2)
+      const known = knownChance(ctx);
+      const bs = w ? chanceShown(b.chance, null, known) : null, ws = w ? chanceShown(b.chance, w.chance, known) : null;
+      if (w) { if (bs.about || ws.about) aboutChance = true; else knownSeen = true; }
+      // what the quote does, first, in the page's own colour (p7-ann-result: an amber line that read backwards led the card)
+      if (w) card.append(ui.h("p", { class: "an-w" }, `With it, about ${money(w.endReal)} is left at the end instead of ${money(b.endReal)}, in today's dollars; the chance the money lasts ${bs.text === ws.text ? `stays ${bs.text}` : `goes from ${bs.text} to ${ws.text}`}.`));
       card.append(ui.h("p", { class: "an-d" }, `${money(q.premium)} now for ${money(q.monthly)} a month from ${nameOf(q.personName)} ${q.startAge}${q.joint && q.partnerName ? `, for as long as ${nameIn(q.personName)} or ${nameIn(q.partnerName)} ${verbFor(q.partnerName, "lives", "live")}` : ", for life"}, ${q.cola ? "rising with prices" : "the same dollars every year"}${q.insurer ? ` (${q.insurer})` : ""}.`));
-      const ladderBetter = q.ladderSaving < 0;
-      if (q.rate !== null && Number.isFinite(q.rate)) card.append(
-        ui.h("p", { class: `an-v ${ladderBetter ? "warn" : "ok"}` }, ladderBetter ? `Bonds paying the same until ${q.endAge} would cost ${money(q.ladderCost)}: less than the annuity.` : `Bonds paying the same until ${q.endAge} would cost ${money(q.ladderCost)}: the annuity is ${money(q.ladderSaving)} cheaper.`),
-        ui.h("p", { class: "an-d" }, `It pays ${pct(q.payoutRate)} of the sum a year; over the lifetime ${q.joint ? "the two of you are" : `${nameIn(q.personName)} ${verbFor(q.personName, "is", "are")}`} likely to have, that is like ${withA(pct(q.rate))} return. The bonds stop at ${q.endAge}; the annuity keeps paying after, which is what it is for.`));
+      // the bond comparison and the return it pays like: one tap away, in neutral words ("How this is worked out", below)
+      if (q.rate !== null && Number.isFinite(q.rate)) how.push(ui.h("p", {}, ui.h("b", {}, q.name)),
+        ui.h("p", { class: "an-d" }, q.ladderSaving < 0 ? `Bonds paying the same until ${q.endAge} would cost ${money(q.ladderCost)}, ${money(-q.ladderSaving)} less than this quote; the quote's extra buys payments after ${q.endAge}, for life.` : `Bonds paying the same until ${q.endAge} would cost ${money(q.ladderCost)}, ${money(q.ladderSaving)} more than this quote.`),
+        ui.h("p", { class: "an-d" }, `It pays ${pct(q.payoutRate)} of the sum a year; over the lifetime ${q.joint ? "the two of you are" : `${nameIn(q.personName)} ${verbFor(q.personName, "is", "are")}`} likely to have, that is like ${withA(pct(q.rate))} return.`));
       if (q.tooBig) card.append(ui.notice("warn", `This quote costs ${money(q.premium)} and your savings are about ${money(q.savings)}, so the plan cannot pay for it today. Try a smaller sum.`));
-      if (q.withIt) {
-        const b = d.base, w = q.withIt;
-        // the chance: Chance the money lasts' own figure for the plan when it ran on this visit, "with it" moved from it by the
-        // difference on the same pretend futures; else "about", to the nearest 5 (as Compare; stress test 2026-11-11, review-w7 2)
-        const known = knownChance(ctx);
-        const bs = chanceShown(b.chance, null, known), ws = chanceShown(b.chance, w.chance, known);
+      if (w) {
         const row = (label, x, y) => ui.h("li", {}, ui.h("span", {}, label), ui.h("b", {}, x), ui.h("b", {}, y));
         card.append(ui.h("ul", { class: "an-figs", style: { marginTop: "10px" } },
           ui.h("li", {}, ui.h("span", {}), ui.h("span", { class: "an-h" }, "Plan now"), ui.h("span", { class: "an-h" }, "With it")),
           row("Chance the money lasts", bs.text, ws.text),
           row("Could spend a month", money(b.affordableMonthly), money(w.affordableMonthly)),
-          row("Guaranteed income covers", q.floorBefore === null ? "-" : pct(q.floorBefore), q.floorAfter === null ? "-" : pct(q.floorAfter)),
+          // the name and the rounding Will the money last? gives the same figure (p7-ann-result: one figure, two names)
+          row("Paid by income", whole(q.floorBefore), whole(q.floorAfter)),
           row("Left at the end", money(b.endReal), money(w.endReal))),
-          ui.h("p", { class: "muted small" }, `Guaranteed income covers: Social Security, pensions and annuities as a share of the first retirement year's spending. Today's dollars. ${bs.about || ws.about ? `Both chances are tried on the same ${PATHS} pretend futures and rounded to the nearest 5; open Chance the money lasts for your plan's exact figure, and this page then uses it.` : "The plan's chance is the one from Chance the money lasts; \"with it\" moves it by how the quote did on the same pretend futures."}`));
+          ui.h("p", { class: "muted small" }, "Paid by income: what comes in that year (Social Security, pensions, annuities, any pay) against its spending and health insurance, as Will the money last? counts it. Today's dollars."));
       }
       card.append(ui.row(ui.button("Edit", () => { editing = (plan.retirement.annuities ?? []).find((y) => y.id === q.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, { class: "secondary" })));
       host.append(card);
@@ -103,7 +136,9 @@ export function render(page, ctx) {
         if (!(v.premium > 0) || !(v.monthly > 0)) return false;
         const clean = { name: String(v.name ?? "").trim() || (editing ? editing.name : nextName()), insurer: (v.insurer ?? "").trim(), personId: v.personId, premium: v.premium ?? 0, monthly: v.monthly ?? 0, startAge: v.startAge ?? 65, joint: !!v.joint, cola: !!v.cola };
         if (!clean.name) return;
-        pending = editing ? "Changes saved." : `${clean.name} added.`;
+        // the save says the figures back (design log "A save says the figure back"), as typed
+        const said = `${fmt.money(clean.premium, cur)} for ${fmt.money(clean.monthly, cur)} a month.`;
+        pending = editing ? `${clean.name} saved: ${said}` : `${clean.name} added: ${said}`;
         const id = editing?.id;
         store.update((p) => {
           p.retirement = p.retirement ?? {}; p.retirement.annuities = p.retirement.annuities ?? [];
@@ -118,12 +153,20 @@ export function render(page, ctx) {
       }, { class: "danger" })) : null].filter(Boolean));
     };
     drawForm();
-    host.append(ui.card(null, out, formHost));
+    host.append(ui.card(null, formHost));
+    const tax = "Bought with savings outside retirement accounts, part of each payment is your own money back and is not taxed; inside an IRA it is all taxed. The plan taxes all of it, to be safe.";
+    const n = d.quotes.length;
+    // the 'what-if' bullet stays in sight: a quote is not in the plan, a reason to read the figures with care (R9 row 5)
     host.append(ui.card("Good to know", ui.h("ul", {},
       ui.h("li", {}, "An income annuity turns a sum of savings into a monthly payment for as long as you live, like a pension you buy. It cannot run out, but the money is gone once paid. Quotes come free from insurers or comparison sites: give your age, the sum and when you want the payments to start."),
       ui.h("li", {}, "A quote here is a what-if: the plan only counts an annuity you have bought (add it as a pension)."),
-      ui.h("li", {}, "Bought with savings outside retirement accounts, part of each payment is your own money back and is not taxed; inside an IRA it is all taxed. The plan taxes all of it, to be safe."),
-      ui.h("li", {}, "Each state guarantees annuities up to a limit (often $250,000 per insurer) if an insurer fails, so spread larger amounts across several insurers.")),
-      ui.row(ui.h("a", { class: "btn secondary", href: "#/retirement/pensions" }, "Pensions"), ui.h("a", { class: "btn secondary", href: "#/retirement/monte-carlo" }, "Chance the money lasts"))));
+      n ? null : ui.h("li", {}, tax),
+      ui.h("li", {}, "Each state guarantees annuities up to a limit (often $250,000 per insurer) if an insurer fails, so spread larger amounts across several insurers."))));
+    // with a quote: the bond comparison, the futures the chances are tried on and the tax note, one tap away (p7-ann-result)
+    if (n) host.append(parts(ctx, { id: "how", kind: "how", says: `${n} quote${n === 1 ? "" : "s"}`, body: () => [...how,
+      aboutChance ? ui.h("p", { class: "an-d" }, `Both chances are tried on the same ${PATHS} pretend futures and rounded to the nearest 5; open Chance the money lasts for your plan's exact figure, and this page then uses it.`)
+        : knownSeen ? ui.h("p", { class: "an-d" }, "The plan's chance is the one from Chance the money lasts; \"with it\" moves it by how the quote did on the same pretend futures.") : null,
+      ui.h("p", { class: "an-d" }, tax)].filter(Boolean) }));
+    host.append(links(ctx, [{ href: "#/retirement/pensions", ask: "Where do I add one I bought?", says: "Pensions" }, { href: "#/retirement/monte-carlo", ask: "What is the chance the money lasts?", says: "Chance the money lasts" }]));
   }
 }

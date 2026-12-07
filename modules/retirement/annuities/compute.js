@@ -4,7 +4,7 @@
 // the same until the plan's end would cost instead (the difference is what pooling the risk of a long
 // life is worth); and what buying it does to your plan: the chance the money lasts, what you could
 // spend, what is left at the end.
-import { buildInputs, incomeIn } from "../projection/compute.js";
+import { buildInputs, incomeIn, INCOME_WORDS } from "../projection/compute.js";
 import { copyInputs, spendingRealIn } from "../../../core/math/retirement.js";
 import { results } from "../../scenarios/compare/compute.js";
 import { survival } from "../longevity/compute.js";
@@ -12,6 +12,10 @@ import { impliedRate } from "../pensions/compute.js";
 import { ageOn } from "../../../core/math/dates.js";
 
 export const TO_AGE = 115;
+
+// what an income line is called in the words of the first retirement year: a copy of the private wordKey of
+// modules/retirement/projection/compute.js (about line 1370), so floorFrom names what pays exactly as its coverageFrom does
+const wordKey = (x) => (x.part === "loan back" ? null : x.kind === "social" ? "social" : x.type === "pay" ? "pay" : x.type === "rental" ? (x.afterCosts ? "rentAfter" : "rental") : x.type === "support" || x.type === "other" ? "other" : "pension");
 export const PATHS = 300;
 
 /**
@@ -19,7 +23,10 @@ export const PATHS = 300;
  *   ready, missing, base (the plan as it is: results), quotes: [{ id, name, personId, personName, premium, monthly, startAge, cola, joint,
  *     payoutRate, rate (the return it pays like, nominal), ladderCost (bonds paying the same to the plan's end), ladderSaving (ladder - premium),
  *     withIt: results (the plan having bought it; null when tooBig), tooBig (the premium is more than `savings`, everything on file
- *     today), floorShare (guaranteed income / spending in the first retirement year, before and after) }]
+ *     today), floorShare (guaranteed income / spending in the first retirement year, before and after) }],
+ *   floorNow (the plan's own share with no quote: the same number as every quote's floorBefore and as Will the money last?'s
+ *     coverage; null when that year has no spending), floorYear (the first retirement year), floorFrom (what pays that year,
+ *     in INCOME_WORDS order, as the projection's coverageFrom: ["Social Security", "pensions", "rent"])
  * }
  */
 export function compute(plan, params = {}) {
@@ -74,5 +81,8 @@ export function compute(plan, params = {}) {
     return { id: q.id, name: q.name || "Annuity quote", insurer: q.insurer ?? "", personId: person?.id ?? "", personName: person?.name ?? "", partnerName: joint && partner ? partner.name : null, ageNow, premium, monthly, startAge, cola, joint,
       payoutRate: premium > 0 ? monthly * 12 / premium : null, rate, ladderCost, ladderSaving: ladderCost - premium, endAge, withIt, tooBig, savings, floorBefore: guaranteedShare(I), floorAfter: guaranteedShare(T) };
   });
-  return { ready: true, missing: [], base, quotes, bondRate: bond, inflation };
+  // the plan's own answer before any quote (usability review p7-ann-hero): the share of the first retirement year, and what pays it
+  const firstYear = new Set((I.incomes ?? []).filter((x) => x.yearly > 0 && incomeIn(I, x, I.retireYear)).map(wordKey));
+  const floorFrom = Object.keys(INCOME_WORDS).filter((k) => firstYear.has(k)).map((k) => INCOME_WORDS[k]);
+  return { ready: true, missing: [], base, quotes, bondRate: bond, inflation, floorNow: guaranteedShare(I), floorYear: I.retireYear, floorFrom };
 }
