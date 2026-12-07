@@ -147,11 +147,11 @@ export function render(page, ctx) {
   const kindOf = (g) => (g.kind === "option" ? (g.optionType === "iso" ? "iso" : "nso") : "rsu");
   // a grant with no name of its own is titled by its kind, short (the list's long words are for choosing)
   const ROW_TITLE = { rsu: "Restricted stock units", nso: "Nonqualified options", iso: "Incentive options" };
-  const KIND = [{ value: "rsu", label: "Shares you get over time (restricted stock units, RSUs)" }, { value: "nso", label: "The right to buy shares at a set price (nonqualified options)" }, { value: "iso", label: "The right to buy shares at a set price, with special tax rules (incentive options)" }];
+  const KIND = [{ value: "rsu", label: "Shares you get over time (RSUs)" }, { value: "nso", label: "Options to buy shares (nonqualified)" }, { value: "iso", label: "Options to buy shares (incentive)" }];
   // the boxes most grants need first; the name and the vesting pattern (usually the plan's usual one, prefilled) under
   // "More details (optional)" (R21)
   const grantFields = [
-    { key: "kind", label: "Kind", type: "select", options: KIND, help: "Units become your shares on set dates (they vest); options are the right to buy at a set price." },
+    { key: "kind", label: "Kind", type: "select", options: KIND, help: "Units (RSUs) become your shares on set dates (they vest); options are the right to buy at a set price." },
     { key: "shares", label: "Units or options granted", type: "number", min: 1, step: "1", required: true, placeholder: "e.g. 400" },
     { key: "strike", label: "Options: the price you pay per share", type: "money", min: 0 },
     { key: "granted", label: "Grant date", type: "date", required: true, help: "A lower-tax sale counts its two years from this date." },

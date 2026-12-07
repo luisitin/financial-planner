@@ -146,12 +146,12 @@ The page adopted `core/ui/more.js` (docs/OPTIONAL.md); it draws no `<details>` b
 - **Empty page (uy-y6, p5-equity-empty-form-wall)**: the hero asks "Do you get stock from your employer?", the lede says
   "If you do, add each grant from your stock plan's website to see when the shares become yours and their tax.", and a
   quiet 44 px link "No stock from work? Skip to Side income ›" lets a person with none move on; the grant form stays open
-  under it (an empty list keeps its form open, R20). The Kind list reads "Shares you get over time (restricted stock units,
-  RSUs)", "The right to buy shares at a set price (nonqualified options)" and "The right to buy shares at a set price, with
-  special tax rules (incentive options)" (the values rsu/nso/iso and the stored grant are unchanged; a grant with no name
-  of its own is still titled "Restricted stock units" and so on on its row); the Kind help is "Units become your shares on
-  set dates (they vest); options are the right to buy at a set price."; the count box shows "e.g. 400". Empty-plan words:
-  119 of the entry 120.
+  under it (an empty list keeps its form open, R20). The Kind list reads "Shares you get over time (RSUs)", "Options to buy shares
+  (nonqualified)" and "Options to buy shares (incentive)": short, so a closed list on a 320 px phone still shows which is
+  chosen (the values rsu/nso/iso and the stored grant are unchanged; a grant with no name
+  of its own is still titled "Restricted stock units" and so on on its row); the Kind help is "Units (RSUs) become your shares on set dates (they vest); options are the right to buy at a set
+  price." (one word longer than before); the count box shows "e.g. 400". Empty-plan words:
+  120 of the entry 120.
 - **One filled button** on the first view: while the grant form is open its "Add the grant" is the one; the company's Save
   is outlined then, and so is the add or save of every other row's form, opened or not (opening "Purchase-plan shares"
   beside the grant form showed two filled buttons); while the company's price is missing for grants on the list, its Save

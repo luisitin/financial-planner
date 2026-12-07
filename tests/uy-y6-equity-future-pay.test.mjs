@@ -88,9 +88,9 @@ test("Stock from work, every household: one filled button; with no grants it ask
     assert.ok(r.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/career/side-income" && /Skip to Side income/.test(textOf(e))), name);
     const kind = r.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("name") === "kind");
     assert.deepEqual(kind.all().filter((o) => o.tagName === "OPTION").map((o) => textOf(o).trim()), [
-      "Shares you get over time (restricted stock units, RSUs)",
-      "The right to buy shares at a set price (nonqualified options)",
-      "The right to buy shares at a set price, with special tax rules (incentive options)"], name);
+      "Shares you get over time (RSUs)",
+      "Options to buy shares (nonqualified)",
+      "Options to buy shares (incentive)"], name);
     assert.equal(r.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "shares").getAttribute("placeholder"), "e.g. 400", name);
   }
 });
