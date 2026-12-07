@@ -5,7 +5,7 @@
 coming.
 
 ## The page, top to bottom (with money in the plan)
-1. **Where you stand** (added 2026-11-01, the owner: "biggest possible impacts ... experience-based"): "Hi Ana.", one
+1. **Where you stand** (added 2026-11-01, the owner: "biggest possible impacts ... experience-based"): "Hi Ana and Bo.", one
    plain sentence (overview/setup's `standing().headline`), three status lines (left over each month, safety cushion,
    retirement: a dot, the figure and a few words; one not known yet says "Add ›" and opens the setup question that
    fills it, `?back=done`), the page's one filled button "Your next move: <first move> ›" and "See all your moves ›"
@@ -123,7 +123,7 @@ A step whose target page does not exist yet shows a "page not built yet" pill in
 `module.test.mjs`: checklist counts; a finished setup folds the checklist while it still knows what is open.
 
 ## Safety cushion while costly debt comes first (round 4, 2026-11-02)
-The "Where you stand" Safety cushion line uses setup `standing().cushionLater`: amber dot and "Enough for now; N months after the costly debt" instead of a red dot and "Aim for N months" when the plan pays costly debt before the full fund.
+The "Where you stand" Safety cushion line uses setup `standing().cushionLater`: a grey dot (since uu-u1, 2026-11-26; it was amber) and "Enough for now; N months after the costly debt" instead of a red dot and "Aim for N months" when the plan pays costly debt before the full fund.
 
 ## Review fixes 2026-11-02 (setup resume)
 The "pick up at question N" card shows only while a step of the plan is still to do (the assumptions look aside). A plan built on its own pages after the first question keeps its "N of 6 done" checklist or the folded "done" line.
@@ -338,3 +338,29 @@ retirement row's figures over 52 invented plans against commit 43cb4f0). Tests: 
   Net worth beside it then says "Mostly our guesses", not "Partly" (fix P8). `ownGuessLine()` in compute.js. Nothing owned
   reads "Nothing"; none of it in cash reads "None of it in cash or easy to sell", never "$0 in cash ..." (fix P9). Moving the tile after the month (the review's
   (b)), the liquidity page's mark (c) and a way to leave the car out (d) are not part of this page's change.
+
+## The Dashboard agrees with the pages it points to (owner's usability review 2026-11-26, track uu-u1; tests `tests/uu-u1-dashboard-agree.test.mjs`)
+- **What each row's colour means.** Green: good. Amber: something needs doing. Red: bad. Grey: nothing to do now, or not known
+  yet. The emergency fund that waits on purpose while costly debt is paid first (setup `standing().cushionLater`) is grey, as
+  on Your plan ("calm") and Get started's done screen (j1-dashdot; design log 2026-11-26 "Goals and dots tell the truth").
+  "Aim for N months" with no reason to wait stays amber, and red as before.
+- **Nothing saved for retirement yet** (j1-retire): when the plan says nothing is saved (a 401(k), IRA or Roth on file at $0, or
+  Get started's saving answer "None": projection `nothingSaved`) and the answer is not known for that reason
+  (`standing().retireSavingsUnknown`), the row reads Will the money last?'s own sentence: "Nothing saved yet: $100 a month from
+  now would be about $94,600 at 65" (renterDebt), "Try it ›", opening that page; grey dot. `startLine(plan, { today, proj, st })`
+  in compute.js. Source: the figure is `startSaving` of modules/retirement/projection/compute.js (the future value of a level
+  saving, in today's dollars; that file cites it), called with the inputs that page's `startBlock` uses (the first person still
+  to retire, `retireBy`; the years to their stop age; the plan's returns, inflation and share in stocks) and its starting amount
+  of $100 a month (`START_MONTHLY`, the middle of `START_CHIPS`). Nothing is copied: a test compares the two drawings. A plan
+  that has not told us its savings keeps "Add your retirement savings to see". `retireRow()` is unchanged; the view puts the
+  sentence in place of its row.
+- **No check-in while the spending is missing** (p1-dash-action-mismatch): in the one-decision state ("What you spend is
+  missing.") the "Your <month> check-in" row is not drawn: it looks back at spending the plan does not have yet. Every other
+  state keeps it.
+- **The household is greeted** (j7-dash-name): "Hi Ana and Bo." with two named adults, "Hi Riley." with one (the self
+  person's name), else "Where you stand"; dependents never; "Me" is no name. `greeting(people)` in compute.js.
+- **Never calm over a warning**: `headWithAttention(head, alerts)` in compute.js. A calm sentence ("You're in good shape ...",
+  "Your month and your emergency fund look good ...") while Needs attention holds an alert at level "bad" or "warn" (its
+  `counts`; chores and "info" are not counted) reads "One thing needs a look ›" (the retired couple with estimated tax past
+  due) or "N things need a look ›", a link (44 px tall) that opens Needs attention. Five words, because the page's first view
+  may not grow (tests/first-view.known.json) and the two-name greeting already adds two. Any other sentence is unchanged. The alerts are worked out once, before the card, and the tile reads the same answer.

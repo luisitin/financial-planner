@@ -39,7 +39,8 @@ test("where you stand: a lean month is worded once, by setup's standing(), for t
   const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
   // (only the "moves below" endings are trimmed, by calmHeadline: the sentence itself is setup's)
   // (ub-b4: while only the spending is missing, the one decision's headline takes its place: spendWords)
-  assert.ok(view.includes(': calmHeadline(st.headline, { underWay })),') && view.includes('ui.h("p", { class: "db-head" }, decide ? sw.head'));
+  // (uu-u1: and a calm sentence beside a warning says a thing needs a look: headWithAttention, in the view's headLine())
+  assert.ok(view.includes('const calm = calmHeadline(st.headline, { underWay }), said = headWithAttention(calm, alerts);') && view.includes('ui.h("p", { class: "db-head" }, decide ? sw.head'));
   assert.ok(view.includes("const lean = st.lean ?? null;") && view.includes("money(lean.about)"));
   assert.ok(!view.includes("heldNow") && !view.includes("Counting your uneven pay"), "no held amount or sentence of its own");
 });
@@ -462,4 +463,52 @@ test("z1 (c): on the drawn Dashboard no row's screen-reader label says '..', for
       assert.equal(left, "Left over each month: $3,003. After tax, bills and saving.");
     }
   }
+});
+
+// ---------------------------------------------------------------- uu-u1: the Dashboard agrees with the pages it points to
+test("startLine: nothing saved (a $0 401(k)) gives Will the money last?'s own $100-a-month figure; a plan that told us nothing keeps null", async () => {
+  const { startLine, START_MONTHLY } = await import("./compute.js");
+  const { START_CHIPS, startSaving, compute: projection } = await import("../../retirement/projection/compute.js");
+  const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  // the amount is the projection page's starting chip (its view starts at $100, the middle chip)
+  assert.equal(START_MONTHLY, 100);
+  assert.ok(START_CHIPS.includes(START_MONTHLY));
+  const p = migrate(renterDebtPlan());
+  const T = "2026-11-13";
+  const sl = startLine(p, { today: T });
+  assert.deepEqual(sl, { s: "Nothing saved yet: $100 a month from now would be about $94,600 at 65", v: "Try it ›", href: "#/retirement/projection" });
+  // the same with the projection handed in, and with standing()'s flag
+  assert.deepEqual(startLine(p, { today: T, proj: projection(p, { today: T }) }), sl);
+  assert.deepEqual(startLine(p, { today: T, st: { retireSavingsUnknown: true } }), sl);
+  assert.equal(startLine(p, { today: T, st: { retireSavingsUnknown: false } }), null);
+  // no 401(k) on file and no "None" answer: not told, so no sentence
+  const q = migrate(renterDebtPlan()); q.accounts = q.accounts.filter((a) => a.type !== "401k");
+  assert.equal(startLine(q, { today: T }), null);
+  // the formula is the projection's, never copied: 39 years at the plan's mix
+  assert.equal(startSaving({ monthly: 100, years: 39, stocks: 0.07, bonds: 0.04, inflation: 0.03, share: 0.7 }) > 0, true);
+});
+
+test("headWithAttention: a calm sentence over a bad or warn alert says a thing needs a look; chores and info do not count", async () => {
+  const { headWithAttention } = await import("./compute.js");
+  const al = (bad, warn, info = 0) => ({ counts: { bad, warn, info } });
+  assert.equal(headWithAttention("You're in good shape.", al(0, 1)), "One thing needs a look.");
+  assert.equal(headWithAttention("You're in good shape. Here's how to make it even better.", al(1, 2)), "3 things need a look.");
+  assert.equal(headWithAttention("Your month and your emergency fund look good.", al(0, 1)), "One thing needs a look.");
+  assert.equal(headWithAttention("You're in good shape.", al(0, 0, 4)), "You're in good shape.");
+  assert.equal(headWithAttention("You're in good shape.", null), "You're in good shape.");
+  assert.equal(headWithAttention("Your month works. Your emergency fund is thin.", al(2, 2)), "Your month works. Your emergency fund is thin.");
+});
+
+test("greeting: two named adults are both greeted, one name is the self person's, dependents and 'Me' never", async () => {
+  const { greeting } = await import("./compute.js");
+  const self = (name) => ({ role: "self", name }), partner = (name) => ({ role: "partner", name }), kid = (name) => ({ role: "dependent", name });
+  assert.equal(greeting([self("Ana"), partner("Bo"), kid("Cy")]), "Hi Ana and Bo.");
+  assert.equal(greeting([partner("Bo"), self("Ana")]), "Hi Ana and Bo.");
+  assert.equal(greeting([self("Riley")]), "Hi Riley.");
+  assert.equal(greeting([self("Sam"), partner("")]), "Hi Sam.");
+  assert.equal(greeting([self("Me"), partner("Bo")]), "Where you stand");
+  assert.equal(greeting([self("Me")]), "Where you stand");
+  assert.equal(greeting([]), "Where you stand");
+  assert.equal(greeting(undefined), "Where you stand");
 });

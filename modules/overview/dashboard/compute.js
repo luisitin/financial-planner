@@ -6,7 +6,7 @@
 // something missing?" and "Better guesses are ready", the key `guesses` only while one of them applies.
 import { guessCards, estimators as GUESS_ESTIMATORS, compute as guessesPage, newSinceLooked } from "../guesses/compute.js";
 import { progress as setupProgress, QUESTIONS, SCREENS as SETUP_SCREENS, estimators as SETUP_ESTIMATORS, retireGuessAsk } from "../setup/compute.js";
-import { compute as projection } from "../../retirement/projection/compute.js";
+import { compute as projection, savingsUnknown, nothingSaved, startSaving } from "../../retirement/projection/compute.js";
 import { smallChangesHelp } from "../plan/words.js";
 import { guessesInUse, mergeEstimators, isGuess } from "../../../core/estimate/index.js";
 import { countedBalance, isLiability } from "../../balance/net-worth/compute.js";
@@ -344,4 +344,65 @@ export function ownGuessLine(plan, nw, money = (n) => `$${Math.round(n).toLocale
   const name = String(top.name ?? "").trim();
   const what = top.type === "vehicle" ? "your car" : top.type === "property" ? "your home" : name && name.length <= 14 ? name : null;
   return what ? `Mostly ${what}: our guess, ${money(countedBalance(top))}` : "Mostly our guesses";
+}
+
+// ---------------------------------------------------------------- nothing saved yet, in Will the money last?'s words (uu-u1, j1-retire)
+/** The monthly amount Will the money last?'s nothing-saved answer starts at (its view's startMonthly, the middle of START_CHIPS). */
+export const START_MONTHLY = 100;
+/**
+ * startLine(plan, { today, proj, st }) -> { s, v, href } | null: the retirement row's words while the plan says nothing is saved
+ * for retirement (projection nothingSaved: a 401(k), IRA or Roth on file at $0, or Get started's saving answer "None") and the
+ * answer is "not known yet" for that reason (setup standing().retireSavingsUnknown when `st` is given, else projection
+ * savingsUnknown on `proj`). The figure is Will the money last?'s own startBlock answer at its first chip ($100 a month, that
+ * page's starting amount): projection startSaving with the first person still to retire (retireBy), the years to their stop age
+ * and the plan's returns, prices and share in stocks. "Nothing saved yet: $100 a month from now would be about $94,600 at 65". A
+ * plan that has not told us its savings gets null (the row keeps "Add your retirement savings to see"). Words only.
+ */
+export function startLine(plan, { today = null, proj = null, st = null } = {}) {
+  if (st && !st.retireSavingsUnknown) return null;
+  if (!nothingSaved(plan)) return null;
+  let d = proj;
+  if (!d) { try { d = projection(plan, { today }); } catch { d = null; } }
+  if (!d || !d.ready || (!st && !savingsUnknown(d))) return null;
+  const I = d.inputs ?? {};
+  const people = d.people ?? [];
+  const first = d.retireBy && !d.retireBy.nobody ? people.find((p) => p.id === d.retireBy.id) ?? people[0] : people[0];
+  if (!first) return null;
+  const stopAge = first.retireAge ?? 65;
+  const years = (first.birthYear ?? 0) + stopAge - (I.startYear ?? 0);
+  const value = startSaving({ monthly: START_MONTHLY, years, stocks: I.returns?.stocks, bonds: I.returns?.bonds, inflation: I.rates?.inflation, share: I.rates?.stocksNow });
+  if (!(value > 0)) return null;
+  const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  return { s: `Nothing saved yet: ${money(START_MONTHLY)} a month from now would be about ${money(value)} at ${stopAge}`, v: "Try it ›", href: "#/retirement/projection" };
+}
+
+// ---------------------------------------------------------------- never calm over a warning (uu-u1)
+/**
+ * headWithAttention(head, alerts) -> the where-you-stand sentence beside Needs attention: a calm sentence ("You're in good shape
+ * ...", "Your month and your emergency fund look good ...") while Needs attention (overview/alerts compute) holds something at
+ * level "bad" or "warn" becomes "One thing needs a look." / "2 things need a look." (chores and "info" are not counted: alerts'
+ * own counts leave chores out). Five words: the page's first view may not grow (tests/first-view.known.json), and the greeting
+ * of two names already takes two more ("You're in good shape, but one thing needs a look first." would). Any other sentence as
+ * it was. Words only.
+ */
+export function headWithAttention(head, alerts) {
+  const s = String(head ?? "");
+  if (!/^(You're in good shape|Your month and your emergency fund look good)/.test(s)) return head;
+  const n = (Number(alerts?.counts?.bad) || 0) + (Number(alerts?.counts?.warn) || 0);
+  if (!(n > 0)) return head;
+  return `${n === 1 ? "One thing needs" : `${n} things need`} a look.`;
+}
+
+/**
+ * greeting(people) -> the card's heading: "Hi Ana and Bo." with two named adults, "Hi Riley." with one, else "Where you stand".
+ * A name is not "Me" (Get started's stand-in); dependents are never named; the self person comes first. With one name only, the
+ * self person's (as before: a partner named while "you" are not keeps "Where you stand"). Words only.
+ */
+export function greeting(people) {
+  const nameOf = (p) => { const n = String(p?.name ?? "").trim(); return n && n !== "Me" ? n : null; };
+  const adults = (people ?? []).filter((p) => p && p.role !== "dependent");
+  const self = adults.find((p) => p.role === "self") ?? null;
+  const other = adults.length === 2 ? adults.find((p) => p !== self) : null;
+  if (self && other && nameOf(self) && nameOf(other)) return `Hi ${nameOf(self)} and ${nameOf(other)}.`;
+  return nameOf(self) ? `Hi ${nameOf(self)}.` : "Where you stand";
 }

@@ -9,7 +9,7 @@ import { checkInDue } from "../monthly-review/compute.js";
 import { setupCard } from "../start/compute.js";
 import { monthsNear } from "../../../core/words.js";
 import { spareLabel, leftGoalsWords } from "../../../core/math/leftover.js";
-import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow, rowLabel, goalsTileLine, withRetireAge, ownGuessLine } from "./compute.js";
+import { homeNext, calmHeadline, SHORT_LABEL, spareWaitsRow, rowWords, retireRow, rowLabel, goalsTileLine, withRetireAge, ownGuessLine, startLine, headWithAttention, greeting } from "./compute.js";
 import { lookNext } from "../../../core/demo/names.js";
 import { goalsWords, guessedGoals } from "../plan/words.js";
 import { aiHealth } from "../../ai/health.js";
@@ -34,6 +34,7 @@ const STYLE = `
 .db-now .db-v.open { font-weight: 600; color: var(--accent-ink); }
 .db-now .db-chev { flex: none; color: var(--text-2); font-size: 20px; line-height: 1; }
 .db-now .db-line { color: var(--text-2); margin: -6px 0 14px; line-height: 1.45; }
+.db-now .db-head .db-att { display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0; color: var(--accent-ink); font-weight: 600; text-decoration: none; }
 .db-now .db-use { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 10px; }
 .db-now .db-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; text-align: center; font-size: var(--fs-md); }
 .db-now .db-all { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; font-weight: 600; }
@@ -108,6 +109,7 @@ export function render(root, ctx) {
   const setupOn = usable(ctx, "overview/setup");
   let moveShown = false;   // the where-you-stand card holds the page's one filled button
   let shown = null;        // that button (homeNext), for the cards below that must not repeat or contradict it
+  let alerts = null;       // Needs attention (overview/alerts compute), once there is money in the plan
   const way = setupOn ? (() => { try { return pathSummary(plan, { off: offKeys(ctx), today }); } catch { return null; } })() : null;
   const pathStarted = way?.started ? way : null;
   // "Set up my plan" stopped part way: every place that offers it picks up at the question reached (Get started's own card)
@@ -174,9 +176,11 @@ export function render(root, ctx) {
     const toCard = guessCard ? { onClick: (e) => { e.preventDefault(); guessCard.scrollIntoView?.({ behavior: "smooth", block: "start" }); } } : {};
     // balances more than a month old: one line here (not another card under What to do now, the owner's three)
     const bu = usable(ctx, "balance/update") ? computeOf("balance/update", { today }) : null;
+    // Needs attention's own count, asked once here for the sentence above the rows and for the tile below
+    alerts = computeOf("overview/alerts", { today: fmt.today() });
     if (st && !st.error) {
-      const self = (plan.household?.people ?? []).find((p) => p.role === "self");
-      const name = self?.name && self.name !== "Me" ? self.name : null;
+      // the household greeted, not one of its adults: "Hi Ana and Bo." (j7-dash-name; dashboard compute greeting)
+      const hello = greeting(plan.household?.people);
       const money = (n) => fmt.money(Math.round(Number(n) || 0), cur);
       // part way through the questions, a row's "Add ›" picks them up at the question reached: a save from a single
       // question opened with ?back=done ends on the reveal and drops the questions not yet asked (stress test retest)
@@ -202,11 +206,14 @@ export function render(root, ctx) {
       else rows.push({ dot: st.spare >= 0 ? "ok" : "warn", k: spareLabel(st.spare).label, s: st.spare >= 0 ? `${st.debtExtra > 0 ? `After tax, bills, saving and ${money(st.debtExtra)} extra on ${st.debtOn ?? "debts"}` : "After tax, bills and saving"}` : lean ? `In a lean month. When all your uneven pay comes in, ${lean.kind === "ahead" ? `about ${money(lean.about)} is left` : lean.kind === "even" ? "it only just about breaks even" : `it is still about ${money(-lean.about)} short`}` : `More goes out than comes in${st.leftFrom && leftGoalsWords(st.leftFrom.left, st.leftFrom.goals, money) ? `.${leftGoalsWords(st.leftFrom.left, st.leftFrom.goals, money).replace(/\.$/, "")}` : ""}`, v: money(spareLabel(st.spare).value), href: "#/overview/next-best-action" });
       if (st.runway === null) { const hasSpend = (plan.expenses ?? []).length > 0, hasCash = (plan.accounts ?? []).some((a) => ["checking", "savings", "cash"].includes(a.type)); rows.push({ dot: "", k: "Emergency fund", s: rowWords(why.cushion) || (hasSpend ? "Needs your savings" : hasCash ? "Needs what you spend each month" : "Needs your spending and savings"), v: "Add ›", open: true, href: back(hasSpend ? "have" : "spend") }); }
       else if (st.runwayWaits) rows.push({ dot: "", k: "Emergency fund", s: `By our guesses of your bills. Aim for ${st.runwayTarget ?? 6} months`, v: `About ${monthsNear(st.runway, st.runwayTarget ?? 6)}`, href: "#/balance/liquidity" });
-      else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "warn" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: st.runway > 0 ? monthsNear(st.runway, st.runwayTarget ?? 6) : "None yet", href: "#/balance/liquidity" });
+      else rows.push({ dot: st.runwayStatus === "ok" ? "ok" : st.cushionLater ? "" : st.runwayStatus === "bad" ? "bad" : "warn", k: "Emergency fund", s: st.runwayStatus === "ok" ? "Covered" : st.cushionLater ? `Enough for now; ${st.runwayTarget ?? 6} months after the costly debt` : `Aim for ${st.runwayTarget ?? 6} months`, v: st.runway > 0 ? monthsNear(st.runway, st.runwayTarget ?? 6) : "None yet", href: "#/balance/liquidity" });
       // the retirement row (dashboard/compute.js retireRow: the branches that were here, and the answer Will the money last? gives
       // while Social Security is the only thing missing and the money lasts without it; gy1, 2026-11-16)
       // (the age the answer is about, j3-01: "The money lasts if you stop at 65 (our guess)"; words only)
-      { const rr = retireRow(st, { plan, today, back }); rows.push(rr && !rr.open ? { ...rr, s: withRetireAge(rr.s, plan, today) } : rr); }
+      // nothing saved yet (the plan says so: a $0 401(k), or "None" on Get started): Will the money last?'s own sentence with its
+      // $100-a-month figure in place of "Add your retirement savings to see" (j1-retire; dashboard compute startLine); grey dot
+      { const rr = retireRow(st, { plan, today, back }); const sl = rr?.open && st.retireSavingsUnknown ? startLine(plan, { today, st }) : null;
+        rows.push(sl ? { ...rr, ...sl, dot: "" } : rr && !rr.open ? { ...rr, s: withRetireAge(rr.s, plan, today) } : rr); }
       // time for the monthly update: the oldest balance is 25 days old or more (or one has no date)
       const oldDays = bu?.rows?.length ? Math.max(...bu.rows.map((r) => (r.days === null ? Infinity : r.days))) : 0;
       // the month just ended and not checked in on: one row inviting the check-in, all month (not only the first ten days:
@@ -229,7 +236,8 @@ export function render(root, ctx) {
       }
       // one decision (p1-05): the rows that wait on the spending are not drawn; a row that does not wait on it stays
       if (decide) {
-        const waitsOnSpend = (r) => r.k === "Left over each month" || r.k === "Short each month" || (r.k === "Emergency fund" && r.open) || (r.k === "Retirement" && (!r.open || /spend/i.test(r.s)));
+        // (the check-in too: it looks back at spending the plan does not have yet; p1-dash-action-mismatch)
+        const waitsOnSpend = (r) => /^Your .+ check-in$/.test(r.k) || r.k === "Left over each month" || r.k === "Short each month" || (r.k === "Emergency fund" && r.open) || (r.k === "Retirement" && (!r.open || /spend/i.test(r.s)));
         const keep = rows.filter((r) => !waitsOnSpend(r));
         rows.length = 0; rows.push(...keep);
       }
@@ -244,6 +252,11 @@ export function render(root, ctx) {
       // own writer (the spending alone, `only: "spend"`), with the card's green line and Undo on the next render. It writes
       // what "Use these guesses" wrote, guide.fillSkipped "used" included (the card held the spending alone; fix G2)
       const sw = decide ? spendWords(fillSpend, { money, hidden: !!fmt.hidden?.() }) : null;
+      // the sentence above the rows; a calm one beside a warning on Needs attention says so and opens it (uu-u1)
+      const headLine = () => {
+        const calm = calmHeadline(st.headline, { underWay }), said = headWithAttention(calm, alerts);
+        return said === calm ? calm : ui.h("a", { class: "db-att", href: "#/overview/alerts" }, `${String(said).replace(/\.$/, "")} \u203a`);
+      };
       function decideButtons() {
         const figure = money(fillSpend.total);
         return [
@@ -262,8 +275,9 @@ export function render(root, ctx) {
         ui.h("span", { class: `db-v${r.open ? " open" : ""}`, "aria-hidden": "true" }, r.v),
         r.open ? null : ui.h("span", { class: "db-chev", "aria-hidden": "true" }, "›"))))));
       root.append(ui.h("section", { class: "card db-now", "aria-labelledby": "db-now-h" },
-        ui.h("h1", { id: "db-now-h" }, name ? `Hi ${name}.` : "Where you stand"),
-        ui.h("p", { class: "db-head" }, decide ? sw.head : calmHeadline(st.headline, { underWay })),
+        ui.h("h1", { id: "db-now-h" }, hello),
+        // never calm above a warning: "One thing needs a look ›", opening Needs attention (headWithAttention)
+        ui.h("p", { class: "db-head" }, decide ? sw.head : headLine()),
         ...(decide ? [ui.h("p", { class: "db-line" }, sw.line), ...decideButtons(), ...rowLists()] : [
           ...rowLists(),
           nx?.line ? ui.h("p", { class: "db-s", style: { margin: "0 0 8px" } }, nx.line) : null,
@@ -311,7 +325,7 @@ export function render(root, ctx) {
 
   // ---- start here
   // Before the first account: how to start. After it: what to do now (design log 2026-09-15, pass 2).
-  const al = d.hasMoney ? computeOf("overview/alerts", { today: fmt.today() }) : null;
+  const al = d.hasMoney ? alerts : null;
   const alN = al?.total ?? 0;
   // only while a step of the plan is still to do (the assumptions look aside): a plan built on its own pages after the
   // first question keeps its "N of 6 done" checklist, not "pick up at question 2" (review 2026-11-02)
