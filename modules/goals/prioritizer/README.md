@@ -70,7 +70,7 @@ Test: tests/uf-f3-round2.test.mjs (every invented household and the critic's thr
   amount in whole dollars rounded UP (867 for 866.27; the 1e-6 keeps a float a hair over a whole dollar on it). It was
   `Math.round`, which set the invented family's car to $866 against $866.27 needed and its college to $589 against $589.06;
   Goals then marked both "behind" by cents. The view uses it in three places: the write, `changes` (a row differs when
-  `monthlyToSet(allocated) !== round(current)`), and the green line's names ("$300 to $867").
+  `monthlyToSet(allocated) !== round(current)`), and the green line's names ("$300 to $867") and the list's right-hand amounts ("$867 a month": what the button will set).
 - So the amounts set can add up to as much as $1 a goal more than "Left after every goal" allows (that tile is worked out
   from the unrounded amounts). compute() is unchanged.
 - "More on this" is the kit's `links()` (core/ui/more.js), last on the page: "Where should what is left go?" (What to do

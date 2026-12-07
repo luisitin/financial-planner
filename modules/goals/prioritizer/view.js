@@ -75,7 +75,7 @@ export function render(page, ctx) {
     return ui.h("li", {}, ui.h("span", { class: "gp-ic" }, r.icon || "🎯"),
       ui.h("span", { class: "gp-body" }, ui.h("div", { class: "gp-t" }, r.name), ui.h("div", { class: "gp-d" }, `${PRIORITIES[r.priority] ?? ""}${r.needed !== null ? ` · needs ${money(r.needed)} a month` : ""} · gets ${money(r.current)} now`),
         ui.h("div", { class: "gp-d" }, states.map(([cls, words], i) => [i ? " · " : null, ui.h("span", { class: cls }, words)]))),
-      ui.h("span", { class: "gp-v" }, money(r.allocated), ui.h("span", {}, "a month")));
+      ui.h("span", { class: "gp-v" }, money(monthlyToSet(r.allocated)), ui.h("span", {}, "a month")));
   }));
   root.append(ui.card("Suggested amounts", list,   // (uy/y1: "The amounts we suggest"; the word budget with More on this)
     // at once (no pop-up: p5-remove-native-confirm); the green line names what changed, and its Undo puts your own amounts

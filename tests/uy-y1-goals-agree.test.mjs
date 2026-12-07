@@ -166,3 +166,13 @@ test("Goal prioritizer: More on this is two questions with their pages' names, l
   assert.equal(textOf(last).replace(/\s+/g, " ").trim(), "More on this Where should what is left go? What to do with spare money › What do we spend? Expenses ›");
   assert.ok(p.root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/goals/goals" && textOf(e) === "Goals" && /secondary/.test(e.className)));
 });
+
+test("Goal prioritizer's list shows the amount 'Use these amounts' writes (whole dollars, rounded up), never a dollar less", async () => {
+  const T = "2026-12-07";
+  const plan = migrate(familyPlan(T));
+  const d = prioOf(plan, { today: T });
+  const p = await renderPage(VIEW("goals/prioritizer"), plan, T, { computeOf });
+  const shown = p.root.all().filter((e) => e.classList?.contains("gp-v")).map((e) => textOf(e).replace(/​/g, "").replace(/\s*a month$/, "").trim());
+  assert.deepEqual(shown, d.rows.map((r) => money(monthlyToSet(r.allocated))));
+  assert.ok(d.rows.some((r) => monthlyToSet(r.allocated) !== Math.round(r.allocated)), "the family has an amount that rounds down, so this test would catch the old column");
+});
