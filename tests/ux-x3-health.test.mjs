@@ -90,7 +90,7 @@ test("the maximum below the deductible is still held with the line shut", async 
   assert.equal(L.st.saves, 0, "nothing saved");
 });
 
-test("changing a saved plan with its own share opens the line; one with the default share keeps it shut until tapped", async () => {
+test("changing a saved plan with its own share opens the line", async () => {
   const p = familyPlan(T);
   p.insurance.health = { tier: "self", plans: [{ id: "ppo", name: "Gold PPO", premium: 640, deductible: 1000, oopMax: 6000, coinsurance: 0.3, hsa: false, employerHsa: 0 }] };
   const L = live(p);
