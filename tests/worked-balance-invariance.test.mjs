@@ -25,8 +25,8 @@ import { renderPage } from "../qa/fixtures/fake-dom.mjs";
 import { j2Back } from "./uj-j2-words-back.mjs";
 import { n1Back } from "./un-n1-words-back.mjs";   // (un/n1, 2026-11-26: Tax, year by year's flat-rate note reworded on purpose; its old words put back)
 import { n4Back } from "./un-n4-words-back.mjs";   // un/n4: Job offer compare's compute gained a year and the verdict on purpose
-import { l3Back } from "./ul-l3-words-back.mjs";
-import { t1Back } from "./ut-t1-words-back.mjs";   // (ut/t1, 2026-11-26: Your plan's order and words, and "you" for the self person, changed on purpose; put back)   // (ul/l3, 2026-11-26: What matters most's compute gained `tied` on purpose; taken back out)
+import { l3Back } from "./ul-l3-words-back.mjs";   // (ul/l3, 2026-11-26: What matters most's compute gained `tied` on purpose; taken back out)
+import { t1Back } from "./ut-t1-words-back.mjs";   // (ut/t1, 2026-11-26: Your plan's order and words, and "you" for the self person, changed on purpose; put back)
 import registry from "../modules/registry.js";
 import { compute as netWorth } from "../modules/balance/net-worth/compute.js";
 import { compute as update, saveAll, slipsIn } from "../modules/balance/update/compute.js";
