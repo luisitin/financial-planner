@@ -1,0 +1,523 @@
+From cb7a685 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 03:16:30 +0000
+Subject: [PATCH] Glossary: search first, your words short, topics in one row
+
+Usability review p11-glossary-first-view. The intro is one sentence; "Words for
+your plan" shows five chips (ages and family first, compute.js planWordsFirst)
+with the others behind a shut "5 more words"; the topic chips sit in one quiet
+row "Browse by topic" whose status names the topic chosen, and the count line
+names it too; the list ends with one outlined "Back to top"; a "More on this"
+card links the methods, the assumptions and the guesses. compute(), forPlan()
+and search() are unchanged; the invariance digests stand as stored
+(tests/uq-q3-words-back.mjs puts the old words back). ai/glossary's first-view
+words line lowered to 640 (plan).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                             |   1 +
+ modules/ai/glossary/README.md            |  33 ++++-
+ modules/ai/glossary/compute.js           |  19 +++
+ modules/ai/glossary/module.test.mjs      |  37 +++++-
+ modules/ai/glossary/view.js              |  57 ++++++--
+ tests/first-view.known.json              |   2 +-
+ tests/uq-q3-glossary-first-view.test.mjs | 158 +++++++++++++++++++++++
+ tests/uq-q3-words-back.mjs               |  33 +++++
+ 8 files changed, 323 insertions(+), 17 deletions(-)
+ create mode 100644 tests/uq-q3-glossary-first-view.test.mjs
+ create mode 100644 tests/uq-q3-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..80b67e9 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Glossary opens on its search box: for the invented family "222 money words the app uses, in plain English; tap one to open it.", then "Words for your plan" with five chips (Child tax credit, 401(k), Roth IRA, Cost basis, Capital gain; the retired couple starts with Medicare) and the others under a shut "5 more words", the topic chips under one shut row "Browse by topic  6 topics" ("Taxes" once chosen, with "42 words on taxes, A to Z."), then the words; the list ends with one outlined "Back to top" and a "More on this" card ("Where do the app's numbers come from?", "What does the plan assume?", "Which figures are guesses?").
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/ai/glossary/README.md b/modules/ai/glossary/README.md
+index a3d2b49..95cfc64 100644
+--- a/modules/ai/glossary/README.md
++++ b/modules/ai/glossary/README.md
+@@ -21,7 +21,8 @@ AI helper), `sourceLabel(name)` (a source's name as shown), `norm`, `PLAN_WORDS`
+ id)` (the lesson or null), `lessonWords(lesson)` (its length), `metOn(entry, isBuilt)` (pages it is met on, the count
+ below), `LESSON` (the words around a lesson: "A two-minute lesson", "What it is", "Why it matters to you", "An
+ example", "Try it with your own numbers:", "Sources:") and `tryItOf(lesson, plan, { today })` (the lesson's one page for
+-this plan, `{ page, says }`; `{ page: null, says }` for a line with no button; or null). `compute()` is unchanged.
++this plan, `{ page, says }`; `{ page: null, says }` for a line with no button; or null); `planWordsFirst(mine, { first
++= 5 })` (the household's words for the page: `{ shown, more }`, below). `compute()` and `forPlan()` are unchanged.
+ 
+ `data/terms.js`: `TOPICS` (six: taxes, retirement, investing, borrowing and home, everyday money, insurance and
+ estate) and `TERMS`, each `{ id, term, aka[], topic, plain, example, pages[], sourceName, sourceUrl }`.
+@@ -46,6 +47,28 @@ No money math. The rules the page follows:
+   "ESPP"; a child "Child tax credit"; an adult 50 or over (age = this year − birth year; a dependent's age does not
+   count) "Catch-up contribution"; 60 or over "Medicare", "Full retirement age" and "Required minimum distribution".
+   Each word once, in that order.
++- **Your words, short** (`planWordsFirst`, usability review p11, 2026-12-07): the words that come from ages and family
++  lead, in this order: 60 or over (Medicare, Full retirement age, Required minimum distribution), 50 or over (Catch-up
++  contribution), children (Child tax credit), each matched to the household's words by `find()`; the rest keep
++  `forPlan()`'s order. The first five are `shown`, the others are `more`, never fewer than three in `more` (the rule of
++  core/ui/more.js `rest()`): with six or seven words all are shown. The invented family: Child tax credit, 401(k), Roth
++  IRA, Cost basis, Capital gain and 5 more; the retired couple: Medicare, Full retirement age, Required minimum
++  distribution, Catch-up contribution, IRA and 4 more; the renter: all 4; the empty plan: none.
++- **The page, first view** (2026-12-07): the heading, one sentence ("222 money words the app uses, in plain English;
++  tap one to open it."), the search box; "Words for your plan" with its line, the five shown as chips and the others in
++  one shut part "5 more words" (kind "more", id `mine-more`: a person's tap on it is remembered on the phone, and the
++  owner's "show everything" switch opens it); then one quiet row "Browse by topic" (kind "item", id `topics`, shut on
++  every drawing) whose status is "6 topics" while All is chosen and the topic's name ("Taxes") otherwise, holding the
++  seven topic chips (the chosen one a tint, `aria-pressed`); the count line names a chosen topic ("42 words on taxes, A
++  to Z."). Both parts' chips sit in `li` rows of a `ul.chips`. While a word is typed both rows and the foot are hidden.
++- **The foot and the way on**: with nothing typed the list ends with one outlined "Back to top" in a `.doc-foot` (as
++  Docs does, owner 2026-09-15): it scrolls to the top, and from the keyboard (`event.detail` 0) also puts the focus in
++  the search box (a touch opens no keyboard). Not one per letter: 23 rows of three words for a screen reader. After the
++  card, "More on this" (core/ui/more.js `links()`): "Where do the app's numbers come from?" (How we work out the
++  answers), "What does the plan assume?" (Assumptions), "Which figures are guesses?" (Our guesses for you); a row only
++  when its page is built, on and shown. The rows carry the question alone: the page's name under each would take the
++  empty plan past its first-view words (tests/first-view.known.json). The shell's quiet row ("Next in Helpers: Voice
++  notes") stays the one Next.
+ - **Short names** (`shortNames`): up to two other names that are abbreviations (a capital letter, then capitals or
+   digits, 2 to 7 characters; form numbers such as "1099-NEC" are not) and not already in the word's name ("FICA"
+   beside "Social Security and Medicare tax").
+@@ -293,7 +316,13 @@ names and form numbers are not checked. So a new page with a new abbreviation fa
+ the tokenizer itself; search ranking on fixed lists (each tier, own name before other name, ties A to Z) and the
+ review's probes ("w-2" one match, "todays dollars", "ira roth", plurals, "magi", "$"); the words for the family plan,
+ for every account type, for ages 49, 50 and 60 and a dependent, and for each kind of share grant; short names; the
+-question to the AI; source labels.
++question to the AI; source labels; `planWordsFirst` (the family, the retired couple, the renter and the empty plan, the
++never-fewer-than-three rule, purity). tests/uq-q3-glossary-first-view.test.mjs draws the page for the four invented
++households: the chips shown, "N more words" shut with one `li` per word, "Browse by topic" shut with "6 topics" and a
++tap on Taxes changing it and the count, the foot present with nothing typed and gone with a word typed, the one-sentence
++intro, the "More on this" rows (and one gone when its page is off), `#/ai/glossary/roth-ira`, the first-view structure
++checks, no filled button and nothing written by opening a part. The invariance test reads the page through
++tests/uq-q3-words-back.mjs, which puts the 2026-12-07 words back, so the stored digests stand unchanged.
+ Lessons: one behind each of the 20 words met on the most pages (the cut, the tie-break, the counting); every lesson's
+ word exists and its page is a real, usable page; 250 to 350 words in three parts; no sentence over 32 words, nothing
+ abbreviated with "e.g." and the like, the wording rules ("today's dollars", nothing straight after "Will the money
+diff --git a/modules/ai/glossary/compute.js b/modules/ai/glossary/compute.js
+index 4495cc1..b059423 100644
+--- a/modules/ai/glossary/compute.js
++++ b/modules/ai/glossary/compute.js
+@@ -103,6 +103,25 @@ export function forPlan(plan, { today = null, terms = TERMS } = {}) {
+   return out;
+ }
+ 
++/**
++ * The household's words, short (usability review p11, 2026-12-07): planWordsFirst(mine, { first = 5 }) -> { shown, more }.
++ * The words that come from ages and family lead, in this order: 60 or over (PLAN_WORDS.age60), 50 or over (age50), children
++ * (children); the rest keep forPlan()'s order. The first `first` are shown, the others go behind "N more words"; never
++ * fewer than three behind it (the rule of core/ui/more.js rest()): then every word is shown and `more` is empty. Pure.
++ */
++export function planWordsFirst(mine = [], { first = 5, terms = TERMS } = {}) {
++  const list = [...(mine ?? [])];
++  const lead = [];
++  for (const w of [...PLAN_WORDS.age60, ...PLAN_WORDS.age50, ...PLAN_WORDS.children]) {
++    const t = find(w, terms);
++    const hit = t ? list.find((x) => x === t || x?.id === t.id) : null;
++    if (hit && !lead.includes(hit)) lead.push(hit);
++  }
++  const ordered = [...lead, ...list.filter((x) => !lead.includes(x))];
++  if (ordered.length - first < 3) return { shown: ordered, more: [] };
++  return { shown: ordered.slice(0, first), more: ordered.slice(first) };
++}
++
+ /**
+  * The question sent to the AI helper for a word the glossary does not have: the word only (cut to 80 characters),
+  * never anything from the plan, and an instruction to answer plainly with no yearly dollar limits.
+diff --git a/modules/ai/glossary/module.test.mjs b/modules/ai/glossary/module.test.mjs
+index d22a474..625c3d3 100644
+--- a/modules/ai/glossary/module.test.mjs
++++ b/modules/ai/glossary/module.test.mjs
+@@ -185,6 +185,35 @@ test("words for this household, from its accounts, work, shares and ages", () =>
+   assert.ok(d.topics.every((x) => x.count > 0 && x.label));
+ });
+ 
++test("planWordsFirst: ages and family first (60, 50, children), the rest in forPlan's order, five shown, never fewer than three behind", async () => {
++  const { planWordsFirst } = await import("./compute.js");
++  const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
++  const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
++  const terms = (xs) => xs.map((t) => t.term);
++  const of = (plan) => planWordsFirst(forPlan(plan, { today: TODAY }));
++  const fam = of(familyPlan(TODAY));
++  assert.deepEqual(terms(fam.shown), ["Child tax credit", "401(k)", "Roth IRA", "Cost basis", "Capital gain"]);
++  assert.deepEqual(terms(fam.more), ["Annual percentage rate (APR)", "Credit utilization", "Amortization", "Escrow account", "Self-employment tax"]);
++  const old = of(retiredCouplePlan());
++  assert.deepEqual(terms(old.shown), ["Medicare", "Full retirement age", "Required minimum distribution", "Catch-up contribution", "IRA"]);
++  assert.deepEqual(terms(old.more), ["Roth IRA", "Cost basis", "Capital gain", "Self-employment tax"]);
++  const renter = of(renterDebtPlan());
++  assert.deepEqual(terms(renter.shown), ["401(k)", "Annual percentage rate (APR)", "Credit utilization", "Amortization"]);
++  assert.deepEqual(renter.more, []);
++  assert.deepEqual(of(emptyPlan()), { shown: [], more: [] });
++  // never fewer than three behind "N more words": seven words show all seven, eight show five and three
++  const lead = new Set([...PLAN_WORDS.age60, ...PLAN_WORDS.age50, ...PLAN_WORDS.children].map((w) => find(w)));
++  const plainWords = TERMS.filter((t) => !lead.has(t)), seven = plainWords.slice(0, 7), eight = plainWords.slice(0, 8);
++  assert.deepEqual(planWordsFirst(seven), { shown: seven, more: [] });
++  assert.deepEqual(planWordsFirst(eight), { shown: eight.slice(0, 5), more: eight.slice(5) });
++  assert.equal(planWordsFirst(eight, { first: 3 }).shown.length, 3);
++  // pure: the list given is not changed, and the same list gives the same answer
++  const mine = forPlan(familyPlan(TODAY), { today: TODAY }), copy = [...mine];
++  planWordsFirst(mine); assert.deepEqual(mine, copy);
++  assert.deepEqual(planWordsFirst(mine), planWordsFirst(copy));
++  assert.deepEqual(planWordsFirst(), { shown: [], more: [] });
++});
++
+ test("the short other names beside a word: abbreviations only, at most two, none already in its name", () => {
+   assert.deepEqual(shortNames({ term: "Social Security and Medicare tax", aka: ["FICA", "payroll tax", "Medicare tax"] }), ["FICA"]);
+   assert.deepEqual(shortNames({ term: "Health savings account (HSA)", aka: ["HSA", "health savings"] }), [], "HSA is already in the name");
+@@ -254,6 +283,7 @@ const PROBES = [...new Set([...OLD_TERMS.flatMap((t) => [t.term, ...(t.aka ?? []
+ const vUi = await import("../../../core/ui/dom.js");
+ const vFmt = await import("../../../core/format.js");
+ const { render: renderGlossary } = await import("./view.js");
++const { glossaryWordsBack } = await import("../../../tests/uq-q3-words-back.mjs");
+ const fieldOf = (src, k) => (new RegExp(`^\\s*${k}:\\s*"([^"]*)"`, "m").exec(src) ?? [])[1] ?? null;
+ const PAGES = new Map();
+ for (const g of fs.readdirSync(MODULES, { withFileTypes: true })) {
+@@ -281,8 +311,11 @@ const line = (s) => s.replace(/\s+/g, " ").trim();
+ const entryEls = (root) => root.all().filter((e) => e.tagName === "DETAILS" && /^gl-/.test(e.getAttribute("id") ?? ""));
+ const lessonEls = (root) => root.all().filter((e) => e.tagName === "DETAILS" && /^lesson-/.test(e.dataset?.part ?? ""));
+ /** The page's words as the code before the change drew them: the new words' rows and every lesson row taken out, the counts back by one per new word. */
+-function pageAsBefore(root) {
++function pageAsBefore(root, plan = emptyPlan()) {
+   let text = line(wordsOf(root));
++  // (usability batch uq, track q3, 2026-12-07: a shorter intro, the household's words five first, the topics in one row, a
++  // foot and "More on this"; tests/uq-q3-words-back.mjs puts the old words back so the stored digests stand as they are)
++  text = line(glossaryWordsBack(root, text, { read: (n) => line(wordsOf(n)), mine: compute(plan, { today: INV_TODAY }).mine }));
+   for (const e of entryEls(root).filter((x) => NEW_WORDS.has(x.getAttribute("id").slice(3)))) text = text.replace(line(wordsOf(e)), " ");
+   for (const l of lessonEls(root)) text = text.replace(line(wordsOf(l)), " ");
+   const n = TERMS.length, was = n - TERMS.filter((t) => NEW_WORDS.has(t.id)).length;
+@@ -295,7 +328,7 @@ async function measureNow() {
+   const out = { compute: {}, terms: digest(OLD_TERMS), search: digest(PROBES.map((q) => [q, search(q).filter((t) => !NEW_WORDS.has(t.id)).map((t) => t.id)])), page: {} };
+   for (const { name, plan } of await invariancePlans()) out.compute[name] = digest(asBefore(compute(plan, { today: INV_TODAY })));
+   const homes = { empty: emptyPlan(), family: familyPlan(INV_TODAY), renterDebt: (await import("../../../qa/fixtures/renter-debt-plan.mjs")).renterDebtPlan(), retiredCouple: (await import("../../../qa/fixtures/retired-couple-plan.mjs")).retiredCouplePlan() };
+-  for (const [name, plan] of Object.entries(homes)) out.page[name] = digest(pageAsBefore(drawGlossary(plan).root));
++  for (const [name, plan] of Object.entries(homes)) out.page[name] = digest(pageAsBefore(drawGlossary(plan).root, plan));
+   out.page["empty, \"tax\" typed"] = digest((() => { const { root } = drawGlossary(); const box = root.all().find((e) => e.tagName === "INPUT"); box.value = "tax"; box.dispatch("input"); const t = pageAsBefore(root); box.value = ""; box.dispatch("input"); return t; })());   // typed back to nothing: the page keeps the search until the app reloads
+   return out;
+ }
+diff --git a/modules/ai/glossary/view.js b/modules/ai/glossary/view.js
+index a904dd0..fe3988c 100644
+--- a/modules/ai/glossary/view.js
++++ b/modules/ai/glossary/view.js
+@@ -1,12 +1,13 @@
+-// modules/ai/glossary/view.js -- DOM only. Every money word the app uses, in plain words: a search box, topics to
+-// browse, the words for this household, and the list, each word folded to one line until tapped (its meaning, an
++// modules/ai/glossary/view.js -- DOM only. Every money word the app uses, in plain words: a search box, the words for
++// this household (five, the rest behind "N more words"), the topics as one quiet row, and the list (ending with one "Back
++// to top"; then "More on this"), each word folded to one line until tapped (its meaning, an
+ // example, the pages that use it and its source); behind the words met on the most pages, one more quiet row, "A
+ // two-minute lesson". When nothing matches and the AI helper is on, it can be asked; its answer is labelled as not
+ // checked. Typing filters the list without touching the plan. `#/ai/glossary/<id>` opens one word. Every row that opens
+ // is a part of core/ui/more.js (kind "item": opened only by a tap, never remembered, never opened by the switches).
+-import { compute, search, shortNames, norm, find, askMessages, sourceLabel, lessonOf, tryItOf, LESSON } from "./compute.js";
++import { compute, search, shortNames, norm, find, askMessages, sourceLabel, lessonOf, tryItOf, LESSON, planWordsFirst } from "./compute.js";
+ import { TERMS } from "./data/terms.js";
+-import { part } from "../../../core/ui/more.js";
++import { part, links } from "../../../core/ui/more.js";
+ 
+ let query = "";       // kept until the app reloads, so Back from a page an entry links to returns to the same search
+ let topic = "all";    // browsing only: a typed word searches every topic
+@@ -35,6 +36,9 @@ const STYLE = `
+ .gl-root .gl-lesson h4 { margin: 0 0 4px; font-size: var(--fs); }
+ .gl-root .gl-lesson p { margin: 0 0 8px; }
+ .gl-root .gl-lesson .gl-src p { margin: 0; }
++.gl-root ul.chips { list-style: none; margin: 0; padding: 0; }
++.gl-root .gl-mine .folds { margin-top: 8px; }
++.gl-root .gl-topics { margin-top: 12px; }
+ `;
+ 
+ export function render(page, ctx) {
+@@ -61,18 +65,39 @@ export function render(page, ctx) {
+     box.scrollIntoView({ block: "start" });
+     globalThis.document?.getElementById?.(`gl-${t.id}`)?.querySelector("summary")?.focus({ preventScroll: true });
+   };
+-  // the topic chips are made once and only change state, so a pressed chip keeps the focus
++  // the topic chips are made once and only change state, so a pressed chip keeps the focus; they sit in one quiet row,
++  // "Browse by topic", whose status says the topic chosen (shut on every drawing: kind "item" is never remembered)
+   const chipEls = [{ key: "all", label: "All" }, ...d.topics].map((x) => ui.h("button", { type: "button", class: "chip", dataset: { key: x.key }, onClick: () => { topic = x.key; syncChips(); draw(); } }, x.label));
+-  const syncChips = () => chipEls.forEach((b) => { const on = b.dataset.key === topic; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
++  const topicLabel = () => d.topics.find((x) => x.key === topic)?.label ?? null;
++  const topicStatus = () => topicLabel() ?? `${d.topics.length} topics`;
++  let topicsPart = null;
++  const syncChips = () => {
++    chipEls.forEach((b) => { const on = b.dataset.key === topic; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
++    const st = topicsPart?.querySelector?.(".fold-status");
++    if (st) st.textContent = topicStatus();
++  };
+   syncChips();
+-  const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "Topic" }, chipEls);
++  const chipList = (els, label) => ui.h("ul", { class: "chips", "aria-label": label }, els.map((b) => ui.h("li", {}, b)));
++  topicsPart = part(ctx, { id: "topics", kind: "item", title: "Browse by topic", says: topicStatus(), body: () => chipList(chipEls, "Topic") });
++  // the household's words, short: the first five as chips (ages and family first), the others behind "N more words"
++  const mine = planWordsFirst(d.mine);
++  const wordChip = (t) => ui.h("button", { type: "button", class: "chip", onClick: () => pick(t) }, t.term);
+   const browse = ui.h("div", {},
+     d.mine.length ? ui.h("div", { class: "gl-mine" }, ui.h("h3", {}, "Words for your plan"), ui.h("p", { class: "muted small" }, "From what your plan holds: your accounts, your work, your family and your ages."),
+-      ui.h("div", { class: "chips", role: "group", "aria-label": "Words for your plan" }, d.mine.map((t) => ui.h("button", { type: "button", class: "chip", onClick: () => pick(t) }, t.term)))) : null,
+-    ui.h("h3", {}, "Browse by topic"), chips);
++      ui.h("div", { class: "chips", role: "group", "aria-label": "Words for your plan" }, mine.shown.map(wordChip)),
++      mine.more.length ? ui.h("div", { class: "folds" }, part(ctx, { id: "mine-more", kind: "more", n: mine.more.length, noun: "words", one: "word", body: () => chipList(mine.more.map(wordChip), "More words for your plan") })) : null) : null,
++    ui.h("div", { class: "folds gl-topics" }, topicsPart));
+   root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Money words, in plain English"),
+-    ui.h("p", { class: "muted small" }, `${d.count} money words the app uses, each explained in a sentence or two of plain English, most with an example. Tap a word to open it.`),
++    ui.h("p", { class: "muted small" }, `${d.count} money words the app uses, in plain English; tap one to open it.`),
+     box, browse, count, list));
++  // the way on: the pages behind the words, each row its question alone (the page's name under it would take the empty
++  // plan past its first-view words); a page that is off, not built or not shown gets no row. The shell's own quiet row
++  // ("Next in Helpers") stays the one Next
++  root.append(links(ctx, [
++    ["system/methods", "Where do the app's numbers come from?"],
++    ["system/assumptions", "What does the plan assume?"],
++    ["overview/guesses", "Which figures are guesses?"],
++  ].map(([key, ask]) => (titleOf(key) ? { href: `#/${key}`, ask } : null))));
+ 
+   // the lesson behind a word: three short parts, one page to try it on (left out when that page is off or not built;
+   // Velocity banking's Mortgage page only when it works out this plan's mortgage, else a line saying what comes first:
+@@ -157,7 +182,8 @@ export function render(page, ctx) {
+       list.replaceChildren(empty);
+       return;
+     }
+-    count.textContent = q ? (found.length === 1 ? "1 match." : `${found.length} matches, the closest first.`) : `${found.length} words, A to Z.`;
++    const label = topicLabel();
++    count.textContent = q ? (found.length === 1 ? "1 match." : `${found.length} matches, the closest first.`) : label ? `${found.length} words on ${label.toLowerCase()}, A to Z.` : `${found.length} words, A to Z.`;
+     const open = q && found.length <= OPEN_UP_TO;
+     const exact = q ? find(q) : null;   // a word typed or tapped exactly is always open
+     if (q) { list.replaceChildren(ui.h("div", { class: "folds" }, found.map((t) => entry(t, open || t === opened || t === exact)))); return; }
+@@ -169,7 +195,14 @@ export function render(page, ctx) {
+       if (l !== letter) { letter = l; group = ui.h("div", { class: "folds" }); out.push(ui.h("p", { class: "gl-letter" }, l), group); }
+       group.append(entry(t, false));
+     }
+-    list.replaceChildren(...out);
++    // the foot: one way back up (a long page ends with "Back to top", owner, 2026-09-15); from the keyboard the focus goes
++    // to the search box, from a touch it does not, so no keyboard opens
++    const top = ui.h("a", { href: "#top", class: "btn secondary", onClick: (e) => {
++      e?.preventDefault?.();
++      globalThis.scrollTo?.({ top: 0, behavior: "smooth" });
++      if (e?.detail === 0) box.focus?.({ preventScroll: true });
++    } }, "Back to top");
++    list.replaceChildren(...out, ui.h("div", { class: "doc-foot" }, ui.row(top)));
+   }
+   box.addEventListener("input", () => { query = box.value; draw(); });
+   draw();
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 44c10d7..be13e10 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -1,6 +1,6 @@
+ {
+   "_read": "Counts a page's first view may not rise above (tests/first-view.kinds.mjs has the budgets; qa/first-view-lib.mjs the rule). Only pages over a budget are here: plan = the worst of family, renterDebt, retiredCouple (words rounded up to the next ten), empty = the empty plan, checks = how often a structure check finds something (docs/OPTIONAL.md S1 to S16, L = an error after the draw), cannotDraw = households the page cannot be drawn for in Node yet. A count may only go down: lower it in the same commit as the change that brought it down. Rewritten by node qa/first-view-node.mjs --write; read the diff like code.",
+-  "ai/glossary": {"plan":{"words":650},"empty":{"words":610}},
++  "ai/glossary": {"plan":{"words":640},"empty":{"words":610}},
+   "balance/assets": {"plan":{"boxes":4}},
+   "balance/liabilities": {"plan":{"figs":24}},
+   "balance/liquidity": {"plan":{"words":200,"figs":7,"boxes":2}},
+diff --git a/tests/uq-q3-glossary-first-view.test.mjs b/tests/uq-q3-glossary-first-view.test.mjs
+new file mode 100644
+index 0000000..34af0a0
+--- /dev/null
++++ b/tests/uq-q3-glossary-first-view.test.mjs
+@@ -0,0 +1,158 @@
++// tests/uq-q3-glossary-first-view.test.mjs -- usability review p11-glossary-first-view (2026-12-07): the Glossary opens on
++// its search box, the household's words five first (ages and family leading) with "N more words" behind one quiet row, the
++// topics as one quiet row "Browse by topic" with the topic chosen as its status, then the list; one "Back to top" at its foot
++// and a "More on this" card. No word, entry or search moved (modules/ai/glossary/module.test.mjs "invariance"). Invented
++// households only (qa/fixtures, through qa/first-view-lib.mjs).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import { loadApp, planOf, structure, count, TODAY } from "../qa/first-view-lib.mjs";
++import { compute, planWordsFirst } from "../modules/ai/glossary/compute.js";
++import { render } from "../modules/ai/glossary/view.js";
++import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
++
++const app = await loadApp();
++const HOMES = ["family", "renterDebt", "retiredCouple", "empty"];
++
++/** The page drawn on the stand-in DOM with the app's real pages; `off` lists pages turned off. */
++function draw(who, { rest = [], query = {}, off = [] } = {}) {
++  const plan = planOf(who), saved = [];
++  const root = new FakeElement("main");
++  render(root, {
++    ui: app.ui, fmt: { ...app.fmt, today: () => TODAY }, plan, modules: app.modules, isReady: (m) => m.status !== "planned" && !m.placeholder,
++    features: { enabled: (m) => !off.includes(`${m.group}/${m.id}`) }, shown: () => true,
++    route: { group: "ai", id: "glossary", rest, query }, module: { group: "ai", id: "glossary" }, view: { build: false }, live: {}, ai: { status: async () => "off" },
++    store: { get: () => plan, update: (fn) => saved.push(fn) },
++  });
++  return { root, plan, saved };
++}
++const partOf = (root, id) => root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id) ?? null;
++const statusOf = (p) => p?.querySelector(".fold-status")?.textContent ?? null;
++const titleOf = (p) => p?.querySelector(".fold-title")?.textContent ?? null;
++const inShut = (el) => { for (let p = el.parentNode; p; p = p.parentNode) if (p.tagName === "DETAILS" && !p.hasAttribute("open") && el.closest("summary")?.parentNode !== p) return true; return false; };
++const mineChips = (root) => { const m = root.all().find((e) => /\bgl-mine\b/.test(e.className)); return m ? m.all().filter((e) => e.tagName === "BUTTON" && !inShut(e)).map((e) => e.textContent) : null; };
++const countLine = (root) => root.all().find((e) => /\bgl-count\b/.test(e.className)).textContent;
++const box = (root) => root.all().find((e) => e.tagName === "INPUT");
++const type = (root, v) => { const b = box(root); b.value = v; b.dispatch("input"); };
++const topBtn = (root) => root.all().find((e) => e.tagName === "A" && e.textContent === "Back to top" && !e.closest("[hidden]")) ?? null;
++const tapTopic = (root, key) => root.all().find((e) => e.tagName === "BUTTON" && e.dataset.key === key).click();
++
++test("the household's words: the first five as chips, ages and family first, the rest behind one shut \"N more words\"", () => {
++  const want = {
++    family: [["Child tax credit", "401(k)", "Roth IRA", "Cost basis", "Capital gain"], 5],
++    retiredCouple: [["Medicare", "Full retirement age", "Required minimum distribution", "Catch-up contribution", "IRA"], 4],
++    renterDebt: [["401(k)", "Annual percentage rate (APR)", "Credit utilization", "Amortization"], 0],
++  };
++  for (const [who, [chips, n]] of Object.entries(want)) {
++    const { root, plan } = draw(who);
++    const d = compute(plan, { today: TODAY });
++    assert.deepEqual(mineChips(root), chips, who);
++    assert.deepEqual(planWordsFirst(d.mine).shown.map((t) => t.term), chips, `${who}: compute's order`);
++    const more = partOf(root, "mine-more");
++    if (!n) { assert.equal(more, null, `${who}: no more row`); continue; }
++    assert.equal(titleOf(more), `${n} more words`, who);
++    assert.equal(more.dataset.kind, "more");
++    assert.ok(!more.hasAttribute("open"), `${who}: shut by default`);
++    assert.ok(more.parentNode.className.includes("folds"), `${who}: inside a .folds`);
++    const lis = more.all().filter((e) => e.tagName === "LI");
++    assert.equal(lis.length, n, `${who}: one li per word`);
++    assert.deepEqual(lis.map((l) => l.textContent), planWordsFirst(d.mine).more.map((t) => t.term));
++  }
++  const { root } = draw("empty");
++  assert.equal(mineChips(root), null, "the empty plan: no block");
++  assert.ok(!root.all().some((e) => e.tagName === "H3" && e.textContent === "Words for your plan"));
++});
++
++test("a tap on one of the household's words still searches it (the shut ones too)", () => {
++  const { root } = draw("family");
++  const chip = partOf(root, "mine-more").all().find((e) => e.tagName === "BUTTON");
++  const word = chip.textContent;
++  chip.click();
++  assert.equal(box(root).value, word);
++  assert.match(countLine(root), /match/);
++  type(root, "");
++});
++
++test("\"Browse by topic\": one shut row with its status, the chips inside in li rows; a topic names itself and the count", () => {
++  const { root, plan } = draw("family");
++  const d = compute(plan, { today: TODAY });
++  const p = partOf(root, "topics");
++  assert.equal(titleOf(p), "Browse by topic");
++  assert.equal(p.dataset.kind, "item");
++  assert.ok(!p.hasAttribute("open"));
++  assert.equal(statusOf(p), `${d.topics.length} topics`);
++  assert.equal(statusOf(p), "6 topics");
++  for (const x of d.topics) assert.ok(x.label.length <= 20, x.label);
++  assert.equal(p.all().filter((e) => e.tagName === "LI").length, d.topics.length + 1);
++  assert.equal(countLine(root), `${d.count} words, A to Z.`);
++  tapTopic(root, "taxes");
++  const taxes = d.topics.find((x) => x.key === "taxes");
++  assert.equal(statusOf(p), taxes.label);
++  assert.equal(statusOf(p), "Taxes");
++  assert.equal(countLine(root), `${taxes.count} words on taxes, A to Z.`);
++  const pressed = p.all().filter((e) => e.getAttribute("aria-pressed") === "true").map((e) => e.dataset.key);
++  assert.deepEqual(pressed, ["taxes"]);
++  tapTopic(root, "all");
++  assert.equal(statusOf(p), "6 topics");
++  assert.equal(countLine(root), `${d.count} words, A to Z.`);
++});
++
++test("one Back to top at the foot while nothing is typed, gone with a word typed; from the keyboard it puts the focus in the search", () => {
++  const { root } = draw("family");
++  const btn = topBtn(root);
++  assert.ok(btn, "drawn with nothing typed");
++  assert.equal(root.all().filter((e) => e.tagName === "A" && e.textContent === "Back to top").length, 1, "once, not under each letter");
++  assert.ok(btn.closest(".doc-foot"));
++  assert.match(btn.className, /\bsecondary\b/);
++  const was = globalThis.scrollTo; let scrolled = null, focused = 0;
++  globalThis.scrollTo = (o) => { scrolled = o; };
++  box(root).focus = () => { focused++; };
++  try {
++    btn.dispatch("click", { detail: 1 });
++    assert.deepEqual(scrolled, { top: 0, behavior: "smooth" });
++    assert.equal(focused, 0, "a touch opens no keyboard");
++    btn.dispatch("click", { detail: 0 });
++    assert.equal(focused, 1, "from the keyboard: the focus in the search box");
++  } finally { globalThis.scrollTo = was; }
++  type(root, "tax");
++  assert.equal(topBtn(root), null, "gone while a word is typed");
++  assert.ok(root.all().find((e) => /\bgl-mine\b/.test(e.className)).parentNode.hidden, "browse hidden while a word is typed");
++  type(root, "");
++});
++
++test("the intro is one sentence", () => {
++  const { root, plan } = draw("empty");
++  const intro = root.all().find((e) => e.tagName === "H2").parentNode.all().find((e) => e.tagName === "P").textContent;
++  assert.equal(intro, `${compute(plan, { today: TODAY }).count} money words the app uses, in plain English; tap one to open it.`);
++  assert.equal(intro.split(/[.!?](\s|$)/).filter((x) => x && x.trim()).length, 1);
++});
++
++test("\"More on this\": three questions to the pages behind the words; a page turned off has no row", () => {
++  const rows = (root) => { const s = root.all().find((e) => e.dataset?.links !== undefined); return s ? s.all().filter((e) => e.tagName === "A").map((a) => [a.getAttribute("href"), a.querySelector(".t").textContent]) : []; };
++  for (const who of HOMES) assert.deepEqual(rows(draw(who).root), [["#/system/methods", "Where do the app's numbers come from?"], ["#/system/assumptions", "What does the plan assume?"], ["#/overview/guesses", "Which figures are guesses?"]], who);
++  for (const k of ["system/methods", "system/assumptions", "overview/guesses"]) assert.ok(app.modules.get(k)?.title, k);
++  assert.deepEqual(rows(draw("family", { off: ["system/assumptions"] }).root).map((r) => r[0]), ["#/system/methods", "#/overview/guesses"]);
++  assert.ok(!rows(draw("family").root).some(([h]) => h.startsWith("#/ai/glossary")), "never a link to the page itself");
++});
++
++test("#/ai/glossary/roth-ira still searches Roth IRA with its row open; the plain address starts fresh", () => {
++  const { root } = draw("family", { rest: ["roth-ira"] });
++  assert.equal(box(root).value, "Roth IRA");
++  assert.ok(root.all().find((e) => e.getAttribute("id") === "gl-roth-ira").hasAttribute("open"));
++  assert.equal(topBtn(root), null);
++  const again = draw("family").root;
++  assert.equal(box(again).value, "");
++  assert.ok(topBtn(again));
++  // Methods' own row still lands here
++  assert.match(fs.readFileSync(new URL("../modules/system/methods/view.js", import.meta.url), "utf8"), /#\/ai\/glossary/);
++});
++
++test("the first-view check finds nothing on this page for the four households; no filled button, nothing written", () => {
++  for (const who of HOMES) {
++    const { root, saved } = draw(who);
++    assert.deepEqual(structure(root, { key: "ai/glossary" }), [], who);
++    assert.equal(count(root).filled, 0, `${who}: no filled button`);
++    for (const id of ["mine-more", "topics"]) { const p = partOf(root, id); if (p) { p.open = true; p.dispatch("toggle"); p.open = false; p.dispatch("toggle"); } }
++    assert.equal(saved.length, 0, `${who}: opening or shutting writes nothing`);
++  }
++});
+diff --git a/tests/uq-q3-words-back.mjs b/tests/uq-q3-words-back.mjs
+new file mode 100644
+index 0000000..8c5c3a7
+--- /dev/null
++++ b/tests/uq-q3-words-back.mjs
+@@ -0,0 +1,33 @@
++// tests/uq-q3-words-back.mjs -- the words usability track uq/q3 (2026-12-07, p11-glossary-first-view) changed on purpose on
++// the Glossary (ai/glossary), put back as they were, for the older invariance test that digests the drawn page
++// (modules/ai/glossary/module.test.mjs "invariance"). No word of the glossary, no entry and no search is put back: those
++// are digested apart and did not move; every other node is read as drawn.
++//   - The intro "222 money words the app uses, in plain English; tap one to open it." was "222 money words the app uses,
++//     each explained in a sentence or two of plain English, most with an example. Tap a word to open it."
++//   - "Words for your plan": the words now lead with ages and family and show five, the others behind "N more words"; they
++//     are read back as one row in forPlan()'s order (the household's words as compute() gives them), the row's title left out.
++//   - "Browse by topic" is a quiet row with the topic's status ("6 topics") beside it: the status and its chevron are left out.
++//   - The foot "Back to top" and the "More on this" card are new: left out.
++
++const cls = (n, c) => String(n?.className ?? "").split(/\s+/).includes(c);
++
++/**
++ * glossaryWordsBack(root, text, { read, mine }) -> the page's words as the code before uq/q3 drew them.
++ *   root  the drawn page (the stand-in DOM); text  its words on one line, as the test reads them
++ *   read  the test's own reader (a node -> its words on one line); mine  compute(plan).mine, in forPlan()'s order
++ */
++export function glossaryWordsBack(root, text, { read, mine = [] }) {
++  let out = text.replace("money words the app uses, in plain English; tap one to open it.",
++    "money words the app uses, each explained in a sentence or two of plain English, most with an example. Tap a word to open it.");
++  const els = root.all();
++  const minePart = els.find((e) => cls(e, "gl-mine"));
++  if (minePart && read(minePart)) {
++    const line = els.find((e) => e.tagName === "P" && minePart.all().includes(e));
++    out = out.replace(read(minePart), ` Words for your plan ${line ? read(line) : ""} ${mine.map((t) => t.term).join(" ")} `);
++  }
++  const topics = els.find((e) => e.tagName === "DETAILS" && e.dataset?.part === "topics");
++  const sum = topics?.children?.find((k) => k.tagName === "SUMMARY");
++  if (sum && read(sum)) out = out.replace(read(sum), " Browse by topic ");
++  for (const e of els.filter((x) => cls(x, "doc-foot") || x.dataset?.links !== undefined)) if (read(e)) out = out.replace(read(e), " ");
++  return out;
++}
+-- 
+2.43.0
+

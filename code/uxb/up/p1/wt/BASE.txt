@@ -1,7 +1,0 @@
-worktree: $SP/uxb/up/p1/wt
-base (a commit on the shared branch): ef68759
-head when packaged: fa82091
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c94f-1e8c-96ee-10a5-eeaa-9952-91d2-4d50-253f-7159
-  fa82091 Financial statements and Annual review pack lead with the answer

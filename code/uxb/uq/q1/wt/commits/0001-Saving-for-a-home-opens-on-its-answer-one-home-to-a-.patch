@@ -1,0 +1,800 @@
+From ea2e1a4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 03:35:50 +0000
+Subject: [PATCH] Saving for a home opens on its answer, one home to a row of
+ tiles
+
+The first card is drawn on every visit with a heading that is the answer
+and one sentence quoting compute()'s own figures (heroWords): "Your income
+supports a home of up to about $77,440", "Your next home" with what the
+sale leaves, a goal's home, or once saved "A $450,000 home would cost
+about $3,130 a month" with when the cash is there. Over the income it
+says so with money; the raw "At 1614 a month" amber line is not drawn
+(pageWarnings). "What your income supports" shows one home (mostHome).
+The home card folds its breakdown into "5 more numbers"; our guesses are
+said in plain words; goal writes carry Undo. compute() is unchanged.
+
+Findings: p5-hero-long, p5-gray-figure, j2-F28.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                        |   1 +
+ modules/goals/house/README.md       |  40 ++++-
+ modules/goals/house/compute.js      |  22 +++
+ modules/goals/house/module.test.mjs |  46 ++++-
+ modules/goals/house/view.js         | 168 +++++++++++++-----
+ tests/first-view.known.json         |   2 +-
+ tests/uc-c3-empty-pages.test.mjs    |   2 +-
+ tests/ue-e3-home.test.mjs           |   5 +-
+ tests/uq-q1-house.test.mjs          | 256 ++++++++++++++++++++++++++++
+ 9 files changed, 479 insertions(+), 63 deletions(-)
+ create mode 100644 tests/uq-q1-house.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..fd5ba03 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Saving for a home opens on its answer every visit: a renter reads "Your income supports a home of up to about $77,440 / That is the most lenders usually allow with your income and your other loans.", the invented family "Your next home / Selling your house would leave about $92,200 after its loan and the costs of selling.", and once saved "A $450,000 home would cost about $3,130 a month" with when the cash is there, or "That is more than lenders would likely allow for your income: up to about $77,440." in place of the amber "At 1614 a month ..."; "What your income supports" shows one home ("Up to about" beside "Its payment a month"); the home card shows "A month" and "Cash needed" with the rest under "5 more numbers"; "the gray figure" is now "An empty box uses a typical figure for Ohio, shown faint in the box." inside The figures; "Make it a goal" and "Change the goal" carry an Undo; with no income one row "Add your income ›".
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/goals/house/README.md b/modules/goals/house/README.md
+index 83bcc17..dbb5b05 100644
+--- a/modules/goals/house/README.md
++++ b/modules/goals/house/README.md
+@@ -11,7 +11,10 @@
+ `previews` and `previewed`: see "Our guesses in the boxes" below. Also exported: `estimators` (re-exported by `module.js`),
+ `previewsOf(plan, { today, price? })` (our guesses for the empty boxes, as Estimates), `PREVIEWED`, `guessedWords`,
+ `previewText`, `placeOf`, `typicalPrice`, `newLoanRate`, `taxShare`, `insuranceShare` (Rent vs buy uses the same four
+-estimators and the same line).
++estimators and the same line), and two page helpers (uq-q1): `mostHome(d)` -> `{ price: d.maxPrice, monthly:
++monthlyCost(d.maxPrice, d.inputs) }` or null with no income (the one home of "What your income supports"; its monthly equals
++min(maxFront, maxBack) unless the HOA alone is above the budget), and `pageWarnings(d)` -> `d.warnings` without the
++over-the-income line (dropped by its own condition, `maxPrice !== null && inputs.price > maxPrice`, never by its words).
+ 
+ ## Formulas
+ - Monthly cost(price) = pmt(rate / 12, term x 12, price x (1 - down)) + price x (property tax + insurance) / 12 + HOA. It is linear in the price, so the price a budget buys = (budget - HOA) / the cost of one dollar of price (`priceFor`).
+@@ -51,8 +54,9 @@ An empty **Home price**, **Mortgage rate a year**, **Property tax** or **Home in
+ figure written as the person would type it ("250,000", "6.5", "1.22", "0.46"), with one line under it, "Our guess: ...".
+ The answer counts that figure while the box stays empty: an empty box saves `null` (nothing new is
+ ever written, no `plan.guesses` entry), so the gray figure follows the plan (the state on People) and goes the moment a
+-figure is typed. Opening the page writes nothing. While nothing is saved the hero says it ("Leave a box empty and we count
+-the gray figure, what is typical for Ohio."); once saved, one muted line under the answer names the guesses still in use
++figure is typed. Opening the page writes nothing. The first line inside "The figures" says it in plain words ("An empty box
++uses a typical figure for Ohio, shown faint in the box."; "the U.S." with no state), and from the first visit one muted line
++under the answer names the guesses still in use (while the figures are an example without "the price": the Example line names it)
+ ("Our guesses for now: the price, the rate, property tax and insurance."; `guessedWords`, one sentence each for one, two and
+ more), and "The figures" says "4 we guessed" while shut (docs/OPTIONAL.md R9 #5: a reason to doubt a figure is never folded
+ away).
+@@ -99,8 +103,7 @@ Choices made here (the spec said "K3 previews" only):
+   renter's first view; left for the owner.
+ 
+ ## The page, simple first (2026-11-14)
+-First view: the hero while nothing is saved (with "Leave a box empty and we count the gray figure, what is typical for
+-Ohio." when there are guesses), any warning, what the income supports, the home a month with the cash needed (and, once saved,
++First view (before uq-q1, see the last section): the hero while nothing is saved, any warning, what the income supports, the home a month with the cash needed (and, once saved,
+ the guesses line), when you get there, then "The figures" (a part: open with its five boxes until the page is saved, after that shut with the price or "4 our
+ guesses" as its status; after "Work it out" it stays open for the next try, R17), then "More on this" (`links()`: "Rent or
+ buy?", "What do lenders see?"; one shut row on a step of the path). No hand-written `<details>` remain.
+@@ -223,3 +226,30 @@ figures below" line waits until the example is gone.
+   owner is taken to sell, and the shut part says what keeping it would mean.
+ - The lenders' two rules (28% / 36%, with this household's amounts) moved into a shut "How this is worked out" part under
+   the income card; "Supports is not comfortable" stays in sight.
++
++## The answer first (batch uq, track q1, 2026-12-07; review p5-hero-long, p5-gray-figure, j2-F28)
++- The first card (`section.card.accent.hero`, `heroWords` in view.js) is drawn on every visit: a heading that is the answer
++  and one sentence that quotes compute()'s own fields and `movingFrom()`; nothing is worked out in the view.
++  A no income, an example: "See what a home would cost you". B income, an example: "Your income supports a home of up to
++  about $77,440" (renterDebt). C an owner whose sale leaves cash: "Your next home" / "Selling your house would leave about
++  $92,200 after its loan and the costs of selling. Type a price below ...". D a renter's house goal: "Your "House down
++  payment" goal of $30,000 buys a home of about $124,000" (past 30 characters: "Your home goal of ..."), with "That is more
++  than lenders would likely allow for your income: up to about $X." when the home is above `maxPrice`. E an owner's goal:
++  the design log's sentence word for word. F saved or a shared link: "A $450,000 home would cost about $3,130 a month"
++  (an owner: "Your next home" and the sale first), the sentence by case (covered, a date, nothing a month, never, over the
++  income; a link: only the cash). An owner whose sale leaves nothing reads as a renter. With no income the card ends with
++  one quiet 44 px row "Add your income ›" (`.hs-way`); the "Add your pay" card and its button are gone.
++- "What your income supports" shows one home: "Up to about" `mostHome().price` beside "Its payment a month"
++  `mostHome().monthly` ("with property tax and insurance"). The home in the boxes has its month only in its own card.
++- compute()'s over-the-income warning ("At 1614 a month ...") is not drawn (`pageWarnings`); the first card says it with
++  money in D and F. compute() is unchanged, key for key and word for word.
++- The home card: the Example line or the title, then "A month" and "Cash needed", an owner's sale rows, and one shut
++  "5 more numbers" (6 with the association fee: `part` kind "more", id `numbers`) holding the mortgage, property tax and
++  insurance, "Home owners' association fee (HOA)", down payment, closing costs and cash left over; "How the sale is
++  counted" stays an item part. The box label reads "Home owners' association fee a month (HOA)"; its key is `hoaMonthly`.
++- "Make it a goal ($X)" and "Change the goal from $X to $Y" write in one tap with the kit's Undo (`ui.undoable`): "Goal
++  added: House down payment, $109,800." / "Goal changed to $109,800."; after Undo "The House down payment goal is taken
++  off the Goals page." / "... is back at $30,000." (`ui.undoneWords` when changed since). The line is drawn in "When you
++  get there", where the button was.
++- "More on this": "Is it better to rent or buy?" (Rent vs buy), "How would a lender see my debts?" (What lenders see).
++- Tests: tests/uq-q1-house.test.mjs (every state, the helpers, the guesses line, Undo, one filled button) and module.test.mjs.
+diff --git a/modules/goals/house/compute.js b/modules/goals/house/compute.js
+index 76dc06f..746571a 100644
+--- a/modules/goals/house/compute.js
++++ b/modules/goals/house/compute.js
+@@ -319,3 +319,25 @@ export const estimators = {
+     },
+   },
+ };
++
++/**
++ * mostHome(d) -> { price, monthly } | null: the most the income supports (d.maxPrice) and what that one home costs a month
++ * (monthlyCost at that price with the page's own figures: principal and interest, property tax, insurance, HOA). It equals the
++ * lenders' budget, min(maxFront, maxBack), unless the HOA alone is above it. null when there is no income (maxPrice null).
++ * "What your income supports" shows this one home, never the price beside another home's payment (j2-F28). PURE.
++ */
++export function mostHome(d) {
++  if (!d || d.maxPrice === null || d.maxPrice === undefined || !d.inputs) return null;
++  return { price: d.maxPrice, monthly: monthlyCost(d.maxPrice, d.inputs) };
++}
++/**
++ * pageWarnings(d) -> the amber lines the page draws: compute()'s warnings without the over-the-income line (its raw number
++ * named the example home, p5-hero-long). That line is the one compute pushes, last, when maxPrice !== null and the price is
++ * above it; it is found by the same condition, never by its words. The page says it in its first card with money instead.
++ * compute() itself is unchanged (other pages and the stored digests quote it). PURE.
++ */
++export function pageWarnings(d) {
++  const w = Array.isArray(d?.warnings) ? [...d.warnings] : [];
++  if (d && d.maxPrice !== null && d.maxPrice !== undefined && d.inputs && d.inputs.price > d.maxPrice && w.length) w.pop();
++  return w;
++}
+diff --git a/modules/goals/house/module.test.mjs b/modules/goals/house/module.test.mjs
+index 36be364..38f9323 100644
+--- a/modules/goals/house/module.test.mjs
++++ b/modules/goals/house/module.test.mjs
+@@ -297,10 +297,12 @@ test("C9 the page: empty boxes show our gray figures, the answer counts them, th
+   assert.match(t, /Example, not yours: a \$250,000 home/);
+   assert.match(t, /Our guess: a typical Ohio home\./);
+   assert.match(t, /Our guess: the average new 30-year rate so far this year\./);
+-  assert.match(t, /Leave a box empty and we count the gray figure, what is typical for Ohio\./);
+-  const hero = root.querySelectorAll("p").find((x) => /^How much home your income supports/.test(textOf(x)));
+-  assert.ok(hero && outsideShut(hero), "while nothing is saved, the hero says the gray figures count, outside any fold");
+-  assert.doesNotMatch(t, /Our guesses for now/, "the line waits for a save (the hero says it)");
++  // uq-q1 (p5-gray-figure): the faint figures are said inside The figures, where the boxes are; the guesses line shows from the
++  // first visit, outside any fold, without the price (the Example line names it)
++  assert.match(t, /An empty box uses a typical figure for Ohio, shown faint in the box\./);
++  const hero = root.querySelectorAll("p").find((x) => /^Our guesses for now: the rate, property tax and insurance\.$/.test(textOf(x)));
++  assert.ok(hero && outsideShut(hero), "while nothing is saved, the line names our guesses, outside any fold");
++  assert.doesNotMatch(t, /gray figure/, "no 'gray figure' on the page");
+   // once saved with the boxes left empty: the line under the answer names them, outside the shut figures
+   const p = ohio(); p.whatIfs = { ...(p.whatIfs ?? {}), house: { price: null, rate: null, taxRate: null, insuranceRate: null, downShare: 0.2 } };
+   const sv = await drawHouse(p);
+@@ -316,7 +318,8 @@ test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and on
+   // review 2026-11-26 (p5-empty-confident-answers): while the figures are an example the one price box above asks first and
+   // The figures waits shut
+   // ue-e3 j2-F28: the lenders' two rules moved into a shut "How this is worked out" part (rules): it stays shut through a save
+-  assert.deepEqual(openParts(a.root), { rules: false, figures: false }, "the price box above asks first; The figures waits one tap away");
++  // uq-q1: the home's breakdown is one shut "5 more numbers" part (numbers), shut throughout
++  assert.deepEqual(openParts(a.root), { rules: false, numbers: false, figures: false }, "the price box above asks first; The figures waits one tap away");
+   boxOf(a.root, "rate").value = "";
+   boxOf(a.root, "price").closest("form").dispatch("submit");
+   assert.equal(a.saved.length, 1);
+@@ -325,11 +328,11 @@ test("C9 S11 (R17): Work it out with the boxes left empty saves no guess, and on
+   assert.equal(h.downShare, 0.2, "a box that showed a figure saves it");
+   assert.equal(a.saved[0].guesses, undefined, "no guess entry either");
+   const b = await drawHouse(a.saved[0]);
+-  assert.deepEqual(openParts(b.root), { rules: false, figures: true }, "the part just saved stays open, no other moves");
++  assert.deepEqual(openParts(b.root), { rules: false, numbers: false, figures: true }, "the part just saved stays open, no other moves");
+   assert.equal(boxOf(b.root, "price").getAttribute("placeholder"), "250,000", "reopened: still empty and gray");
+   assert.match(b.textOf(b.root), /Saved\. A \$250,000 home: about \$\d/);
+   const c = await drawHouse(a.saved[0]);
+-  assert.deepEqual(openParts(c.root), { rules: false, figures: false }, "the next visit opens on the answer, the figures folded");
++  assert.deepEqual(openParts(c.root), { rules: false, numbers: false, figures: false }, "the next visit opens on the answer, the figures folded");
+   // the person types a price: it is theirs, and the gray figure for it is gone
+   boxOf(c.root, "price").value = "300000";
+   boxOf(c.root, "price").closest("form").dispatch("submit");
+@@ -344,7 +347,9 @@ test("C9 no guesses (another country, or outside the U.S.): the page is as befor
+   const away = ohio(); away.guide = { ...(away.guide ?? {}), setup: { ...(away.guide?.setup ?? {}), outsideUS: true } };
+   for (const { root, textOf } of [await drawHouse(eur), await drawHouse(away)]) {
+     assert.equal(boxOf(root, "price").value, "400,000");
+-    assert.match(textOf(root), /The figures below are an example: put in the home you have in mind\./);
++    // uq-q1 (p5-hero-long): the first card is the answer; the example is said by its own line above the figures
++    assert.match(textOf(root), /Your income supports a home of up to about [€$][\d,]+ That is the most lenders usually allow/);
++    assert.match(textOf(root), /Example, not yours: a [€$]400,000 home/);
+     assert.doesNotMatch(textOf(root), /Our guess/);
+   }
+   // the page no longer leans on ctx.guess for its figures (compute counts them): a shell without it draws the same page
+@@ -377,6 +382,31 @@ test("one filled button after Work it out: \"Make it a goal\" is outlined, as it
+   assert.deepEqual(filled.map((b) => textOf(b)), ["Work it out"]);
+ });
+ 
++// uq-q1 (p5-hero-long, j2-F28): the one home of "What your income supports", the amber lines the page draws, and the
++// breakdown's shut part (tests/uq-q1-house.test.mjs has every state of the first card)
++import { mostHome, pageWarnings } from "./compute.js";
++test("mostHome: the most the income supports costs the lenders' budget a month; pageWarnings drops only the over-the-income line", () => {
++  for (const p of [familyPlan(T13), renterDebtPlan(), retiredCouplePlan(T13)]) {
++    const d = compute(p, { today: T13 }), m = mostHome(d);
++    assert.equal(m.price, d.maxPrice);
++    near(m.monthly, Math.min(d.maxFront, d.maxBack), 1);
++  }
++  assert.equal(mostHome(compute(emptyPlan(), { today: T13 })), null);
++  const w = compute(withHouse({ price: 2000000, downShare: 0.1 }), { today: TODAY });
++  assert.equal(w.warnings.length, 2);
++  assert.deepEqual(pageWarnings(w), [w.warnings[0]]);
++  const ok = compute(withHouse({ price: 300000, downShare: 0.1 }), { today: TODAY });
++  assert.deepEqual(pageWarnings(ok), ok.warnings);
++});
++test("the breakdown is one shut '5 more numbers'; opening it, or any part, writes nothing", async () => {
++  const { root, saved, textOf } = await drawHouse(ohio());
++  const n = root.querySelectorAll("details").find((x) => x.dataset.part === "numbers");
++  assert.ok(n && !n.hasAttribute("open"));
++  assert.match(textOf(n.querySelector("summary")), /^5 more numbers/);
++  for (const x of root.querySelectorAll("details")) x.setAttribute("open", "");
++  assert.equal(saved.length, 0);
++});
++
+ // ---------------------------------------------------------------- share a link (gap list, next 60, item 33)
+ // "Share these figures" builds a link with the home's own figures only; opened on another phone it fills this page for the
+ // visit, and only "Keep these" (asked first, with Undo) writes the plan. The helper's own rules: tests/share-link.test.mjs.
+diff --git a/modules/goals/house/view.js b/modules/goals/house/view.js
+index 3cae245..29afdc5 100644
+--- a/modules/goals/house/view.js
++++ b/modules/goals/house/view.js
+@@ -5,7 +5,7 @@
+ // saved; opening the page writes nothing. Inside "The figures", "Share these figures" builds a link that carries only the
+ // home's own figures (core/share-link.js); opened on any phone it fills this page for that visit, and only "Keep these"
+ // (asked first, with Undo) puts them in the plan.
+-import { compute, DEFAULTS, FRONT, BACK, guessedWords, previewText, placeOf, previewsOf } from "./compute.js";
++import { compute, DEFAULTS, FRONT, BACK, guessedWords, previewText, placeOf, previewsOf, mostHome, pageWarnings } from "./compute.js";
+ import { part, parts, links } from "../../../core/ui/more.js";
+ import { compute as homeOf } from "../../property/home/compute.js";
+ import { defineShare, visitOf, sharedTop, shareBlock, visitGo, NO_LINK } from "../../../core/share-link.js";
+@@ -53,7 +53,9 @@ export function shareWords(d, money) {
+   };
+ }
+ 
+-let pending = null;   // the confirmation shown on the next render
++// the confirmation shown on the next render: a string, WORKED, or { text, back, undo, at: "goal" } (a goal written in one
++// tap, with the kit's Undo: design log 2026-11-26 "Remove with Undo, everywhere")
++let pending = null;
+ let worked = false;
+ const WORKED = Symbol("worked");   // "Work it out" was tapped: the green line says the answer, and "The figures" stays open for the next try (A1, F6)
+ 
+@@ -62,8 +64,65 @@ const STYLE = `
+ .hs-root .hs-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+ .hs-root .hs-list li:last-child { border-bottom: 0; }
+ .hs-root .hs-list b { white-space: nowrap; }
++.hs-root .hs-way { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+ `;
+ 
++/**
++ * The first card's heading and one sentence (p5-hero-long, j2-F28): the answer, on every visit. Only quotes compute()'s
++ * fields and movingFrom(); no figure is worked out here. An owner whose sale leaves nothing reads as a renter.
++ *   A  no income, an example          "See what a home would cost you"
++ *   B  income, an example             "Your income supports a home of up to about $77,440"
++ *   C  an owner, an example           "Your next home" + what the sale leaves
++ *   D  a house goal, a renter         "Your "House down payment" goal of $30,000 buys a home of about $124,000"
++ *   E  a house goal, an owner         "Your next home" + the design log's sentence
++ *   F  saved, or a shared link        "A $450,000 home would cost about $3,130 a month" (an owner: "Your next home")
++ * w = { money, exact, pct, monthYear, homeName }. -> { state, title, says }
++ */
++export function heroWords(d, { move = null, saved = false, live = false } = {}, w) {
++  const { money, exact, pct, monthYear, homeName } = w;
++  const x = d.inputs, owner = !!(move && move.net > 0);
++  const over = d.maxPrice !== null && x.price > d.maxPrice;
++  const overWords = `That is more than lenders would likely allow for your income: up to about ${money(d.maxPrice)}.`;
++  const sale = owner ? money(move.net) : "";
++  if (saved || live) {
++    const T = money(d.cash.total), M = money(d.monthlySaving), when = d.readyDate ? monthYear(d.readyDate) : "";
++    if (!owner) {
++      const title = `A ${money(x.price)} home would cost about ${money(d.monthly)} a month`;
++      const says = over ? overWords
++        : live ? `It takes about ${T} in cash to buy it.`
++        : d.monthsToGo === 0 ? `You have the ${T} in cash it takes to buy it.`
++        : d.monthsToGo === null ? `It takes about ${T} in cash to buy. Type what you can save a month below to see when you have it.`
++        : !Number.isFinite(d.monthsToGo) ? `At ${M} a month you would not reach the ${T} it takes.`
++        : d.saved > 0 ? `With ${money(d.saved)} set aside and ${M} a month you have the ${T} it takes to buy by ${when}.`
++        : `It takes about ${T} in cash to buy; at ${M} a month you have it by ${when}.`;
++      return { state: "F", title, says };
++    }
++    const leaves = `Selling ${homeName} leaves about ${sale}`;
++    const of = d.saved > 0 ? `${leaves} and you have ${money(d.saved)} set aside: ${money(d.have ?? d.saved)} of the ${T} in cash it takes` : `${leaves} of the ${T} in cash it takes`;
++    const says = over ? `${leaves}, but a ${money(x.price)} home is more than lenders would likely allow for your income: up to about ${money(d.maxPrice)}.`
++      : live ? `A ${money(x.price)} home takes about ${T} in cash to buy.`
++      : d.monthsToGo === 0 ? (d.saved > 0 ? `${leaves} and you have ${money(d.saved)} set aside, enough for the ${T} in cash it takes.` : `${leaves}, enough for the ${T} in cash it takes.`)
++      : d.monthsToGo === null ? `${of}. Type what you can save a month below to see when you have the rest.`
++      : !Number.isFinite(d.monthsToGo) ? `${of}; at ${M} a month you would not reach the rest.`
++      : `${of}; at ${M} a month you have the rest by ${when}.`;
++    return { state: "F", title: "Your next home", says };
++  }
++  if (d.fromGoal) {
++    if (owner) {
++      // the design log's sentence word for word (2026-11-26 "The home goal for an owner who moves"), "pay" included
++      const most = d.maxPrice !== null && x.price >= Math.round(d.maxPrice / 1000) * 1000 - 1000 ? ", the most your pay supports" : "";
++      return { state: "E", title: "Your next home", says: `Selling ${homeName} would leave about ${sale} after its loan and the costs of selling. With your "${d.goal.name}" goal of ${exact(d.goalTarget)} on top, that buys a home of about ${money(x.price)}${most}. Change the figures below to try another home.` };
++    }
++    // a long typed name cannot fill the phone: past 30 characters the goal is "Your home goal"
++    const named = String(d.goal?.name ?? "").length > 30 ? "Your home goal" : `Your "${d.goal.name}" goal`;
++    return { state: "D", title: `${named} of ${exact(d.goalTarget)} buys a home of about ${money(x.price)}`,
++      says: `That counts ${pct(x.downShare)} down, closing costs and ${x.reserveMonths} months of payments kept in reserve.${over ? ` ${overWords}` : ""} Change the figures below to try another home.` };
++  }
++  if (owner) return { state: "C", title: "Your next home", says: `Selling ${homeName} would leave about ${sale} after its loan and the costs of selling. Type a price below to see what your next home would cost you.` };
++  if (d.maxPrice === null) return { state: "A", title: "See what a home would cost you", says: "Type a price below and we work out the payment each month and the cash it takes to buy. Add your income to see how much home it supports." };
++  return { state: "B", title: `Your income supports a home of up to about ${money(d.maxPrice)}`, says: "That is the most lenders usually allow with your income and your other loans. Type a price below to see what a home would cost you." };
++}
++
+ export function render(page, ctx) {
+   const { ui, fmt, store } = ctx;
+   // a shared link in the address (core/share-link.js): the page is drawn from the link's figures for this visit only;
+@@ -90,35 +149,36 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "hs-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   if (pending === WORKED) pending = d.monthly !== null && Number.isFinite(d.monthly) ? `Saved. A ${money(x.price)} home: about ${money(d.monthly)} a month.` : "Saved.";
+-  if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
++  // a goal written in one tap: its green line, with Undo, is drawn where the button was (in "When you get there")
++  const goalSaid = pending && typeof pending === "object" ? pending : null;
++  if (pending && !goalSaid) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); }
++  pending = null;
+   root.append(...sharedTop(ctx, SHARE_SPEC, sv, shareWords(d, money)));
+   const keepOpen = worked; worked = false;
+   const saved = !!plan.whatIfs?.house;
+ 
+   const example = !saved && !d.fromGoal && !sv.live;
+-  const homeName = move ? (/^(house|home)$/i.test(move.name.trim()) ? `your ${move.name.trim().toLowerCase()}` : move.name) : "";
+-  const leaves = move ? `Selling ${homeName} would leave about ${money(Math.max(0, move.net))} after its loan and the costs of selling` : "";
+-  if (!saved) root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, move ? "Your next home" : "Saving for a home"),
+-    // an owner: the sale first, counted, and never the first-time buyer's "your goal buys" sentence (e3-P2)
+-    ui.h("p", { class: "lede" }, move
+-      ? (d.fromGoal
+-        ? `${leaves}. With your "${d.goal.name}" goal of ${fmt.money(d.goalTarget, cur)} on top, that buys a home of about ${money(x.price)}${d.maxPrice !== null && x.price >= Math.round(d.maxPrice / 1000) * 1000 - 1000 ? ", the most your pay supports" : ""}. Change the figures below to try another home.`
+-        : `Selling ${homeName} would leave cash after its loan and the costs of selling: this page counts it toward the next home, under \u201cCash needed\u201d below. ${shown.size ? "Leave a box empty and we count a typical figure." : "Put in the home you have in mind below."}`)
+-      : d.fromGoal
+-      ? `Your "${d.goal.name}" goal of ${fmt.money(d.goalTarget, cur)} buys a home of about ${money(x.price)}: ${pct(x.downShare)} down, closing costs and ${x.reserveMonths} months of payments kept in reserve. Change the figures below to try another home.`
+-      : `How much home your income supports, what a home would cost a month, the cash you need at closing, and when you will have it. ${shown.size ? `Leave a box empty and we count the gray figure, what is typical for ${where}${where.endsWith(".") ? "" : "."}` : "The figures below are an example: put in the home you have in mind."}`)));
+-  for (const w of d.warnings) root.append(ui.notice("warn", w));
++  // an owner whose sale leaves nothing reads as a renter: nothing is said about the sale
++  const owner = !!(move && move.net > 0);
++  const homeName = owner ? (/^(house|home)$/i.test(move.name.trim()) ? `your ${move.name.trim().toLowerCase()}` : move.name) : "";
++  // the first card, on every visit: the answer as a heading and one sentence (p5-hero-long; heroWords above)
++  const hero = heroWords(d, { move, saved, live: sv.live }, { money, exact: (n) => fmt.money(n, cur), pct, monthYear, homeName });
++  root.append(ui.h("section", { class: "card accent hero", dataset: { hero: hero.state } },
++    ui.h("h1", {}, hero.title),
++    ui.h("p", { class: "lede" }, hero.says),
++    // no income: one quiet row to the Income page (no second card and button)
++    d.maxPrice === null ? ui.h("a", { class: "hs-way", href: "#/cashflow/income" }, "Add your income \u203a") : null));
++  // the amber lines, without the over-the-income one: the first card says that with money (pageWarnings in compute.js)
++  for (const w of pageWarnings(d)) root.append(ui.notice("warn", w));
+ 
+-  // nothing typed and no house goal: the figures are an invented home (p5-empty-confident-answers); its tile says so too
+-  // (c3 fix P12: "This home a month $2,220" sat two cards above "Example, not yours")
+-  if (d.maxPrice !== null) root.append(ui.card("What your income supports", ui.row(
+-    ui.stat("Up to about", money(d.maxPrice), `at a ${(x.rate * 100).toFixed(2)}% mortgage rate`),
+-    ui.stat(example ? "An example home a month" : "This home a month", money(d.monthly), `${pct(d.frontShare)} of income before tax`),
++  // one home only (j2-F28): the most the income supports and that same home's payment; the home in the boxes has its own card
++  const most = mostHome(d);
++  if (most) root.append(ui.card("What your income supports", ui.row(
++    ui.stat("Up to about", money(most.price), `at a ${Number((x.rate * 100).toFixed(2))}% mortgage rate`),
++    ui.stat("Its payment a month", money(most.monthly), "with property tax and insurance"),
+   ), ui.h("p", { class: "muted small" }, `"Supports" is not "comfortable": check the budget on Expenses.`),
+   // the lenders' two rules, one quiet tap away (simple first; the answer above is what they give)
+   ui.h("div", { class: "folds" }, part(ctx, { id: "rules", kind: "how", body: () => [ui.h("p", { class: "muted small" }, `Lenders like housing under ${pct(FRONT)} of income before tax (${money(d.maxFront)} a month for you) and all debt payments under ${pct(BACK)} (${money(d.maxBack)} left after your other loans and cards). The ${d.rule === "front" ? "first" : "second"} is the tighter one for you.`)] }))));
+-  else root.append(ui.card(null, ui.h("p", { class: "muted" }, "Add your pay on the Income page to see what it supports."), ui.row(ui.h("a", { class: "btn secondary", href: "#/cashflow/income" }, "Income"))));
+ 
+   // nothing typed and no house goal: the figures are an invented home, said so above them, with the one box that makes them
+   // yours right above (review 2026-11-26, p5-empty-confident-answers: "A $370,000 home ... Cash needed $89,700" read as an
+@@ -136,30 +196,34 @@ export function render(page, ctx) {
+     }, { submitLabel: "Work it out", moreLabel: "What you can save a month (optional)" });
+     root.append(ui.card(null, first));
+   }
+-  root.append(ui.card(example ? null : `A ${money(x.price)} home`, example ? ui.h("p", { class: "muted small", dataset: { example: "" } }, `Example, not yours: a ${money(x.price)} home`) : null, ui.h("ul", { class: "hs-list" },
+-    ui.h("li", {}, ui.h("span", {}, "Mortgage (principal and interest)"), ui.h("b", {}, money(d.parts.principalInterest))),
+-    ui.h("li", {}, ui.h("span", {}, "Property tax and insurance"), ui.h("b", {}, money(d.parts.taxInsurance))),
+-    d.parts.hoa ? ui.h("li", {}, ui.h("span", {}, "HOA"), ui.h("b", {}, money(d.parts.hoa))) : null,
+-    ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "A month")), ui.h("b", {}, money(d.monthly)))),
+-    ui.h("h3", { style: { margin: "14px 0 4px" } }, "Cash needed at closing"),
+-    ui.h("ul", { class: "hs-list" },
+-      ui.h("li", {}, ui.h("span", {}, `Down payment (${pct(x.downShare)})`), ui.h("b", {}, money(d.cash.down))),
+-      ui.h("li", {}, ui.h("span", {}, `Closing costs (about ${pct(x.closingShare)})`), ui.h("b", {}, money(d.cash.closing))),
+-      ui.h("li", {}, ui.h("span", {}, `Cash left over after buying (${x.reserveMonths} months of the payment)`), ui.h("b", {}, money(d.cash.reserves))),
+-      ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, "Cash needed")), ui.h("b", {}, money(d.cash.total)))),
++  // the home in the boxes: its month and its cash in sight, the breakdown in one shut "N more numbers" (simple first)
++  const li = (label, value, bold) => ui.h("li", {}, ui.h("span", {}, bold ? ui.h("b", {}, label) : label), ui.h("b", {}, value));
++  const breakdown = [
++    li("Mortgage (principal and interest)", money(d.parts.principalInterest)),
++    li("Property tax and insurance", money(d.parts.taxInsurance)),
++    d.parts.hoa ? li("Home owners' association fee (HOA)", money(d.parts.hoa)) : null,
++    li(`Down payment (${pct(x.downShare)})`, money(d.cash.down)),
++    li(`Closing costs (about ${pct(x.closingShare)})`, money(d.cash.closing)),
++    li(`Cash left over after buying (${x.reserveMonths} months of the payment)`, money(d.cash.reserves)),
++  ].filter(Boolean);
++  // which figures are our guesses: said next to the answer, never folded away (docs/OPTIONAL.md R9 #5), saved or not; while
++  // the figures are an example the Example line names the price, so the price is left out here (p5-gray-figure)
++  const guessLine = guessedWords([...shown].filter((k) => !(example && k === "price")));
++  root.append(ui.card(example ? null : `A ${money(x.price)} home`, example ? ui.h("p", { class: "muted small", dataset: { example: "" } }, `Example, not yours: a ${money(x.price)} home`) : null,
++    ui.h("ul", { class: "hs-list" }, li("A month", money(d.monthly), true), li("Cash needed", money(d.cash.total), true)),
+     // an owner who moves: what the sale leaves and what is set aside, against the cash needed (e3-P2: counted, not only said)
+-    move ? ui.h("ul", { class: "hs-list", dataset: { sale: "" } },
++    owner ? ui.h("ul", { class: "hs-list", dataset: { sale: "" } },
+       ui.h("li", {}, ui.h("span", {}, `From selling ${homeName}`), ui.h("b", {}, money(d.sale ?? 0))),
+       d.saved > 0 ? ui.h("li", {}, ui.h("span", {}, "Set aside"), ui.h("b", {}, money(d.saved))) : null,
+       ui.h("li", {}, ui.h("span", {}, ui.h("b", {}, (d.have ?? d.saved) >= d.cash.total ? "Left over after buying" : "Still to save")), ui.h("b", {}, money(Math.abs(d.cash.total - (d.have ?? d.saved)))))) : null,
+-    move ? ui.h("div", { class: "folds" }, part(ctx, { id: "move", kind: "item", title: "How the sale is counted", body: () => saleBody() })) : null,
+-    // which figures are our guesses: said next to the answer, never folded away (docs/OPTIONAL.md R9 #5); while nothing is saved
+-    // the hero's sentence says it ("Leave a box empty and we count the gray figure, ..."), so the line waits for the save
+-    shown.size && saved ? ui.h("p", { class: "muted small" }, guessedWords([...shown])) : null));
++    ui.h("div", { class: "folds" },
++      part(ctx, { id: "numbers", kind: "more", n: breakdown.length, noun: "numbers", one: "number", body: () => [ui.h("ul", { class: "hs-list" }, ...breakdown)] }),
++      owner ? part(ctx, { id: "move", kind: "item", title: "How the sale is counted", body: () => saleBody() }) : null),
++    guessLine ? ui.h("p", { class: "muted small" }, guessLine) : null));
+ 
+   // when
+   const when = ui.card("When you get there");
+-  const have = move ? `${money(d.sale ?? 0)} from the sale${d.saved > 0 ? ` and ${money(d.saved)} set aside` : ""}` : `${money(d.saved)} set aside${d.goal ? ` (the "${d.goal.name}" goal)` : ""}`;
++  const have = owner ? `${money(d.sale ?? 0)} from the sale${d.saved > 0 ? ` and ${money(d.saved)} set aside` : ""}` : `${money(d.saved)} set aside${d.goal ? ` (the "${d.goal.name}" goal)` : ""}`;
+   if (d.monthsToGo === 0) when.append(ui.h("p", {}, `You have it: ${have}.`));
+   else if (d.monthsToGo !== null) when.append(ui.h("p", {}, Number.isFinite(d.monthsToGo) ? `With ${have} and ${money(d.monthlySaving)} a month, you have it in about ${Math.ceil(d.monthsToGo / 12 * 10) / 10} years (${monthYear(d.readyDate)}).` : `At ${money(d.monthlySaving)} a month it is not reached in 100 years.`));
+   // while a shared link shows, the savings boxes are not drawn (a link never carries them): the line does not point at them
+@@ -174,16 +238,25 @@ export function render(page, ctx) {
+   const goalButton = !saved || sv.live ? null : d.goal ? (changes ? ui.button(`Change the goal from ${fmt.money(d.goal.target ?? 0, cur)} to ${fmt.money(newTarget, cur)}`, () => goalWrite(), { class: "secondary" }) : null) : ui.button(`Make it a goal (${fmt.money(newTarget, cur)})`, () => goalWrite(), { class: "secondary" });
+   // (not while the example's own boxes are on top: they say it; c3 fix P12)
+   if (!saved && !d.goal && !example) when.append(ui.h("p", { class: "muted small" }, "Put the home you have in mind in the figures below and save; then it can become a goal."));
++  // one tap writes the goal, with the kit's Undo (design log 2026-11-26 "Remove with Undo, everywhere"); after the Undo the
++  // words say what is back, or ui.undoneWords' when the goal was changed since
+   const goalWrite = () => {
+-    pending = d.goal ? "Goal updated." : "Goal added on the Goals page.";
+-    store.update((p) => {
++    const name = d.goal ? d.goal.name : "House down payment";
++    let undo = null;
++    pending = d.goal
++      ? { at: "goal", text: `Goal changed to ${fmt.money(newTarget, cur)}.`, back: `The ${name} goal is back at ${fmt.money(d.goal.target ?? 0, cur)}.`, undo: () => undo?.() ?? { done: 0, kept: 0 } }
++      : { at: "goal", text: `Goal added: ${name}, ${fmt.money(newTarget, cur)}.`, back: `The ${name} goal is taken off the Goals page.`, undo: () => undo?.() ?? { done: 0, kept: 0 } };
++    undo = ui.undoable(store, (p) => {
+       p.goals = p.goals ?? [];
+       const g = d.goal ? p.goals.find((y) => y.id === d.goal.id) : null;
+-      const target = Math.round(d.cash.total / 100) * 100;
++      const target = newTarget;
+       if (g) Object.assign(g, { target, targetDate: d.target || g.targetDate, monthly: x.monthly ?? g.monthly });
+       else p.goals.push({ id: ui.uid(), name: "House down payment", icon: "🏠", target, targetDate: d.target || "", priority: 2, saved: x.saved ?? 0, fundedBy: [], monthly: x.monthly ?? 0, rate: null, inflates: true });
+     });
+   };
++  if (goalSaid) when.append(goalSaid.back
++    ? ui.notice("ok", goalSaid.text, { undo: goalSaid.undo, undone: (r) => { pending = ui.undoneWords(r, goalSaid.back); } })
++    : ui.notice("ok", goalSaid.text));
+   when.append(ui.row(goalButton, ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals")));
+   root.append(when);
+ 
+@@ -217,7 +290,7 @@ export function render(page, ctx) {
+     { key: "termYears", label: "Mortgage length (years)", type: "number", min: 5, max: 40, step: "1", help: `Left empty, we count ${DEFAULTS.termYears} years.`, more: true },
+     pctField("taxRate", "Property tax a year, share of value", ours("taxRate", shown.has("taxRate") ? "" : `Left empty, we count ${pct1(DEFAULTS.taxRate)} of the value.`), true),
+     pctField("insuranceRate", "Home insurance a year, share of value", ours("insuranceRate", shown.has("insuranceRate") ? "" : `Left empty, we count ${pct1(DEFAULTS.insuranceRate)} of the value.`), true),
+-    { key: "hoaMonthly", label: "HOA a month", type: "money", min: 0, help: "Leave it empty if there is none.", more: true },
++    { key: "hoaMonthly", label: "Home owners' association fee a month (HOA)", type: "money", min: 0, help: "Leave it empty if there is none.", more: true },
+     { key: "reserveMonths", label: "Months of payments kept in reserve", type: "number", min: 0, max: 12, step: "1", help: `Left empty, we count ${DEFAULTS.reserveMonths} months, what lenders often like to see.`, more: true },
+     { key: "targetDate", label: "Buy by", type: "date", help: "Leave it empty to use the house goal's date.", more: true },
+   ];
+@@ -242,9 +315,12 @@ export function render(page, ctx) {
+   // one shows and the visitor sees where to change them: critic P5), then folds under the answer (docs/OPTIONAL.md R8)
+   // (while the figures are an example, the one price box above is the first step: the other boxes wait one tap away)
+   // under the form, "Share these figures" (only when a figure is typed): a link with this page's own figures and nothing else
+-  root.append(ui.h("div", {}, parts(ctx, { id: "figures", kind: "figures", says: money(x.price), guess: shown.size, open: (!saved && !example) || keepOpen || sv.live, holds: boxes.map((f) => f.key), body: [form, ...shareBlock(ctx, SHARE_SPEC, s)] })));
++  root.append(ui.h("div", {}, parts(ctx, { id: "figures", kind: "figures", says: money(x.price), guess: shown.size, open: (!saved && !example) || keepOpen || sv.live, holds: boxes.map((f) => f.key), body: [
++    // what a faint figure in a box is, said where the boxes are (p5-gray-figure); nothing with no guess at all
++    shown.size ? ui.h("p", { class: "muted small" }, `An empty box uses a typical figure for ${where}, shown faint in the box.`) : null,
++    form, ...shareBlock(ctx, SHARE_SPEC, s)].filter(Boolean) })));
+   root.append(ui.h("div", {}, links(ctx, [
+-    { href: "#/property/rent-vs-buy", ask: "Rent or buy?" },
+-    { href: "#/debt/ratios", ask: "What do lenders see?" },
++    { href: "#/property/rent-vs-buy", ask: "Is it better to rent or buy?", says: "Rent vs buy" },
++    { href: "#/debt/ratios", ask: "How would a lender see my debts?", says: "What lenders see" },
+   ])));
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 44c10d7..d25f62f 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -25,7 +25,7 @@
+   "estate/legacy": {"plan":{"boxes":3}},
+   "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3}},
+   "goals/goals": {"plan":{"figs":21}},
+-  "goals/house": {"plan":{"words":230,"figs":17},"empty":{"words":180,"figs":10}},
++  "goals/house": {"plan":{"words":170,"figs":10},"empty":{"words":130,"figs":3}},
+   "goals/prioritizer": {"plan":{"figs":14}},
+   "household/calendar": {"plan":{"words":310}},
+   "household/people": {"empty":{"words":120,"boxes":7}},
+diff --git a/tests/uc-c3-empty-pages.test.mjs b/tests/uc-c3-empty-pages.test.mjs
+index 13d47a5..61222c9 100644
+--- a/tests/uc-c3-empty-pages.test.mjs
++++ b/tests/uc-c3-empty-pages.test.mjs
+@@ -381,7 +381,7 @@ test("Home: an empty plan reads 'Example, not yours: a $370,000 home' under the
+   const fig = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "figures");
+   assert.ok(fig && !fig.hasAttribute("open"), "the other boxes wait one tap away");
+   const f = await drawn("goals/house", fam());
+-  if (/What your income supports/.test(f.text)) assert.match(f.text, /An example home a month|This home a month/);
++  if (/What your income supports/.test(f.text)) assert.match(f.text, /Its payment a month/);   // uq-q1 (j2-F28): one home in the tiles, the most the income supports
+ });
+ test("Home: 'Work it out' under the two boxes saves the price and the monthly saving", async () => {
+   const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
+diff --git a/tests/ue-e3-home.test.mjs b/tests/ue-e3-home.test.mjs
+index bc19d21..ec101c6 100644
+--- a/tests/ue-e3-home.test.mjs
++++ b/tests/ue-e3-home.test.mjs
+@@ -163,7 +163,8 @@ test("j2-F28: an owner's home goal says first what selling the present home leav
+   const P = draw(house, p, "goals", "house");
+   const t = P.text();
+   assert.match(t, /Your next home/);
+-  assert.match(t, /Selling your house would leave cash after its loan and the costs of selling: this page counts it toward the next home, under “Cash needed” below\./);
++  // uq-q1 (p5-hero-long): the first card names the sale's own figure (the old "would leave cash ... under Cash needed" sentence went)
++  assert.match(t, /Selling your house would leave about \$92,200 after its loan and the costs of selling\. Type a price below to see what your next home would cost you\./);
+   assert.match(t, /From selling your house \$92,200/, "the figure itself, once, where it is counted");
+   assert.doesNotMatch(t, /count only your savings/, "the sale is counted, not only mentioned (e3-P2)");
+   const how = P.root.all().find((e) => e.dataset?.part === "move");
+@@ -202,7 +203,7 @@ test("j2-F28: a renter's home goal is as before, with no Moving house card", ()
+   assert.equal(movingFrom(p, T), null);
+   const t = draw(house, p, "goals", "house").text();
+   assert.doesNotMatch(t, /Moving house|from the sale|Selling your/);
+-  assert.match(t, /Saving for a home/);
++  assert.match(t, /Your income supports a home of up to about \$[\d,]+/);   // uq-q1 (p5-hero-long): the renter's heading is the answer
+ });
+ test("j2-F28: the lenders' two rules wait one tap away; the warning that supports is not comfortable stays in sight", () => {
+   const P = draw(house, earner(), "goals", "house");
+diff --git a/tests/uq-q1-house.test.mjs b/tests/uq-q1-house.test.mjs
+new file mode 100644
+index 0000000..e1b5fa4
+--- /dev/null
++++ b/tests/uq-q1-house.test.mjs
+@@ -0,0 +1,256 @@
++// tests/uq-q1-house.test.mjs -- Saving for a home (goals/house) leads with the answer (p5-hero-long, p5-gray-figure, j2-F28):
++// the first card's heading and one sentence in every state, one home in the tiles, the over-the-income line said with money,
++// the breakdown one tap away, our guesses in plain words, and a goal written in one tap with Undo. Invented households only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import { compute, mostHome, pageWarnings, monthlyCost } from "../modules/goals/house/compute.js";
++import { render, movingFrom } from "../modules/goals/house/view.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++
++const T = "2026-11-13";
++const squeeze = (s) => s.replace(/​/g, "").replace(/\s+/g, " ").trim();
++const goal = (name, target) => ({ id: "g", name, icon: "🏠", target, targetDate: "", saved: 0, monthly: 0, fundedBy: [], priority: 2 });
++const noHouseGoals = (p) => { p.goals = (p.goals ?? []).filter((g) => !/house|home/i.test(g.name)); return p; };
++
++// the page on the stand-in DOM, with a store that keeps its changes and draws again after each one (as the shell does)
++function page(plan0) {
++  let cur = migrate(structuredClone(plan0));
++  const pg = { saves: [], root: null };
++  const store = { get: () => cur, update: (fn) => { const d = structuredClone(cur); fn(d); cur = d; pg.saves.push(d); } };
++  pg.draw = () => {
++    pg.root = new FakeElement("main");
++    render(pg.root, { ui, fmt: { ...fmt, today: () => T }, plan: cur, route: { group: "goals", id: "house", rest: [], query: {} }, module: { group: "goals", id: "house" }, computeOf: () => null, store, redraw: () => pg.draw() });
++    return pg;
++  };
++  pg.plan = () => cur;
++  pg.text = () => squeeze(textOf(pg.root));
++  pg.hero = () => pg.root.all().find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.getAttribute?.("class") ?? ""));
++  pg.title = () => squeeze(textOf(pg.hero().querySelector("h1")));
++  pg.says = () => squeeze(textOf(pg.hero().querySelector("p")));
++  pg.button = (re) => pg.root.all().find((e) => e.tagName === "BUTTON" && re.test(squeeze(textOf(e))));
++  pg.part = (id) => pg.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === id);
++  return pg.draw();
++}
++const shutAbove = (el) => { for (let a = el.parentNode; a; a = a.parentNode) if (a.tagName === "DETAILS" && !a.hasAttribute("open")) return true; return false; };
++
++// ---- the first card, state by state
++test("A: no income, nothing saved, no house goal: what a home would cost, and one quiet row to the Income page", () => {
++  const P = page(emptyPlan());
++  assert.equal(P.title(), "See what a home would cost you");
++  assert.equal(P.says(), "Type a price below and we work out the payment each month and the cash it takes to buy. Add your income to see how much home it supports.");
++  const way = P.hero().all().find((e) => e.tagName === "A");
++  assert.equal(squeeze(textOf(way)), "Add your income ›");
++  assert.equal(way.getAttribute("href"), "#/cashflow/income");
++  assert.match(way.getAttribute("class"), /\bhs-way\b/);
++  assert.doesNotMatch(P.text(), /Add your pay|What your income supports/);
++  assert.equal(P.saves.length, 0, "opening writes nothing");
++});
++test("B: a renter with income: the most it supports is the heading; one home in the tiles", () => {
++  const p = renterDebtPlan(T);
++  const P = page(p);
++  assert.equal(P.title(), "Your income supports a home of up to about $77,440");
++  assert.equal(P.says(), "That is the most lenders usually allow with your income and your other loans. Type a price below to see what a home would cost you.");
++  const d = compute(P.plan(), { today: T }), m = mostHome(d);
++  const money = (n) => "$" + (Math.round(n / 10) * 10).toLocaleString("en-US");
++  assert.match(P.text(), new RegExp(`What your income supports \\$77,440 Up to about at a 6\\.5% mortgage rate \\${money(m.monthly)} Its payment a month with property tax and insurance`));
++  assert.doesNotMatch(P.text(), /This home a month|An example home a month|Add your income/);
++  assert.match(P.text(), /"Supports" is not "comfortable": check the budget on Expenses\./);
++  assert.ok(P.part("rules") && !P.part("rules").hasAttribute("open"));
++  assert.equal(P.saves.length, 0);
++});
++test("C: an owner whose sale leaves cash: 'Your next home' and the sale's own figure, Your home's", () => {
++  const P = page(familyPlan(T));
++  assert.equal(movingFrom(P.plan(), T).net > 0, true);
++  assert.equal(P.title(), "Your next home");
++  assert.equal(P.says(), "Selling your house would leave about $92,200 after its loan and the costs of selling. Type a price below to see what your next home would cost you.");
++  assert.doesNotMatch(P.text(), /under “Cash needed” below/);
++  const r = page(retiredCouplePlan(T));
++  assert.equal(r.title(), "Your next home");
++  assert.match(r.says(), /^Selling your house would leave about \$488,800 after its loan/);
++});
++test("D: a renter's house goal: what it buys is the heading; over the income it says so with money; a long name is cut", () => {
++  const p = renterDebtPlan(T); noHouseGoals(p); p.goals.push(goal("House down payment", 30000));
++  const P = page(p);
++  assert.equal(P.title(), 'Your "House down payment" goal of $30,000 buys a home of about $124,000');
++  assert.equal(P.says(), "That counts 20% down, closing costs and 2 months of payments kept in reserve. That is more than lenders would likely allow for your income: up to about $77,440. Change the figures below to try another home.");
++  const q = structuredClone(p); q.goals.at(-1).name = "Our very own little house by the river";
++  assert.equal(page(q).title(), "Your home goal of $30,000 buys a home of about $124,000");
++  // within the income: no over line
++  const f = renterDebtPlan(T); noHouseGoals(f); f.goals.push(goal("House down payment", 15000));
++  const F = page(f);
++  assert.equal(F.says(), "That counts 20% down, closing costs and 2 months of payments kept in reserve. Change the figures below to try another home.");
++});
++test("E: an owner's house goal: 'Your next home' and the design log's sentence, never the first-time buyer's", () => {
++  const p = noHouseGoals(familyPlan(T)); p.goals.push(goal("House down payment", 60000));
++  const P = page(p);
++  assert.equal(P.title(), "Your next home");
++  assert.equal(P.says(), 'Selling your house would leave about $92,200 after its loan and the costs of selling. With your "House down payment" goal of $60,000 on top, that buys a home of about $574,000, the most your pay supports. Change the figures below to try another home.');
++  assert.doesNotMatch(P.text(), /goal of \$60,000 buys a home/);
++});
++test("F (renter): saved: the home's month is the heading; the sentence by case", () => {
++  const at = (h) => { const p = renterDebtPlan(T); p.whatIfs = { house: h }; return page(p); };
++  let P = at({ price: 70000, monthly: 300 });
++  assert.equal(P.title(), "A $70,000 home would cost about $450 a month");
++  assert.equal(P.says(), "It takes about $17,010 in cash to buy; at $300 a month you have it by June 2031.");
++  assert.equal(at({ price: 70000, monthly: 300, saved: 4200 }).says(), "With $4,200 set aside and $300 a month you have the $17,010 it takes to buy by April 2030.");
++  assert.equal(at({ price: 70000 }).says(), "It takes about $17,010 in cash to buy. Type what you can save a month below to see when you have it.");
++  assert.equal(at({ price: 70000, saved: 90000 }).says(), "You have the $17,010 in cash it takes to buy it.");
++  assert.match(at({ price: 70000, monthly: 1 }).says(), /^At \$0 a month you would not reach the \$17,010 it takes\.$/);
++  P = at({ price: 200000 });
++  assert.equal(P.title(), "A $200,000 home would cost about $1,290 a month");
++  assert.equal(P.says(), "That is more than lenders would likely allow for your income: up to about $77,440.");
++});
++test("F (owner): saved: the sale first, then when the rest is there", () => {
++  const at = (h) => { const p = familyPlan(T); p.whatIfs = { house: h }; return page(p); };
++  const P = at({ price: 450000, monthly: 1000 });
++  assert.equal(P.title(), "Your next home");
++  assert.equal(P.says(), "Selling your house leaves about $92,200 of the $109,750 in cash it takes; at $1,000 a month you have the rest by March 2028.");
++  assert.equal(at({ price: 300000 }).says(), "Selling your house leaves about $92,200, enough for the $73,170 in cash it takes.");
++  assert.equal(at({ price: 450000 }).says(), "Selling your house leaves about $92,200 of the $109,750 in cash it takes. Type what you can save a month below to see when you have the rest.");
++  assert.match(at({ price: 450000, monthly: 1000, saved: 4200 }).says(), /^Selling your house leaves about \$92,200 and you have \$4,200 set aside: \$96,400 of the \$109,750 in cash it takes; at \$1,000 a month you have the rest by November 2027\.$/);
++  assert.equal(at({ price: 900000 }).says(), "Selling your house leaves about $92,200, but a $900,000 home is more than lenders would likely allow for your income: up to about $574,250.");
++});
++test("an owner whose sale leaves nothing reads as a renter: nothing about the sale", () => {
++  const p = familyPlan(T);
++  const h = p.accounts.find((a) => a.type === "mortgage"); h.balance = 10_000_000;
++  const m = movingFrom(migrate(structuredClone(p)), T);
++  assert.ok(m && m.net <= 0, "the sale leaves nothing");
++  const P = page(p);
++  assert.match(P.title(), /^Your income supports a home of up to about \$/);
++  assert.doesNotMatch(P.text(), /Selling your|From selling|How the sale is counted/);
++});
++test("no income, an owner: 'Your next home' with the row to the Income page", () => {
++  const p = familyPlan(T); p.income = [];
++  const P = page(p);
++  assert.equal(P.title(), "Your next home");
++  assert.ok(P.hero().all().some((e) => e.tagName === "A" && squeeze(textOf(e)) === "Add your income ›"));
++});
++
++// ---- the helpers
++test("mostHome: the most the income supports and its own payment, which is the lenders' budget", () => {
++  for (const [name, p, want] of [["family", familyPlan(T), 3990], ["renterDebt", renterDebtPlan(T), 500], ["retiredCouple", retiredCouplePlan(T), 1680]]) {
++    const d = compute(p, { today: T });
++    const m = mostHome(d);
++    assert.equal(m.price, d.maxPrice, name);
++    assert.ok(Math.abs(m.monthly - monthlyCost(d.maxPrice, d.inputs)) < 1e-9, name);
++    assert.ok(Math.abs(m.monthly - Math.min(d.maxFront, d.maxBack)) <= 1, `${name}: ${m.monthly}`);
++    assert.equal(Math.round(m.monthly / 10) * 10, want, name);
++  }
++  assert.equal(mostHome(compute(emptyPlan(), { today: T })), null, "no income: no home to show");
++  assert.equal(mostHome(null), null);
++});
++test("pageWarnings: compute's lines without the over-the-income one, found by its condition, never by its words", () => {
++  const p = renterDebtPlan(T); p.whatIfs = { house: { price: 200000, downShare: 0.1 } };
++  const d = compute(p, { today: T });
++  assert.equal(d.warnings.length, 2, "compute still writes both (its answer is unchanged)");
++  assert.deepEqual(pageWarnings(d), [d.warnings[0]]);
++  // the condition, not the words: a reworded line is still dropped
++  assert.deepEqual(pageWarnings({ ...d, warnings: [d.warnings[0], "anything"] }), [d.warnings[0]]);
++  const ok = compute(familyPlan(T), { today: T });
++  assert.deepEqual(pageWarnings(ok), ok.warnings, "within the income: nothing dropped");
++  assert.deepEqual(pageWarnings(compute(emptyPlan(), { today: T })), compute(emptyPlan(), { today: T }).warnings, "no income: nothing dropped");
++  assert.deepEqual(pageWarnings(null), []);
++});
++test("the raw 'At 1614 a month' line is never drawn", () => {
++  for (const p of [renterDebtPlan(T), retiredCouplePlan(T)]) {
++    assert.doesNotMatch(page(p).text(), /At \d+ a month/);
++    const q = structuredClone(p); q.whatIfs = { house: { price: 2000000 } };
++    assert.doesNotMatch(page(q).text(), /At \d+ a month/);
++  }
++});
++
++// ---- the home card and our guesses
++test("the home card: the month and the cash in sight, the breakdown in one shut '5 more numbers' (6 with the association fee)", () => {
++  const P = page(renterDebtPlan(T));
++  const n = P.part("numbers");
++  assert.ok(n && !n.hasAttribute("open"));
++  assert.equal(n.dataset.kind, "more");
++  assert.equal(squeeze(textOf(n.querySelector("summary"))).replace(/ ›$/, ""), "5 more numbers");
++  for (const w of ["Mortgage (principal and interest)", "Property tax and insurance", "Down payment (20%)", "Closing costs (about 3%)", "Cash left over after buying (2 months of the payment)"]) assert.ok(textOf(n).includes(w), w);
++  const big = P.root.all().filter((e) => e.tagName === "LI" && !shutAbove(e)).map((e) => squeeze(textOf(e)));
++  assert.ok(big.some((t) => /^A month \$/.test(t)) && big.some((t) => /^Cash needed \$/.test(t)));
++  const p = renterDebtPlan(T); p.whatIfs = { house: { price: 70000, hoaMonthly: 50 } };
++  const Q = page(p);
++  assert.match(squeeze(textOf(Q.part("numbers").querySelector("summary"))), /^6 more numbers/);
++  assert.match(textOf(Q.part("numbers")), /Home owners' association fee \(HOA\) \$50/);
++  assert.match(Q.text(), /Home owners' association fee a month \(HOA\)/);
++  // the owner's "How the sale is counted" stays an item, shut
++  const F = page(familyPlan(T));
++  assert.equal(F.part("move").dataset.kind, "item");
++  assert.ok(!F.part("move").hasAttribute("open"));
++});
++test("p5-gray-figure: our guesses in plain words, outside every shut part, from the first visit; inside The figures, what a faint figure is", () => {
++  const src = fs.readFileSync(new URL("../modules/goals/house/view.js", import.meta.url), "utf8");
++  assert.doesNotMatch(src.replace(/^\s*\/\/.*$/gm, ""), /gray figure/);
++  for (const p of [emptyPlan(), renterDebtPlan(T), familyPlan(T)]) {
++    const P = page(p);
++    assert.doesNotMatch(P.text(), /gray figure/);
++    assert.doesNotMatch(P.says(), /gray|faint|typical/);
++    const line = P.root.all().find((e) => e.tagName === "P" && /^Our guess(es)? for now:/.test(squeeze(textOf(e))));
++    assert.ok(line && !shutAbove(line), "the guesses line is outside every shut part");
++    assert.doesNotMatch(squeeze(textOf(line)), /the price/, "while the figures are an example the Example line names the price");
++    const faint = P.part("figures").all().find((e) => e.tagName === "P" && /^An empty box uses a typical figure for /.test(squeeze(textOf(e))));
++    assert.ok(faint, "said where the boxes are");
++    assert.equal(faint.getAttribute("class"), "muted small");
++  }
++  assert.ok(page(familyPlan(T)).text().includes("An empty box uses a typical figure for Texas, shown faint in the box."));
++  assert.ok(page(emptyPlan()).text().includes("An empty box uses a typical figure for the U.S., shown faint in the box."));
++  // saved with the boxes empty: the price is named too
++  const p = renterDebtPlan(T); p.whatIfs = { house: { price: null } };
++  assert.match(page(p).text(), /Our guesses for now: the price, the rate, property tax and insurance\./);
++  // no guesses (another currency): none of it
++  const e = renterDebtPlan(T); e.meta.currency = "EUR";
++  assert.doesNotMatch(page(e).text(), /Our guess|An empty box uses/);
++});
++
++// ---- one tap writes the goal, with Undo
++test("Make it a goal: one tap, a green line naming it, and Undo gives back the plan exactly", () => {
++  const p = noHouseGoals(renterDebtPlan(T)); p.whatIfs = { house: { price: 70000, monthly: 300 } };
++  const P = page(p);
++  const before = structuredClone(P.plan());
++  const b = P.button(/^Make it a goal \(\$17,000\)$/);
++  assert.ok(b && /\bsecondary\b/.test(b.getAttribute("class")), "outlined");
++  b.click();
++  assert.equal(P.saves.length, 1);
++  assert.equal(P.plan().goals.at(-1).name, "House down payment");
++  P.draw();
++  assert.match(P.text(), /Goal added: House down payment, \$17,000\./);
++  const undo = P.button(/^Undo$/);
++  assert.ok(undo, "the green line carries Undo");
++  undo.click();
++  assert.deepEqual(P.plan(), before, "the plan is exactly as before");
++  P.draw();
++  assert.match(P.text(), /The House down payment goal is taken off the Goals page\./);
++});
++test("Change the goal: one tap, 'Goal changed to $X.', and Undo puts the old amount back", () => {
++  const p = noHouseGoals(renterDebtPlan(T)); p.goals.push(goal("House down payment", 30000)); p.whatIfs = { house: { price: 70000, monthly: 300 } };
++  const P = page(p);
++  const before = structuredClone(P.plan());
++  const b = P.button(/^Change the goal from \$30,000 to \$17,000$/);
++  assert.ok(b && /\bsecondary\b/.test(b.getAttribute("class")));
++  b.click();
++  assert.equal(P.plan().goals.find((g) => g.id === "g").target, 17000);
++  P.draw();
++  assert.match(P.text(), /Goal changed to \$17,000\./);
++  P.button(/^Undo$/).click();
++  assert.deepEqual(P.plan(), before);
++  P.draw();
++  assert.match(P.text(), /The House down payment goal is back at \$30,000\./);
++});
++
++// ---- one filled button, and the way on
++test("one filled button on the first view, and 'More on this' asks a question and names the page", () => {
++  for (const p of [emptyPlan(), renterDebtPlan(T), familyPlan(T)]) {
++    const P = page(p);
++    const filled = P.root.all().filter((e) => e.tagName === "BUTTON" && !shutAbove(e) && !/\b(secondary|ghost|link|notice-action)\b/.test(e.getAttribute?.("class") ?? ""));
++    assert.deepEqual(filled.map((e) => squeeze(textOf(e))), ["Work it out"]);
++    assert.match(P.text(), /Is it better to rent or buy\? Rent vs buy › How would a lender see my debts\? What lenders see ›/);
++  }
++});
+-- 
+2.43.0
+

@@ -1,0 +1,1 @@
+Check of 3bd7347: finding closed; all tests, check, leak-guard pass. Trailer file handover/trailer.txt absent, so the two trailer lines could only be compared by shape. Design log heading dated 2026-11-26, commit dated 2026-12-07.

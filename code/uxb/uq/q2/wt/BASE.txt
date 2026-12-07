@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uq/q2/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 6f355c9
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: 10eb-104b-e4f9-cc31-425a-bf92-77c2-0666-3ee1-f4f7
+  6f355c9 Term vs permanent asks first, then answers (p10-05, p10-11, p10-15, p10-18)

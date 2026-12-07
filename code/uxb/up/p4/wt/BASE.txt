@@ -1,7 +1,0 @@
-worktree: $SP/uxb/up/p4/wt
-base (a commit on the shared branch): ef68759
-head when packaged: 3bd7347
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b0c0-a8de-f521-91b7-300a-1d13-399a-68ad-c838-b579
-  3bd7347 AI pages: the helper's state in one true line, Try again filled only when it helps

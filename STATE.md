@@ -9,7 +9,30 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 02:55 UTC (newest)**
+**Update 2026-12-07 03:50 UTC (newest)**
+
+- LIVE: main = branch = da5872b, live 09:46 PM CST Sun 6 Dec (193,180 tests, 0 fail, first run, with four agents
+  working beside it; live-check OK 169 pages): batch up, round 2's first five jobs (Financial statements, Annual
+  review pack; Contribution limits; Retirement contributions; Ask the plan, Plan critic, Explain a page;
+  Performance). up is complete; its worktrees are removed. No landing is running.
+- uq (q1..q4: House down payment; Term vs permanent; Glossary; Backups, Change log) BUILDING as workflow
+  w3y68xdo4 (run wf_f5c7e20c-a28) since 02:57 UTC. Then ur (r1..r3) with
+  Workflow({scriptPath: "$SP/uxb/ux-wave.js", args: {script: "$SP/uxb/ux-lean-batch-ur.js", keys: ["r1","r2","r3"]}}).
+- KIT-WIDE PLANNING is running as workflow wizgo242z (run wf_6ded82de-474; planners read $SP/uxb/plan2/wt, now a
+  detached tree at fdfeca5, and write scratch under $SP/uxb/plan3/): three rules measured over every page, each
+  with a check job and page-fix jobs: "More on this" rows as questions; one filled button on every first screen;
+  a short first card. When it returns: save the raw output to $SP/uxb/plan3/raw.json, write its jobs as j43.. into
+  $SP/uxb/plan/plan3.json ({"jobs": [...]}), normalize as plan2.json was (a NOTE FROM THE LEAD at the top of each
+  brief: design-log entry in the job's design-log.md, tests named as FINISH says, check today's words against the
+  worktree; no docs/DESIGN_LOG.md in a files line; titles without ; ( ) and at most 90 characters). The check
+  jobs write qa/** or core/**: mk-batch.py asserts every page exists under $SP/uxb/plan/wt/modules, so give a
+  check job one real page or patch that assert; the lean batch's HOUSE text says "Never edit core/**": for a kit
+  job make a copy of the batch script whose HOUSE allows the named core or qa files. Build a check job alone
+  first and land it before the page jobs that lower its known list. Pages listed under "after" wait until uq and
+  ur are live.
+- Usage at 03:32 UTC: a new five_hour window (resets 08:30 UTC), seven_day 36%.
+
+**Update 2026-12-07 02:55 UTC**
 
 - LIVE: main = branch = fdfeca5, live 08:49 PM CST Sun 6 Dec (193,114 tests, 0 fail, first run, live-check OK
   169 pages): batch uo, the last five jobs of the first plan (Social Security; HSA and FSA; Estate documents,

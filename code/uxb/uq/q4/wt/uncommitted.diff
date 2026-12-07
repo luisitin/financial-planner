@@ -1,0 +1,291 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fc2387a..713a2dd 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Backups and the Change log say the sandbox once, quietly, where it matters: no amber box in the intro any more; in the sandbox a grey line at the foot of "Copies (12)" reads "You are trying things out on a pretend plan. These are copies of your real plan. Putting one back changes the pretend plan only." and one under "Your last 10 saves" reads "... The changes below are your real plan's."; an empty Backups says "No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you can go back if something goes wrong.", an empty Change log "Nothing yet. Change something on any page, then come back; each change after your first save shows here.", and the Backups list ends with "More on this": "What did each save change?" and "How do I keep a copy for good?".
+ - [design:claude-b] Pensions says whether a pension is counted once or twice: the retired couple reads "Already counted from the Income page: Sam's pension ($1,500 a month). To see its choices, tap Fill in Sam's pension, then Add pension: it is still counted once." with an outlined "Fill in Sam's pension" that fills the form; after Add pension the line under the new pension's title reads "Sam's pension added: $1,500 a month from 69. It stands in for Sam's pension on the Income page, so the plan counts this pension once." with an Undo, and a different one for Sam reads "County plan added: ... The plan now counts two pensions for Sam ...: $39,600 a year together. If they are one pension, tap Edit and give this one the same name, Sam's pension.", with an amber line by the total while both are counted.
+ - [design:claude-b] Chance the money lasts, If history repeated and How much to take out open on their title and answer: for the invented retired couple "100 of 100 ... Strong: the money lasted in every pretend future. That is a good sign, not a promise." then one calm row "Sam's Social Security is not counted yet. The money lasts even without it. Add it › Sam won't get it" (amber "... so this page looks worse than it is." only where the answer could get better; "Sam won't get it" saves with Undo), in place of the card above the title with its filled "Add Social Security"; the shut parts read "careful: 9 in 10" and "a file you can save"; How much to take out says "You plan $2,780 a month. The money could bear up to about $6,500 a month even in a bad run of years (only 1 in 10 is worse): the most, not a target.", and on a phone each way reads name with "yours", then the amount, then its words.
+ - [design:claude-b] What matters most names its big figure and keeps the colours honest: for the invented Pat and Lee "If markets do as well as average, the most it can pay and still last is about $6,220 a month. That is a limit, not a target; you plan $2,550." (below the plan it is an amber warning that says when the money runs out; a tie names both numbers), the bars are grey and blue with "less · at 62: $5,210" and "more · at 70: $6,530" at the ends, and a plan without the basics shows the checklist "This page needs 3 things first" with one button, "Add the people in your home ›".
+diff --git a/modules/system/audit/README.md b/modules/system/audit/README.md
+index 9f85416..6be2491 100644
+--- a/modules/system/audit/README.md
++++ b/modules/system/audit/README.md
+@@ -63,14 +63,20 @@ Comparing them in order gives a change log with no new storage. Read-only: putti
+   same "Not connected to your computer" card, in the sandbox too, and nothing is asked. Decision 2026-11-11: it used to ask
+   the site's own `/api/plan/backups` in the sandbox (a 404) and show a red notice about a PC that was never set up
+   (`tests/api-base.test.mjs`, `qa/flows/static-stall.mjs` scenario `no-pc`).
+-- The sandbox with a PC: a notice that the changes listed are the real plan's (the copies and `GET /api/plan` are the
+-  PC's). The store reports "local" in the sandbox, so the page asks the PC anyway there.
++- The sandbox with a PC: a quiet grey line directly under the heading of the saves card ("Your last N saves"), above the first
++  day: "You are trying things out on a pretend plan. The changes below are your real plan's." (the copies and `GET /api/plan`
++  are the PC's); in the empty "Changes" card: "... Nothing is recorded for your real plan yet." Never in the intro, the Not
++  connected card, an error or while reading (p13-sandbox-words, usability batch uq, track q4: it was an amber notice in the
++  intro above every state). The store reports "local" in the sandbox, so the page asks the PC anyway there.
+ - Two saves in the same second: the server names copies to the second and keeps the first copy of a second (it never
+   overwrites one; fixed in `server/server.mjs` `writePlan` with this page), so both saves show as one save.
+ - The list, the plan or a copy cannot be read (no network, another status): a plain error with a filled Try again (the
+   technical text under "Show details"); Try again fetches only what is missing. A copy no longer on the PC (404:
+   removed as newer copies were made while the page was open): the list is read again.
+-- No copies yet: says the first change shows after two saves; one save: "Your last save".
++- No copies yet: "Nothing yet. Change something on any page, then come back; each change after your first save shows here."
++  (a fresh computer's first save makes no copy: `server/server.mjs` `writePlan` copies the plan file only when one is there;
++  p13-backups-empty-next replaced "after your plan is saved twice", which read like a rule); one save: "Your last save".
++  Tests: `tests/uq-q4-backups-sandbox.test.mjs`.
+ - Each visit starts fresh (`render` returns a cleanup the shell runs before every redraw and page: the list, the plan,
+   the copies and the saves are forgotten; answers from an earlier visit are ignored); the page never redraws after
+   you have left it.
+diff --git a/modules/system/audit/view.js b/modules/system/audit/view.js
+index 1d6cc50..80bc1c6 100644
+--- a/modules/system/audit/view.js
++++ b/modules/system/audit/view.js
+@@ -35,8 +35,9 @@ function draw(page, ctx) {
+   const get = (p) => fetch(`${api.base()}${p}`, { headers: api.headers(), cache: "no-store" });
+ 
+   root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "What changed in your plan"),
+-    ui.h("p", { class: "lede" }, "Each time your plan is saved, your computer keeps a copy of how it was just before. Putting the copies in order shows what every save changed, newest first."),
+-    store.sandbox() ? ui.notice("warn", "You are in the sandbox (a pretend plan). The changes listed are your real plan's, not the pretend one's.") : null));
++    ui.h("p", { class: "lede" }, "Each time your plan is saved, your computer keeps a copy of how it was just before. Putting the copies in order shows what every save changed, newest first.")));
++  // in the sandbox, a quiet line under the heading of the card that lists changes, not above every state (p13-sandbox-words)
++  const pretend = (text) => (store.sandbox() ? ui.notice("info", `You are trying things out on a pretend plan. ${text}`) : null);
+ 
+   // the sandbox keeps its pretend plan in this browser, so the store is "local" there; the PC may still answer.
+   // No PC address at all (the phone link, nothing typed on Settings): there is nobody to ask, in the sandbox too
+@@ -64,7 +65,8 @@ function draw(page, ctx) {
+ 
+   const list = listOf(names);   // newest first
+   if (!list.length) {
+-    root.append(ui.card("Changes", ui.h("p", { class: "muted" }, "Nothing recorded yet. The first change shows here after your plan is saved twice: change something on any page, then come back.")));
++    // a fresh computer's first save makes no copy (server.mjs keeps a copy only of a plan file already there), so "after your first save"
++    root.append(ui.card("Changes", pretend("Nothing is recorded for your real plan yet."), ui.h("p", { class: "muted" }, "Nothing yet. Change something on any page, then come back; each change after your first save shows here.")));
+     return;
+   }
+   const slice = list.slice(0, Math.min(want, list.length));
+@@ -138,6 +140,7 @@ function draw(page, ctx) {
+   const shownSaves = known.length;
+   const loadingMore = missing.length > 0;
+   root.append(ui.card(shownSaves === 1 ? "Your last save" : `Your last ${shownSaves} saves`,
++    pretend("The changes below are your real plan's."),
+     entries.length ? ui.h("div", {}, items) : ui.h("p", { class: "muted" }, shownSaves === 1 ? "Your plan was saved, but nothing in it changed." : "Your plan was saved, but nothing in it changed in these saves."),
+     quiet && entries.length ? ui.h("p", { class: "muted small" }, `${quiet} ${quiet === 1 ? "save" : "saves"} changed nothing you can see and ${quiet === 1 ? "is" : "are"} left out.`) : null,
+     loadingMore ? ui.h("p", { class: "muted" }, "Loading earlier changes…")
+diff --git a/modules/system/backups/README.md b/modules/system/backups/README.md
+index e9af23a..1ed8685 100644
+--- a/modules/system/backups/README.md
++++ b/modules/system/backups/README.md
+@@ -52,8 +52,10 @@ in a temporary folder to check it, path tricks and a malformed name included).
+   same "Not connected to your computer" card, in the sandbox too, and nothing is asked. Decision 2026-11-11: it used to ask
+   the site's own `/api/plan/backups` in the sandbox (a 404) and show a red "Your PC did not send..." notice about a PC
+   that was never set up (`tests/api-base.test.mjs`, `qa/flows/static-stall.mjs` scenario `no-pc`).
+-- The sandbox with a PC: the store reports "local" there, so the page asks the PC anyway. A notice says the copies are the real
+-  plan's; the comparison is labelled "This copy of your real plan" and "Your pretend plan now"; the confirm says the
++- The sandbox with a PC: the store reports "local" there, so the page asks the PC anyway. Only once the list is drawn, a quiet
++  grey line at the foot of the "Copies (N)" card, after the rows and "Show all": "You are trying things out on a pretend plan.
++  These are copies of your real plan. Putting one back changes the pretend plan only." (p13-sandbox-words, usability batch
++  uq, track q4: it was an amber notice in the intro, above every state, the "Not connected" card included); the comparison is labelled "This copy of your real plan" and "Your pretend plan now"; the confirm says the
+   pretend plan is filled with the copy and the pretend plan you have now is not kept (no copy of it is made).
+ - The list cannot be read: a plain error with a filled Try again (the technical text under "Show details"); a 401
+   (only reachable in the sandbox, which asks the PC anyway) asks for the PC's access code instead.
+@@ -61,7 +63,12 @@ in a temporary folder to check it, path tricks and a malformed name included).
+   newer copies were made): Read the list again; not sent (no network, another status): Try again. Each has Close.
+ - A copy is fetched once while it loads (a redraw does not ask again); the opened copy sits in a tinted box so its
+   changes do not look like more copies.
+-- No copies yet: says the first one is made at the next save.
++- No copies yet: "No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you
++  can go back if something goes wrong." (p13-backups-empty-next: it says what a copy is for).
++- The way on: only beside a drawn list, a "More on this" card (`links()` from `core/ui/more.js`) at the page's foot, two
++  questions: "What did each save change?" (to the Change log, "Every save, with its day and time") and "How do I keep a copy
++  for good?" (to Settings, "Download a copy under Your data"). None in the Not connected, asking, failed or empty states;
++  an empty plan's way on stays the shell's one "Set up my plan" row. Tests: `tests/uq-q4-backups-sandbox.test.mjs`.
+ - More than 10 copies: the newest 10, then "Show all".
+ - The page never redraws after you have left it (each async step checks the page is still on screen).
+ 
+@@ -91,6 +98,6 @@ The intro starts with the sentence Help and Settings say (`modules/system/help/w
+ "Your own computer keeps your plan; this device keeps a copy. Every time your plan changes, your computer first keeps a copy of
+ how it was." while the computer keeps the plan; "This device keeps your plan. Earlier copies are kept only by your own
+ computer, while this device is connected to it." otherwise, by the same test as Help and Settings (`store.backend()`; in the sandbox the plan on screen is the pretend one,
+-kept in this browser, and the sandbox notice says the copies listed are the real plan's). The "Not connected" card no longer repeats where the plan is: "This device is not
++kept in this browser, and the quiet sandbox line at the foot of the list says the copies listed are the real plan's). The "Not connected" card no longer repeats where the plan is: "This device is not
+ connected to your computer right now, so there are no copies to show. Tap Open Settings and look under PC connection."
+ Tests: `tests/ui-i1-where-kept.test.mjs`.
+diff --git a/modules/system/backups/view.js b/modules/system/backups/view.js
+index 5ea2d4d..e15b102 100644
+--- a/modules/system/backups/view.js
++++ b/modules/system/backups/view.js
+@@ -4,6 +4,7 @@
+ // Each visit asks the PC afresh (the shell runs the cleanup this returns before every redraw and every new page).
+ import { listOf, diffCopy, asPlan, sizeOf, changeWords } from "./compute.js";
+ import { part } from "../../../core/ui/more.js";
++import { links } from "../../../core/ui/more.js";   // the way on beside the list (its own line: tests/uf-f1-look.test.mjs pins the one above)
+ import { whereKept } from "../help/where.js";
+ 
+ let pending = null;     // { kind, text } shown on the next render
+@@ -53,13 +54,12 @@ function draw(page, ctx) {
+   // copies are in one sentence, the rest one quiet tap away in a part (uf f1, p13-hero-size: it ran seven lines on a phone; the
+   // folded words keep the lede's size; kind "item": a named row, never a bare "More"). The copies sentence says "your computer
+   // first keeps" only while the computer keeps the plan; otherwise when it would.
+-  // (the same test as Help and Settings: in the sandbox the plan on screen is the pretend one, kept in this browser, and the
+-  // sandbox notice says the copies listed are the real plan's)
++  // (the same test as Help and Settings: in the sandbox the plan on screen is the pretend one, kept in this browser; the
++  // quiet sandbox line sits at the foot of the list, where putting a copy back is, not here above every state: p13-sandbox-words)
+   const pcKeeps = store.backend() === "server";
+   root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "Earlier copies of your plan"),
+     ui.h("p", { class: "lede" }, `${whereKept(pcKeeps)} ${pcKeeps ? COPIES : COPIES_LATER}`),
+-    part(ctx, { id: "about", kind: "item", title: "More about these copies", body: [ui.h("p", { class: "lede" }, "The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings.")] }),
+-    sandbox ? ui.notice("warn", "You are in the sandbox (a pretend plan). The copies listed are your real plan's; putting one back changes only the pretend plan.") : null));
++    part(ctx, { id: "about", kind: "item", title: "More about these copies", body: [ui.h("p", { class: "lede" }, "The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings.")] })));
+ 
+   // the sandbox keeps its pretend plan in this browser, so the store is "local" there; the PC may still answer.
+   // No PC address at all (the phone link, nothing typed on Settings): there is nobody to ask, in the sandbox too
+@@ -99,7 +99,7 @@ function draw(page, ctx) {
+ 
+   const list = listOf(names);
+   if (!list.length) {
+-    root.append(ui.card("Copies", ui.h("p", { class: "muted" }, "No copies yet. The first one is made the next time your plan is saved after a change.")));
++    root.append(ui.card("Copies", ui.h("p", { class: "muted" }, "No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you can go back if something goes wrong.")));
+     return;
+   }
+   const shown = showAll ? list : list.slice(0, FIRST);
+@@ -107,7 +107,14 @@ function draw(page, ctx) {
+     ui.h("ul", { class: "records" }, shown.map((b, i) => ui.h("li", {},
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, at(b.when)), ui.h("span", { class: "rec-value" }, i === 0 ? ui.h("span", { class: "pill" }, "newest") : "")),
+       b.name === picked ? detail(b) : ui.h("div", { class: "rec-foot" }, ui.button("See what is different", () => { picked = b.name; redraw(); }, { class: "secondary small" }))))),
+-    list.length > FIRST && !showAll ? ui.row(ui.button(`Show all ${list.length}`, () => { showAll = true; redraw(); }, { class: "secondary" })) : null));
++    list.length > FIRST && !showAll ? ui.row(ui.button(`Show all ${list.length}`, () => { showAll = true; redraw(); }, { class: "secondary" })) : null,
++    // in the sandbox, quiet information where putting a copy back is (p13-sandbox-words; design log 2026-11-26 'Information is quiet')
++    sandbox ? ui.notice("info", "You are trying things out on a pretend plan. These are copies of your real plan. Putting one back changes the pretend plan only.") : null));
++  // the way on, only beside the list: each row a question (p13-backups-empty-next; 2026-11-26 'More on this on Mortgage and Refinance')
++  root.append(links(ctx, [
++    { href: "#/system/audit", ask: "What did each save change?", says: "Every save, with its day and time" },
++    { href: "#/system/settings", ask: "How do I keep a copy for good?", says: "Download a copy under Your data" },
++  ]));
+ 
+   function detail(b) {
+     const box = ui.h("div", { class: "bk-detail" });
+diff --git a/tests/uq-q4-backups-sandbox.test.mjs b/tests/uq-q4-backups-sandbox.test.mjs
+new file mode 100644
+index 0000000..dabff42
+--- /dev/null
++++ b/tests/uq-q4-backups-sandbox.test.mjs
+@@ -0,0 +1,118 @@
++// tests/uq-q4-backups-sandbox.test.mjs -- p13-sandbox-words and p13-backups-empty-next (usability review 2026-11-26):
++// Backups and the Change log say the sandbox in one quiet grey line where it matters (at the foot of the copies, under the
++// heading of the saves), never above every state; each empty list says what comes next in plain words; Backups' list ends
++// with a "More on this" card that leads on to the Change log and Settings' Download a copy.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++const { FakeElement } = await import("../qa/fixtures/fake-dom.mjs");
++const ui = await import("../core/ui/dom.js");
++const backups = await import("../modules/system/backups/view.js");
++const audit = await import("../modules/system/audit/view.js");
++
++const wordsOf = (n) => (!(n instanceof FakeElement) ? String(n.data ?? n.textContent ?? "") : n.tagName === "STYLE" ? "" : n.childNodes.map(wordsOf).join(" "));
++const flat = (s) => s.replace(/\s+/g, " ");
++const PRETEND = /pretend plan|sandbox/i;
++const BK_LINE = "You are trying things out on a pretend plan. These are copies of your real plan. Putting one back changes the pretend plan only.";
++const AU_LINE = "You are trying things out on a pretend plan. The changes below are your real plan's.";
++const BASE = "http://localhost:10131";
++// the server's names: plan-<date>T<hh>-<mm>-<ss>.json, a minute apart (modules/system/backups/compute.js whenOf)
++const nameOf = (i) => `plan-2026-12-05T15-${String(4 - i).padStart(2, "0")}-00.json`;
++// an invented plan (qa/ households only): each copy adds one goal, so every save changes something
++const planWith = (n) => ({ version: 1, meta: { name: "Invented family" }, goals: Array.from({ length: n }, (_, i) => ({ id: `g${i}`, name: `Goal ${i + 1}`, target: 1000 * (i + 1) })) });
++
++async function draw(view, id, { sandbox = true, base = BASE, copies = 3 } = {}) {
++  const names = Array.from({ length: copies }, (_, i) => nameOf(i));
++  const asked = [];
++  const real = globalThis.fetch;
++  globalThis.fetch = async (u) => {
++    const url = String(u); asked.push(url);
++    const body = url.endsWith("/api/plan/backups") ? { backups: names }
++      : url.includes("/api/plan/backups/") ? planWith(copies - names.indexOf(decodeURIComponent(url.split("/").pop())) - 1)
++      : planWith(copies);
++    return new Response(JSON.stringify(body), { status: 200 });
++  };
++  const page = new FakeElement("main");
++  const p = planWith(copies);
++  const ctx = { ui, plan: p, fmt: { money: (x) => `$${x}`, date: (x) => x }, route: { group: "system", id, rest: [], query: {} }, module: { group: "system", id },
++    store: { get: () => p, update() { throw new Error("no write"); }, sandbox: () => sandbox, backend: () => (sandbox ? "local" : "server") },
++    api: { base: () => base, headers: () => ({}) }, modules: { get: () => null } };
++  let cleanup;
++  try {
++    cleanup = view.render(page, ctx);
++    for (let i = 0; i < 30; i++) await new Promise((ok) => setTimeout(ok, 5));
++  } finally { globalThis.fetch = real; }
++  cleanup?.();
++  return { page, asked, words: flat(wordsOf(page)), cards: page.all().filter((e) => e.tagName === "SECTION") };
++}
++const cardTitled = (d, re) => d.cards.find((c) => re.test(c.querySelector("h2")?.textContent ?? ""));
++
++test("(a) sandbox with no computer address: the Not connected card only, no sandbox line, nothing asked", async () => {
++  for (const [view, id] of [[backups, "backups"], [audit, "audit"]]) {
++    const d = await draw(view, id, { base: "" });
++    assert.ok(cardTitled(d, /^Not connected to your computer$/), id);
++    assert.doesNotMatch(d.words, PRETEND, id);
++    assert.equal(d.page.all().filter((e) => e.classList.contains("notice")).length, 0, id);
++    assert.equal(d.asked.length, 0, id);
++    if (id === "backups") assert.equal(d.page.all().find((e) => e.dataset?.links !== undefined) ?? null, null, "(f) no More on this without a list");
++  }
++});
++
++test("(b) Backups in the sandbox with three copies: the quiet line is the last child of the Copies card", async () => {
++  const d = await draw(backups, "backups");
++  const card = cardTitled(d, /^Copies \(3\)$/);
++  assert.ok(card, "the list is drawn");
++  const last = card.lastElementChild;
++  assert.ok(last.classList.contains("notice") && last.classList.contains("info") && !last.classList.contains("warn"));
++  assert.equal(last.textContent, BK_LINE);
++  // said once, and not in the intro any more
++  assert.equal(d.page.all().filter((e) => e.classList.contains("notice")).length, 1);
++  assert.doesNotMatch(flat(wordsOf(d.cards[0])), PRETEND);
++});
++
++test("(c) not in the sandbox: no such line on either page", async () => {
++  for (const [view, id] of [[backups, "backups"], [audit, "audit"]]) {
++    const d = await draw(view, id, { sandbox: false });
++    assert.doesNotMatch(d.words, PRETEND, id);
++    assert.equal(d.page.all().filter((e) => e.classList.contains("notice")).length, 0, id);
++  }
++});
++
++test("(d) Change log in the sandbox with a list: the line comes right after the saves card's heading", async () => {
++  const d = await draw(audit, "audit");
++  const card = cardTitled(d, /^Your last 3 saves$/);
++  assert.ok(card, "the saves are drawn");
++  const kids = card.children;
++  assert.equal(kids[0].tagName, "H2");
++  assert.ok(kids[1].classList.contains("notice") && kids[1].classList.contains("info"));
++  assert.equal(kids[1].textContent, AU_LINE);
++  assert.doesNotMatch(flat(wordsOf(d.cards[0])), PRETEND, "not in the intro");
++  assert.ok(cardTitled(d, /^Undo a change$/) && d.words.includes("Open Backups (Earlier copies of your plan)"));
++});
++
++test("(e) the empty lists say what comes next; the Change log's empty card names the real plan in the sandbox", async () => {
++  const b = await draw(backups, "backups", { sandbox: false, copies: 0 });
++  assert.ok(flat(wordsOf(cardTitled(b, /^Copies$/))).includes("No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you can go back if something goes wrong."));
++  assert.equal(b.page.all().find((e) => e.dataset?.links !== undefined) ?? null, null, "no way on beside an empty list");
++  const a = await draw(audit, "audit", { sandbox: false, copies: 0 });
++  const empty = flat(wordsOf(cardTitled(a, /^Changes$/)));
++  assert.ok(empty.includes("Nothing yet. Change something on any page, then come back; each change after your first save shows here."));
++  assert.doesNotMatch(empty, /saved twice|Nothing recorded yet/);
++  const s = await draw(audit, "audit", { copies: 0 });
++  const kids = cardTitled(s, /^Changes$/).children;
++  assert.ok(kids[1].classList.contains("info"));
++  assert.equal(kids[1].textContent, "You are trying things out on a pretend plan. Nothing is recorded for your real plan yet.");
++});
++
++test("(f) Backups' list ends with More on this: two questions, to the Change log and to Settings", async () => {
++  for (const sandbox of [false, true]) {
++    const d = await draw(backups, "backups", { sandbox });
++    const more = d.page.all().find((e) => e.dataset?.links !== undefined) ?? null;
++    assert.ok(more, `sandbox ${sandbox}`);
++    assert.equal(d.page.children[0].lastElementChild, more, "at the foot of the page");
++    const rows = more.all().filter((e) => e.tagName === "A");
++    assert.deepEqual(rows.map((a) => a.getAttribute("href")), ["#/system/audit", "#/system/settings"]);
++    assert.deepEqual(rows.map((a) => a.querySelector(".t").textContent), ["What did each save change?", "How do I keep a copy for good?"]);
++    assert.deepEqual(rows.map((a) => a.querySelector(".d").textContent), ["Every save, with its day and time", "Download a copy under Your data"]);
++    assert.ok(rows.every((a) => !a.classList.contains("btn")), "rows, no filled button");
++  }
++});

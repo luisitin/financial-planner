@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 02:50 UTC)
+# Manifest (2026-12-07 03:47 UTC)
 
-Shared branch tip when this was made: fdfeca5; main: fdfeca5
+Shared branch tip when this was made: da5872b; main: da5872b
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -27,82 +27,40 @@ tree: c9de-c549-4f15-823f-bbc4-d6bd-6275-84c9-fb8a-ca1a
   fa9b6dd A guess the page itself moved in a save is said on that page
   eae7817 The way on leads to the next page of the topic, then back to the plan by name
 
-### code/uxb/up/p1/wt
-worktree: $SP/uxb/up/p1/wt
-base (a commit on the shared branch): ef68759
-head when packaged: fa82091
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c94f-1e8c-96ee-10a5-eeaa-9952-91d2-4d50-253f-7159
-  fa82091 Financial statements and Annual review pack lead with the answer
-
-### code/uxb/up/p2/wt
-worktree: $SP/uxb/up/p2/wt
-base (a commit on the shared branch): ef68759
-head when packaged: 309fb87
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7c11-30d1-976a-5f4b-be29-7279-470c-aa2f-488c-8c28
-  309fb87 Contribution limits: no room said without pay, plain account words, a way on
-
-### code/uxb/up/p3/wt
-worktree: $SP/uxb/up/p3/wt
-base (a commit on the shared branch): ef68759
-head when packaged: 97ded2d
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 383f-fea6-a331-abda-e57d-39b9-ec64-5d81-21af-cae1
-  97ded2d Retirement contributions: the first card says what the plan has (p7-contributions-ask)
-
-### code/uxb/up/p4/wt
-worktree: $SP/uxb/up/p4/wt
-base (a commit on the shared branch): ef68759
-head when packaged: 3bd7347
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b0c0-a8de-f521-91b7-300a-1d13-399a-68ad-c838-b579
-  3bd7347 AI pages: the helper's state in one true line, Try again filled only when it helps
-
-### code/uxb/up/p5/wt
-worktree: $SP/uxb/up/p5/wt
-base (a commit on the shared branch): ef68759
-head when packaged: aad3b06
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 8dca-ae7e-9e86-7842-75fc-95cd-01d7-ebf3-88d9-a9ac
-  aad3b06 Performance: one answer, each account once, plain return words, a way on
-
 ### code/uxb/uq/q1/wt
 worktree: $SP/uxb/uq/q1/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: ea2e1a4
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: 0c7a-edac-532f-c7c5-90ea-11d9-6d67-0cf1-1b57-4d66
+  ea2e1a4 Saving for a home opens on its answer, one home to a row of tiles
 
 ### code/uxb/uq/q2/wt
 worktree: $SP/uxb/uq/q2/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 6f355c9
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: 10eb-104b-e4f9-cc31-425a-bf92-77c2-0666-3ee1-f4f7
+  6f355c9 Term vs permanent asks first, then answers (p10-05, p10-11, p10-15, p10-18)
 
 ### code/uxb/uq/q3/wt
 worktree: $SP/uxb/uq/q3/wt
 base (a commit on the shared branch): ef68759
-head when packaged: ef68759
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: cb7a685
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+tree: e67b-7163-6ae7-4e6a-90cd-0639-2505-0b0b-fbe2-df67
+  cb7a685 Glossary: search first, your words short, topics in one row
 
 ### code/uxb/uq/q4/wt
 worktree: $SP/uxb/uq/q4/wt
 base (a commit on the shared branch): ef68759
 head when packaged: ef68759
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: fe4f-a5b5-df14-d362-d6f2-6e2f-46dc-9d48-fc1f-f431
+files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
+tree: 6764-7750-fefd-e472-d44d-73f1-a4e6-ea18-5e77-cb2e
 
 ### code/uxb/ur/r1/wt
 worktree: $SP/uxb/ur/r1/wt
@@ -186,20 +144,14 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ud/d1/wt/commits/0004-One-short-step-name-twin-page-names-told-apart-a-wha.patch
 - code/uxb/ud/d1/wt/commits/0005-Invariance-of-track-ud-d1-against-c4e226f.patch
 - code/uxb/ud/d1/wt/uncommitted.diff
-- code/uxb/up/p1/wt/BASE.txt
-- code/uxb/up/p1/wt/commits/0001-Financial-statements-and-Annual-review-pack-lead-wit.patch
-- code/uxb/up/p2/wt/BASE.txt
-- code/uxb/up/p2/wt/commits/0001-Contribution-limits-no-room-said-without-pay-plain-a.patch
-- code/uxb/up/p3/wt/BASE.txt
-- code/uxb/up/p3/wt/commits/0001-Retirement-contributions-the-first-card-says-what-th.patch
-- code/uxb/up/p4/wt/BASE.txt
-- code/uxb/up/p4/wt/commits/0001-AI-pages-the-helper-s-state-in-one-true-line-Try-aga.patch
-- code/uxb/up/p5/wt/BASE.txt
-- code/uxb/up/p5/wt/commits/0001-Performance-one-answer-each-account-once-plain-retur.patch
 - code/uxb/uq/q1/wt/BASE.txt
+- code/uxb/uq/q1/wt/commits/0001-Saving-for-a-home-opens-on-its-answer-one-home-to-a-.patch
 - code/uxb/uq/q2/wt/BASE.txt
+- code/uxb/uq/q2/wt/commits/0001-Term-vs-permanent-asks-first-then-answers-p10-05-p10.patch
 - code/uxb/uq/q3/wt/BASE.txt
+- code/uxb/uq/q3/wt/commits/0001-Glossary-search-first-your-words-short-topics-in-one.patch
 - code/uxb/uq/q4/wt/BASE.txt
+- code/uxb/uq/q4/wt/uncommitted.diff
 - code/uxb/ur/r1/wt/BASE.txt
 - code/uxb/ur/r2/wt/BASE.txt
 - code/uxb/ur/r3/wt/BASE.txt
@@ -363,6 +315,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-um2-note.py
 - sp/land-un-note.py
 - sp/land-uo-note.py
+- sp/land-up-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -782,19 +735,32 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/up-claim.txt
 - sp/uxb/up-tracks.json
 - sp/uxb/up/p1/build.md
+- sp/uxb/up/p1/check.md
 - sp/uxb/up/p1/design-log.md
 - sp/uxb/up/p2/build.md
 - sp/uxb/up/p2/check.md
 - sp/uxb/up/p2/design-log.md
 - sp/uxb/up/p3/build.md
+- sp/uxb/up/p3/check.md
 - sp/uxb/up/p3/design-log.md
 - sp/uxb/up/p4/build.md
+- sp/uxb/up/p4/check.md
 - sp/uxb/up/p4/design-log.md
 - sp/uxb/up/p5/build.md
+- sp/uxb/up/p5/check.md
 - sp/uxb/up/p5/design-log.md
 - sp/uxb/uq-args.json
 - sp/uxb/uq-claim.txt
 - sp/uxb/uq-tracks.json
+- sp/uxb/uq/q1/build.md
+- sp/uxb/uq/q1/design-log.md
+- sp/uxb/uq/q2/build.md
+- sp/uxb/uq/q2/check.md
+- sp/uxb/uq/q2/design-log.md
+- sp/uxb/uq/q3/build.md
+- sp/uxb/uq/q3/design-log.md
+- sp/uxb/uq/q4/build.md
+- sp/uxb/uq/q4/design-log.md
 - sp/uxb/ur-args.json
 - sp/uxb/ur-claim.txt
 - sp/uxb/ur-tracks.json
