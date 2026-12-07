@@ -558,4 +558,40 @@ out." under it (and, with a card whose file isn't in, "$300 of the spending went
 end "From Nov 2025 to Feb 2026"; only the sides that are not zero are named (a category or "money out only" set: "you spent
 $250."); more out than in: "... and spent $150 more than came in."; nothing matching: "No transactions match what is
 showing.". Totals are whole dollars; a row is a single transaction and keeps its cents. The lines with no category are said
-once on the first view, in the box under "Showing" with "File them in a few taps" (the tile no longer counts them).
+once on the first view (the tile no longer counts them): since uz-z13, in the totals card itself with the filled "File them
+in a few taps" (see below).
+
+## With a bank file in: answer first, a short edit, bank accounts only (usability batch uz, z13, 2026-11-26)
+Reviews p11-ledger-stack, p11-ledger-edit-accounts, p11-ledger-rows, j7-ledger-scope. Changes in view.js only; compute.js is
+untouched (its figures, `totalsWords` and `spanOf` are as before).
+- **Empty:** the hero's heading is the answer, "No transactions yet"; each lede, its buttons and (with an account) the outlined
+  "Add a transaction by hand" under the hero stay where they were.
+- **Order with lines:** (1) the totals card: the sentence, "Moves between your own accounts are left out.", then
+  "12 transactions have no category yet." (`uncategorisedAll`, said once, as the 2026-11-26 Ledger entry requires) with the
+  page's one filled button "File them in a few taps" (#/transactions/categorize) and the outlined "N not counted" beside it.
+  With every line filed the filled button is "See where the money went" (#/cashflow/spending). While the Category box is on
+  "Uncategorized" neither the count line nor its button is drawn (the old separate info notice is gone). (2) "Showing", as
+  before (owner, 2026-09-15). (3) The list. The form card shows only while a form is open or a green line waits.
+- **List foot:** "Show more (N left)", then outlined "Add a transaction by hand" (opens the form in its card and brings it into
+  view, as a row tap does; a half-typed new line is held, as before) and, when more than 20 rows show, one outlined "Back to
+  top" that scrolls to the totals card and changes nothing (2026-11-26 Glossary rule: one at the foot).
+- **Rows:** under a month header the grey line starts with `shortDate` ("10/27 · Travel"); with a month set (no header) the
+  full date as before. A transfer row says its category's words, "Transfer between my accounts" (a custom transfer kind: its
+  own label), never the lower-case "transfer". Account names show only with two or more accounts, as before.
+- **Editing a saved line opens short:** Category, then Who or what. Date, Which way, Amount and Account wait in the form's
+  fold, labelled "Date, amount, account and more", with Note, Comment, Tags, the split and "How this counts". ui.form never
+  folds a required box and opens its fold for any folded box that holds a value, so for a saved line Date and Amount are built
+  `required: false, more: true`, the form gets `moreHeld: false`, and `moreOpen: true` only when the line has a split, a mark,
+  a flag, a note, a comment or tags. Save refuses a blank Date ("Type the date it happened.") or a blank Amount ("Type the
+  amount.") at its box (ui.fieldError, which opens the fold); a typed $0.00 still saves. A new line keeps the old order, its
+  required boxes outside and "More details (optional)".
+- **Which accounts a line can belong to:** `accountChoices(plan, current)` (exported from view.js) = `bankFileAccounts(plan)`
+  from import/compute.js (checking, savings, cash, cards, and any account that already holds lines), plus the line's own
+  account if it is no longer in the plan ("An account no longer in the plan"), so a Save never moves a line. The 401(k), the
+  house, the mortgage and the car loan are not offered unless one holds lines.
+- **A new line's account (ug-g1 rule: never file under an account nobody picked or saw named):** `startAccount(plan,
+  { filter, named })` -> the account an arrival link named (`?add=` from the check-in), else the one "Showing" is set to, else
+  the only bank or card account (said under the box: "This goes to Chase checking, your only bank or card account.",
+  `onlyAccountWords`), else none: the box starts on "Pick the account" and Save is refused there with "Pick the account this
+  was paid from or into." (`pickAccountError`).
+- Tests: tests/uz-z13-ledger.test.mjs.

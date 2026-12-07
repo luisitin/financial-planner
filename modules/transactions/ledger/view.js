@@ -10,8 +10,9 @@
 // "Who is writing" starts on whoever last wrote a comment on this phone (writer.js), else the plan's "Me".
 import { compute, txKey, totalsWords, spanOf, signedAmount, directionOf, monthLabel, makeSplit, splitForm, splitWords, restWords, cleanTags, tagsOf,
   markOf, markChoices, applyMark, unlinkGone, markHelp, markSaid, backGap, notCounted, lineWords, MARK_LABELS,
-  commentOf, commentsOn, writerChoices, commentWords, commentHelp, nextComment, commentSaid, commentUndone, commentedCount, COMMENT_MAX, LONG_LIST } from "./compute.js";
-import { categoriesOf } from "../categories/compute.js";
+  commentOf, commentsOn, writerChoices, commentWords, commentHelp, nextComment, commentSaid, commentUndone, commentedCount, COMMENT_MAX, LONG_LIST, shortDate } from "./compute.js";
+import { categoriesOf, categoryLabel } from "../categories/compute.js";
+import { bankFileAccounts } from "../import/compute.js";
 import { writer } from "./writer.js";
 
 // filter state survives the re-render the shell does after every save
@@ -42,18 +43,51 @@ const STYLE = `.lg-show > summary .fold-status { white-space: normal; text-align
 .lg-count .lg-flag { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 44px; }
 .lg-count .lg-flag .field-label { order: 2; margin: 0; }
 .lg-left { margin-top: 12px; }
+.lg-unfiled { margin: 10px 0 0; }
 .lg-sum { font-size: var(--fs-md); line-height: 1.45; margin: 0 0 6px; }`;
 
-const FIELDS = (plan, line = null, today = null, who = null) => [
-  { key: "date", label: "Date", type: "date", required: true },
-  { key: "payee", label: "Who or what", type: "text", required: true, placeholder: "e.g. Kroger" },
+// the words under the Account box when a new line starts on the only bank or card account (Import's own words, ug-g1)
+export const onlyAccountWords = (name) => `This goes to ${name}, your only bank or card account.`;
+export const pickAccountError = "Pick the account this was paid from or into.";
+/**
+ * accountChoices(plan, current) -> [{ value, label }]: the accounts a bank line can belong to (bankFileAccounts: checking,
+ * savings, cash, cards, and any account that already holds lines), never the house or the 401(k). A line's own account is
+ * always offered, also one no longer in the plan, so a Save never moves a line (uz-z13).
+ */
+export function accountChoices(plan, current = "") {
+  const list = bankFileAccounts(plan).map((a) => ({ value: a.id, label: a.name }));
+  if (current && !list.some((o) => o.value === current)) list.push({ value: current, label: (plan.accounts ?? []).find((a) => a.id === current)?.name ?? "An account no longer in the plan" });
+  return list;
+}
+/**
+ * startAccount(plan, { filter, named }) -> { id, only }: the account a new line starts on, only with a reason (ug-g1): the one
+ * an arrival link named, the one "Showing" is set to, or the only bank or card account ({ only: true }); else "" (pick it).
+ */
+export function startAccount(plan, { filter = "", named = "" } = {}) {
+  if (named) return { id: named, only: false };
+  const list = bankFileAccounts(plan);
+  if (filter && list.some((a) => a.id === filter)) return { id: filter, only: false };
+  if (list.length === 1) return { id: list[0].id, only: true };
+  return { id: "", only: false };
+}
+
+// A new line: Date, Who or what, Which way, Amount, Account, Category, then the optional boxes under "More details
+// (optional)". A line already saved (isNew false) opens short, for the change people come for: Category, then Who or what;
+// Date, Which way, Amount and Account wait in the fold with Note, Comment and Tags (uz-z13). ui.form never folds a required
+// box, so there they are not required: Save itself refuses a blank Date or Amount at its box (and opens the fold).
+const FIELDS = (plan, line = null, today = null, who = null, { isNew = true, start = null } = {}) => {
+  const old = !isNew;
+  const acct = [...((start && !start.id) || (old && !line?.accountId) ? [{ value: "", label: "Pick the account" }] : []), ...accountChoices(plan, line?.accountId ?? "")];
+  const date = { key: "date", label: "Date", type: "date", required: isNew, ...(old ? { more: true } : {}) };
+  const payee = { key: "payee", label: "Who or what", type: "text", required: true, placeholder: "e.g. Kroger" };
   // which way, never a sign: an iPhone's number pad has no minus key (stress test T3, 2026-11-11)
-  { key: "dir", label: "Which way", type: "select", options: [{ value: "out", label: "Money out (I paid)" }, { value: "in", label: "Money in (I received)" }] },
+  const dir = { key: "dir", label: "Which way", type: "select", options: [{ value: "out", label: "Money out (I paid)" }, { value: "in", label: "Money in (I received)" }], ...(old ? { more: true } : {}) };
   // no minimum on the box: an imported $0.00 card check must still save, and a typed or pasted minus means money out
   // (signedAmount); a new line of $0 is refused in the submit instead (review N1, N2, 2026-11-11)
-  { key: "amount", label: "Amount", type: "money", required: true, placeholder: "e.g. 45.20", help: "Just the amount; the choice above says which way." },
-  { key: "accountId", label: "Account", type: "select", options: (plan.accounts ?? []).map((a) => ({ value: a.id, label: a.name })) },
-  { key: "category", label: "Category", type: "select", options: [{ value: "", label: "Uncategorized" }, ...categoriesOf(plan).map((c) => ({ value: c.id, label: `${c.icon} ${c.label}` }))] },
+  const amount = { key: "amount", label: "Amount", type: "money", required: isNew, placeholder: "e.g. 45.20", help: "Just the amount; the choice above says which way.", ...(old ? { more: true } : {}) };
+  const account = { key: "accountId", label: "Account", type: "select", options: acct, ...(start?.only ? { help: onlyAccountWords(acct.find((o) => o.value === start.id)?.label ?? "") } : {}), ...(old ? { more: true } : {}) };
+  const category = { key: "category", label: "Category", type: "select", options: [{ value: "", label: "Uncategorized" }, ...categoriesOf(plan).map((c) => ({ value: c.id, label: `${c.icon} ${c.label}` }))] };
+  return [...(isNew ? [date, payee, dir, amount, account, category] : [category, payee, date, dir, amount, account]),
   // optional, one tap away: a saved note or tag opens the line by itself (ui.form `more`)
   { key: "note", label: "Note", type: "text", more: true },
   // a comment from someone in the household, right under the note: on a line already saved, with two or more adults, and
@@ -63,7 +97,8 @@ const FIELDS = (plan, line = null, today = null, who = null) => [
     { key: "commentBy", label: "Who is writing", type: "select", more: true, options: who.options },
   ] : []),
   { key: "tagsText", label: "Tags", type: "text", more: true, placeholder: "e.g. trip, kids", help: "A word to find these by later, with commas between. Where the money goes adds up each tag." },
-];
+  ];
+};
 
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
@@ -104,7 +139,9 @@ export function render(root, ctx) {
   if (!commentTick) state.commented = false;
   let d = compute(plan, { ...state, today: fmt.today() });
   const hasAccounts = (plan.accounts ?? []).length > 0;
-  let editing = addOn ? { date: addOn.date, accountId: addOn.accountId, category: "", amount: null } : editOn ? (plan.transactions ?? []).find((x) => x.id === editOn) ?? null : null;
+  // a new line starts on an account only with a reason: the one a link named, the one Showing is set to, or the only one (uz-z13)
+  const newLine = (over = {}) => { const start = startAccount(plan, { filter: state.accountId, named: over.accountId ?? "" }); return { date: fmt.today(), category: "", amount: null, ...over, accountId: start.id, start }; };
+  let editing = addOn ? newLine({ date: addOn.date, accountId: addOn.accountId }) : editOn ? (plan.transactions ?? []).find((x) => x.id === editOn) ?? null : null;
   const arrived = !!editing;   // opened by a link: the form comes up once
   addOn = null; editOn = null;
   root.append(ui.h("style", {}, STYLE));
@@ -113,7 +150,7 @@ export function render(root, ctx) {
 
   if (d.total === 0) {
     root.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, "Your transactions"),
+      ui.h("h1", {}, "No transactions yet"),
       hasAccounts
         ? ui.h("p", { class: "lede" }, "Nothing here yet. The quickest way in is a file from your bank: download the last three months as CSV and bring it to the Import page. You can also add a transaction by hand below.")
         : ui.h("p", { class: "lede" }, "Nothing here yet. First add your checking account or card: every transaction belongs to one, and the app needs to know which account a bank file is from."),
@@ -134,12 +171,21 @@ export function render(root, ctx) {
       onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(search._t); refresh(); } } });
     // Totals first; the four filters fold behind one row that says what is showing
     // (design log 2026-09-15). The totals read as one sentence over what is showing, with its real span, and the lines
-    // with no category are said once, in the box under "Showing" (p11-ledger-tiles, 2026-11-26).
-    const totals = () => { const w = totalsWords({ ...d, ...spanOf(plan, { ...state, today: fmt.today() }, d) }, { month: state.month, money: (x) => fmt.money(x, cur) }); return ui.card(null,
-      ui.h("p", { class: "lg-sum" }, w.text),
-      w.note ? ui.h("p", { class: "muted small" }, w.note) : null,
-    // the lines in none of these totals (gap #32): how many, and one tap lists them
-    d.leftOut && !state.only ? ui.row(ui.button(notCounted(d.leftOut), () => { state.only = "left"; redraw(); }, { class: "secondary small lg-left" })) : null); };
+    // with no category are said once (p11-ledger-tiles, 2026-11-26): in this same card, under the note, with the page's one
+    // filled button, "File them in a few taps"; with every line filed, "See where the money went" (uz-z13). While the
+    // Category box shows the uncategorized lines, neither the count nor its button is drawn.
+    const totals = () => {
+      const w = totalsWords({ ...d, ...spanOf(plan, { ...state, today: fmt.today() }, d) }, { month: state.month, money: (x) => fmt.money(x, cur) });
+      const n = d.uncategorisedAll, unfiled = n > 0 && state.category !== "none";
+      const go = unfiled ? ui.h("a", { class: "btn", href: "#/transactions/categorize" }, "File them in a few taps") : n ? null : ui.h("a", { class: "btn", href: "#/cashflow/spending" }, "See where the money went");
+      // the lines in none of these totals (gap #32): how many, and one tap lists them
+      const left = d.leftOut && !state.only ? ui.button(notCounted(d.leftOut), () => { state.only = "left"; redraw(); }, { class: "secondary small" }) : null;
+      return ui.card(null,
+        ui.h("p", { class: "lg-sum" }, w.text),
+        w.note ? ui.h("p", { class: "muted small" }, w.note) : null,
+        unfiled ? ui.h("p", { class: "lg-unfiled" }, `${n} transaction${n === 1 ? " has" : "s have"} no category yet.`) : null,
+        go || left ? ui.h("div", { class: "row lg-left" }, go, left) : null);
+    };
     totalsHost.append(totals());
     root.append(totalsHost);
     const showingText = () => [
@@ -167,8 +213,6 @@ export function render(root, ctx) {
     else if (state.dir) root.append(ui.notice("info", [ui.h("div", {}, state.dir === "out" ? "Showing money out only." : "Showing money in only."), ui.row(ui.button("Show money in and out", () => { state.dir = ""; redraw(); }, { class: "secondary" }))]));
     // a $0.00 line is neither in nor out, so the count going out is matchedOut, not matched - matchedIn (review of N3)
     else if (state.category === "none" && d.matchedOut < d.matched) root.append(ui.h("p", { class: "muted small" }, `${d.matched} lines, ${d.matchedOut} of them money going out. Where the money goes counts only ${d.matchedOut === 1 ? "that one" : `those ${d.matchedOut}`}.`));
-    // the way to Categorise is a full-size button, not a link inside the sentence (44 px to tap)
-    if (d.uncategorisedAll && state.category !== "none") root.append(ui.notice("info", [ui.h("div", {}, `${d.uncategorisedAll} transaction${d.uncategorisedAll === 1 ? " has" : "s have"} no category yet.`), ui.row(ui.h("a", { class: "btn secondary", href: "#/transactions/categorize" }, "File them in a few taps"))]));
   }
 
   const formCard = ui.card(null);
@@ -182,10 +226,13 @@ export function render(root, ctx) {
         formHost.append(ui.notice("ok", pending, back ? { undo: back.undo, undone: (r) => { const w = ui.undoneWords(r, back.backWords ?? commentUndone(back.payee)); if (back.id && r?.done) rowBack = { id: back.id, text: w }; else pending = w; } } : {}));
         pending = null; pendingUndo = null;
       }
-      // outlined: the hero's Import is the filled first step; with no account there is nothing to add a line to (T2)
-      if (hasAccounts) formHost.append(ui.row(ui.button("Add a transaction by hand", () => { editing = { date: fmt.today(), accountId: (plan.accounts ?? [])[0]?.id ?? "", category: "", amount: null }; drawForm(); }, { class: "secondary" })));
+      // outlined: the hero's Import is the filled first step; with no account there is nothing to add a line to (T2). With
+      // lines, "Add a transaction by hand" waits at the list's foot and this card shows only an open form or a green line
+      if (hasAccounts && !d.total) formHost.append(ui.row(ui.button("Add a transaction by hand", openNew, { class: "secondary" })));
+      formCard.hidden = !formHost.childNodes?.length && !!d.total;
       return;
     }
+    formCard.hidden = false;
     const isNew = !editing.id;
     // the box shows the size, the choice above it the way (a new line starts on Money out, the common case)
     const values = { ...editing, dir: isNew && editing.amount === null ? "out" : directionOf(editing.amount), amount: editing.amount === null || editing.amount === undefined ? null : Math.abs(Number(editing.amount)), tagsText: tagsOf(editing).join(", ") };
@@ -201,10 +248,20 @@ export function render(root, ctx) {
     const split = splitEditor(ctx, { parts: saved.parts, money2, labelOf, form: () => ledgerForm });
     const count = countEditor(ctx, { line: editing, money2, form: () => ledgerForm });
     const markWas = markOf(editing, plan.transactions), flagWas = !!editing.flag;
+    // a saved line opens short (Category, Who or what); its fold opens by itself only for what is worth seeing at once
+    const shown = !isNew && (saved.parts.length || markWas.kind !== "usual" || flagWas || !!String(editing.note ?? "").trim() || tagsOf(editing).length || (commenting && !!values.commentText));
     formHost.append(ui.h("div", {},
       ui.h("h2", {}, isNew ? "New transaction" : `Edit: ${editing.payee}`),
       editing.rawPayee && editing.rawPayee !== editing.payee ? ui.h("p", { class: "muted small" }, `The bank wrote: ${editing.rawPayee}`) : null,
-      (ledgerForm = ui.form(FIELDS(plan, editing, fmt.today(), who), values, (v) => {
+      // which line this is, since its date and amount wait in the fold (uz-z13)
+      isNew ? null : ui.h("p", { class: "muted small" }, `${money2(Math.abs(Number(editing.amount) || 0))}${Number(editing.amount) > 0 ? " in" : Number(editing.amount) < 0 ? " out" : ""} on ${fmt.date(editing.date)}.`),
+      (ledgerForm = ui.form(FIELDS(plan, editing, fmt.today(), who, { isNew, start: isNew ? editing.start ?? null : null }), values, (v) => {
+        // a saved line's Date and Amount wait in the fold, not required there: a blank one is refused at its box, which opens
+        // the fold (a typed $0.00 still saves, as an imported $0.00 card check does)
+        if (!isNew && !v.date) return ui.fieldError(ledgerForm.querySelector('[name="date"]'), "Type the date it happened.");
+        if (!isNew && (v.amount === null || v.amount === undefined || v.amount === "")) return ui.fieldError(ledgerForm.querySelector('[name="amount"]'), "Type the amount.");
+        // the account is never guessed: a new line with none picked is held at its box (ug-g1)
+        if (!v.accountId) return ui.fieldError(ledgerForm.querySelector('[name="accountId"]'), pickAccountError);
         if (isNew && !(Math.abs(Number(v.amount)) > 0)) {
           // the message goes right above the box, where the eyes are (at the top of the form it was off screen; under the box the
           // phone's keyboard covers it)
@@ -267,7 +324,8 @@ export function render(root, ctx) {
         }
         else store.update(write);
         editing = null;
-      }, { submitLabel: isNew ? "Add transaction" : "Save changes", onCancel: () => { editing = null; drawForm(); }, ...(saved.parts.length || markWas.kind !== "usual" || flagWas ? { moreOpen: true } : {}) })),
+      }, { submitLabel: isNew ? "Add transaction" : "Save changes", onCancel: () => { editing = null; drawForm(); },
+        ...(isNew ? (saved.parts.length || markWas.kind !== "usual" || flagWas ? { moreOpen: true } : {}) : { moreLabel: "Date, amount, account and more", moreHeld: false, ...(shown ? { moreOpen: true } : {}) }) })),
       isNew ? null : ui.h("p", { style: { marginTop: "12px" } }, ui.button("Delete this transaction", () => {
         // at once, with an Undo in the green line (p11-native-confirm): the line and the pair it was half of come back as they were
         const id = editing.id, payee = editing.payee || "The transaction", amt = Number(editing.amount);
@@ -286,13 +344,29 @@ export function render(root, ctx) {
     count.mount(ledgerForm);
   };
 
+  // a new line half typed is never thrown away by a tap on a row or on Add under it (stress test x-halfform, 2026-11-11)
+  function holdHalf() {
+    if (!(editing && !editing.id && [...formHost.querySelectorAll("input[name=payee], input[name=amount], input[name=note], input[name=tagsText]")].some((b) => b.value.trim()))) return false;
+    formHost.querySelector(".lg-hold")?.remove();
+    formHost.prepend(ui.h("div", { class: "lg-hold" }, ui.notice("warn", "Finish the new transaction first: tap Add transaction to keep it, or Cancel to drop it.")));
+    formCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    return true;
+  }
+  // "Add a transaction by hand": the form opens in its card and comes into view, as a row's does
+  function openNew() {
+    if (Date.now() - committedAt < 700 || holdHalf()) return;
+    editing = newLine(); drawForm();
+    // its heading just under the top bar (ui.reveal knows the bar; a smooth scroll left "New transaction" under it)
+    if (d.total) { if (ui.reveal) ui.reveal(formCard, { block: "start" }); else formCard.scrollIntoView?.({ block: "start" }); }
+  }
   const list = ui.h("div");
   const drawList = () => {
     list.innerHTML = "";
     if (!d.total) return;
-    if (!d.rows.length) { list.append(ui.card(null, ui.muted("No transactions match these filters."))); return; }
+    if (!d.rows.length) { list.append(ui.card(null, ui.muted("No transactions match these filters."), hasAccounts ? ui.row(ui.button("Add a transaction by hand", openNew, { class: "secondary" })) : null)); return; }
     let lastMonth = "";
     const items = [];
+    const transferKinds = new Set(categoriesOf(plan, { all: true }).filter((c) => c.kind === "transfer").map((c) => c.id));
     for (const t of d.rows) {
       const m = String(t.date).slice(0, 7);
       if (m !== lastMonth && !state.month) { items.push(ui.h("li", { class: "muted small", style: { minHeight: "auto", padding: "10px 0 2px", borderBottom: "0", fontWeight: "600" } }, d.months.find((x) => x.ym === m)?.label ?? m)); lastMonth = m; }
@@ -300,28 +374,26 @@ export function render(root, ctx) {
       if (rowBack?.id === t.id) { const n = ui.notice("ok", rowBack.text); items.push(ui.h("li", { class: "row-line" }, n)); rowBack = null; if (typeof document !== "undefined") ui.reveal?.(n, { block: "nearest" }); }
       items.push(ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
         onClick: () => {
-          if (Date.now() - committedAt < 700) return;
-          // a new line half typed is never thrown away by a tap on a row under it (stress test x-halfform, 2026-11-11)
-          if (editing && !editing.id && [...formHost.querySelectorAll("input[name=payee], input[name=amount], input[name=note], input[name=tagsText]")].some((b) => b.value.trim())) {
-            formHost.querySelector(".lg-hold")?.remove();
-            formHost.prepend(ui.h("div", { class: "lg-hold" }, ui.notice("warn", "Finish the new transaction first: tap Add transaction to keep it, or Cancel to drop it.")));
-            formCard.scrollIntoView({ behavior: "smooth", block: "start" });
-            return;
-          }
+          if (Date.now() - committedAt < 700 || holdHalf()) return;
           editing = plan.transactions.find((x) => x.id === t.id); drawForm(); formCard.scrollIntoView({ behavior: "smooth", block: "start" });
         },
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         ui.h("span", { class: "ic" }, t.transfer ? "🔁" : t.icon),
         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, t.payee, t.category || t.mark ? null : ui.h("span", { class: "pill warn" }, "no category"), t.mark ? ui.h("span", { class: "pill" }, t.mark) : null, t.flag ? ui.h("span", { class: "pill accent" }, "flagged") : null),
-          ui.h("div", { class: "d" }, [fmt.date(t.date), t.transfer ? "transfer" : t.splitLabel ? `split: ${t.splitLabel}` : (t.category ? t.categoryLabel : null), t.refundLabel ?? null, d.accounts.length > 1 ? t.accountName : null, t.note || null, tagsOf(t).map((g) => `#${g}`).join(" ") || null].filter(Boolean).join(" · ")),
+          // under a month header the day is enough ("10/27"); a transfer says its category's own words (uz-z13)
+          ui.h("div", { class: "d" }, [state.month ? fmt.date(t.date) : shortDate(String(t.date)), t.transfer ? (transferKinds.has(t.category) ? t.categoryLabel : categoryLabel(plan, "transfer")) : t.splitLabel ? `split: ${t.splitLabel}` : (t.category ? t.categoryLabel : null), t.refundLabel ?? null, d.accounts.length > 1 ? t.accountName : null, t.note || null, tagsOf(t).map((g) => `#${g}`).join(" ") || null].filter(Boolean).join(" · ")),
           // the comment, under the note (item 58); nothing at all for a line without one
           commentOf(t) ? ui.h("div", { class: "d lg-comment" }, commentWords(t, plan, { today: fmt.today() })) : null),
         ui.h("span", { class: "st", style: { fontWeight: "600", color: a > 0 && !t.transfer && !t.mark ? "var(--ok)" : "inherit" } }, (a > 0 ? "+" : "-") + fmt.money(Math.abs(a), cur, undefined, 2)),
       ));
     }
     if (rowBack) { list.append(ui.notice("ok", rowBack.text)); rowBack = null; }   // the line came back outside these filters
+    // the foot: Show more, then Add a transaction by hand and, under a long list, one Back to top (it scrolls, nothing more)
+    const top = d.rows.length > 20 ? ui.button("Back to top", () => { if (ui.reveal) ui.reveal(totalsHost, { block: "start" }); else totalsHost.scrollIntoView?.({ block: "start" }); }, { class: "secondary" }) : null;
+    const add = hasAccounts ? ui.button("Add a transaction by hand", openNew, { class: "secondary" }) : null;
     list.append(ui.card(null, ui.h("ul", { class: "page-list" }, items),
       d.hasMore ? ui.row(ui.button(`Show more (${d.matched - d.shown} left)`, () => { state.limit += 100; redraw(); }, { class: "secondary" })) : null,
+      add || top ? ui.row(add, top) : null,
       ui.h("p", { class: "muted small" }, "Tap a transaction to change its category, name or note. More details there: split it, leave it out, or flag it.")));
   };
   const redraw = () => { root.innerHTML = ""; render(root, ctx); };   // same plan, new filters

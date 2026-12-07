@@ -928,14 +928,15 @@ test("gap #24 on the page: Note and Tags wait under More details (optional), shu
   const f = openRow(r, "Kroger");
   const more = f.querySelector(".form-more");
   assert.ok(more && !more.hasAttribute("open"), "shut by default");
-  assert.match(textIn(more.querySelector("summary")), /More details \(optional\)/);
+  // uz-z13: a saved line opens short, Category and Who or what; Date, Which way, Amount and Account wait in the fold
+  assert.match(textIn(more.querySelector("summary")), /Date, amount, account and more/);
   const boxesIn = (el) => [...el.querySelectorAll("input"), ...el.querySelectorAll("select")];
   const inMore = (name) => boxesIn(more).some((c) => c.getAttribute("name") === name);
-  for (const name of ["date", "payee", "dir", "amount", "accountId", "category"]) { assert.ok(named(f, name), name); assert.equal(inMore(name), false, `${name} is not folded`); }
-  for (const name of ["note", "tagsText"]) assert.equal(inMore(name), true, `${name} is one tap away`);
+  for (const name of ["payee", "category"]) { assert.ok(named(f, name), name); assert.equal(inMore(name), false, `${name} is not folded`); }
+  for (const name of ["date", "dir", "amount", "accountId", "note", "tagsText"]) assert.equal(inMore(name), true, `${name} is one tap away`);
   assert.ok(more.querySelectorAll("button").some((b) => textIn(b) === "Split this across categories"));
   // Note, Tags, then (gap #32) "How this counts" and "Flag to look at later": no split box until it is asked for
-  assert.deepEqual(boxesIn(more).map((c) => c.getAttribute("name")).sort(), ["flag", "markKind", "note", "tagsText"]);
+  assert.deepEqual(boxesIn(more).map((c) => c.getAttribute("name")).sort(), ["accountId", "amount", "date", "dir", "flag", "markKind", "note", "tagsText"]);
   // one filled button: Save changes; the split's own buttons are outlined
   assert.ok(more.querySelectorAll("button").every((b) => /secondary/.test(b.getAttribute("class") ?? "")));
   // a purchase that is split opens with its parts on show, the Category box on the part that kept the rest
