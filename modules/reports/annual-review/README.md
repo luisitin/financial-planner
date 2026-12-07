@@ -87,3 +87,25 @@ the opening says "The plan's health score: not yet (it needs what you spend)." i
 
 Fix round (c3 P18): one name on the screen, the page's title: the gate's heading is "Annual review pack" and its line "This
 review needs the basics first: your accounts on the Net worth page."
+
+## The answer first (usability review 2026-11-26, p12-04, p12-18)
+Under the year chips, a card before the sheet (`section.card.accent.hero.ar-answer`, never printed): a headline, "The short
+version" (one to four lines under 20 words), the bank files' caveats in one quiet line (`cardSay` + `gapSay`, and a finished
+year's last saved date, the words the sheet's opening carries), then the one filled "Print or save as PDF" (`printSheet`; the
+kit's own print row is removed). The words come from `reviewAnswer(d, { money, pct, longDate })` in `view.js`, from the
+compute's own figures, nothing summed in the view:
+- headline: `netWorth.change` with `netWorth.first.date` and `netWorth.last` ("Your net worth is up $30,100 since January 1,
+  2026, to $287,100"; a finished year "In 2025 your net worth went up $X, to $Y"); else `money.rate` and `money.in` ("In 2026 so
+  far you kept 41% of the $44,234 that came in"; `money.in` and `money.out` when the rate is unknown or below zero); else
+  `netWorth.last` ("Your net worth today is $X", "You owe $X more than you own today"); else "Nothing from 2025 is in the plan yet".
+  "(partly our guesses)" ends a net-worth headline when `ours` is set.
+- lines: money in and out; `reviews.count` of the months so far ("0 of 11 months checked in on yet"); the goals open and
+  reached; the plan's health in the sheet's sentence (`healthWords`); with no change, "Save your totals each month on Net worth
+  and next year's review shows the change." At most four: the least needed is left to the sheet.
+The sheet's opening paragraph stays for paper and is hidden on screen. The year chips only redraw the page (`ctx.redraw`):
+opening a year writes nothing to the plan. Sections with nothing in them are left out of the sheet ("The months reviewed",
+"Goals", "What <year> holds") and named in one line before the foot: "Not in this review yet: months you checked in on (the
+Monthly check-in page walks through one in ten minutes), goals and next year's moments." With no goal reached, Goals lists the
+open ones and then "None reached yet." With no total saved this year the opening says "No totals were saved on Net worth this
+year: save one each month and next year's review will show the change."
+Tests: `module.test.mjs` "the answer" and "opening a year writes nothing", `tests/up-p1-reports-statements-review.test.mjs`.

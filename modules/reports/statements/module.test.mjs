@@ -79,3 +79,17 @@ test("gy1 fix F1: Spending's lines add up to Total spending, a tax filed on Expe
   assert.ok(!s.expenses.some((e) => /^Taxes not withheld/.test(e.label)));
   near(s.expenses.reduce((t, e) => t + e.yearly, 0), s.expensesTotal, 0.5);
 });
+
+test("the answer (review 2026-11-26, p12-04, p12-17): the net worth in a line from the compute's own figures, a debt said in words, no amount in brackets", async () => {
+  const { statementsAnswer } = await import("./view.js");
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
+  const T = "2026-11-13", money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+  const d = compute(migrate(familyPlan(T)), { today: T });
+  assert.equal(statementsAnswer(d, { money }).head, `Your net worth is ${money(d.balance.netWorth)}`);
+  assert.equal(statementsAnswer(compute(migrate(renterDebtPlan()), { today: T }), { money }).head, "You owe $10,800 more than you own");
+  const text = (await renderPage(new URL("./view.js", import.meta.url), migrate(renterDebtPlan()), T, { computeRemote: { "reports/statements": compute } })).text();
+  assert.doesNotMatch(text, /\(\$/);
+  assert.match(text, /Total you owe \$23,800/);
+});

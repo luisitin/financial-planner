@@ -13,7 +13,7 @@
 - **Balance sheet** (today): assets in `ASSET_GROUPS` order, most liquid first (cash; investments; retirement accounts; health and education accounts; home, property and vehicles; other), each account with its owner; liabilities split into owed within a year (`SHORT_TERM_DEBT`: cards) and over years (loans); totals and net worth; a by-owner table (an account with no owner is "Joint").
 - **Income statement** (a year, from the plan): income by type (Income page), federal income tax (Federal estimate) and payroll tax (Next best action's `FICA`), spending by category (Expenses page), saving for retirement (own contributions) and goals, what is left. When there are transactions, the last twelve complete months from the bank files beside it (Income statement page; transfers left out).
 - **Cash-flow statement** (a year): cash from living (income less taxes and spending, loan payments counted as typed on the Expenses page), money put to work (retirement accounts, goals), left in cash; a memo splitting the Debts page's loan and card payments into interest and principal; and how much net worth grows a year from saving and paying down debt, before investment returns.
-Amounts in brackets are owed or going out. Prints through `../report-kit.js`.
+Money owed and money going out are plain amounts under a label that says so ("Owed within a year (cards)", "Taxes", "Spending"), taken off the total above them; the foot says it once. Prints through `../report-kit.js`.
 
 ## Tests
 `module.test.mjs`: the balance sheet adds up (groups, short and long debt, owners); the income and cash-flow statements close; the bank files use complete months only.
@@ -29,6 +29,25 @@ called "Taxes not withheld, beyond the tax above" when something is (a property 
 estimated tax above the month's tax). Before, Nadia's (invented, 11-self-employed) lines came to $83,200 against a Total
 spending of $66,400; now both are $69,547 (her $16,800 a year of estimated tax, less the $13,653 the tax lines hold,
 leaves $3,147). Test: `module.test.mjs` "gy1 fix F1" (the lines add up for every one of the 14 households).
+
+## The answer first (usability review 2026-11-26, p12-04, p12-08, p12-17)
+The page opens with a card before the sheet (`section.card.accent.hero.fs-answer`, never printed: the kit's print rules hide
+everything outside `.rp-sheet`): a headline, "The short version" (one to four lines under 20 words), then the one filled
+"Print or save as PDF" (`printSheet`; the kit's own print row is removed on this page, as on the Retirement report). The words
+come from `statementsAnswer(d, { money })` in `view.js`, from the compute's own figures, nothing summed in the view:
+- headline: `balance.netWorth` ("Your net worth is $287,100"; below zero "You owe $10,800 more than you own"); with no
+  accounts, `income.net` ("A year from the plan leaves $X over" or "comes up $X short");
+- lines: `balance.assets` and `balance.liabilities`; `income.total`, `cashflow.taxes` and `income.expensesTotal`;
+  `cashflow.saving` and `income.net`; the bank files' `actual.months`, `actual.in`, `actual.out`; with no year of money, a line
+  and an outlined "Add what comes in ›".
+- "(partly our guesses)" ends the headline and the own-and-owe line when `balance.ours` is set, the year's lines when `income.ours` is.
+The sheet opens with the same words in an `rp-lead` paragraph for paper, hidden on screen.
+Plain words on the sheet: "What you own and owe (the balance sheet), <date>", "A year of money in and out, from the plan (the
+income statement)", "Where a year's money goes (the cash-flow statement)"; the owners' table reads "Whose / Owns / Owes / Net
+worth"; no amount in brackets; a total below zero says so in words with the amount positive ("Short $480", "Taken from cash
+$480"); a net worth below zero keeps its minus sign in the table. With nothing to put on the sheet (no accounts and no income)
+the page says what it is and has one filled "Add what you own ›" (Net worth) and an outlined "Add what comes in ›" (Income).
+Tests: `module.test.mjs` "the answer", `tests/up-p1-reports-statements-review.test.mjs`.
 
 ## Ideas / not yet
 - Last year's balance sheet beside this year's (from the net-worth history); the statements over the bank files' categories (operating, investing, financing) once transfers to investment accounts are tagged.

@@ -165,3 +165,30 @@ test("#35: the sheet has the section only then: the sentence, both figures, toda
   // the rest of the sheet says what it said
   assert.equal(text.replace(/Savings against your earlier plan.*?saved on Net worth\. /, ""), plain);
 });
+
+test("the answer (review 2026-11-26, p12-04): the year's net worth change in a line from the compute's own figures; empty sections named once (p12-18)", async () => {
+  const { reviewAnswer } = await import("./view.js");
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const T = "2026-11-13", money = (n) => `$${Math.round(n).toLocaleString("en-US")}`, pct = (x) => `${Math.round(x * 100)}%`;
+  const longDate = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const p = migrate(familyPlan(T)), d = compute(p, { today: T });
+  assert.equal(reviewAnswer(d, { money, pct, longDate }).head, `Your net worth is up ${money(d.netWorth.change)} since January 1, 2026, to ${money(d.netWorth.last.netWorth)}`);
+  const text = (await renderPage(new URL("./view.js", import.meta.url), p, T, { computeRemote: { "reports/annual-review": compute } })).text();
+  assert.doesNotMatch(text, /No months were marked reviewed/);
+  assert.match(text, /Not in this review yet: months you checked in on \(the Monthly check-in page/);
+});
+
+test("opening a year writes nothing: the chip redraws the page and never saves the plan", async () => {
+  const L = await import("../../../qa/first-view-lib.mjs");
+  const { migrate } = await import("../../../core/schema/migrate.js");
+  const app = await L.loadApp();
+  app.plans.yr = migrate(familyPlan("2026-11-13"));
+  const before = JSON.stringify(app.plans.yr);
+  const d = await L.draw("reports/annual-review", "yr");
+  const chip = d.root.all().find((e) => e.tagName === "BUTTON" && /^2025$/.test(String(e.textContent ?? "").trim()));
+  assert.ok(chip, "the 2025 chip");
+  chip.click();
+  assert.equal(d.calls.redraw, 1); assert.equal(d.calls.update, 0);
+  assert.equal(JSON.stringify(d.ctx.plan), before);
+});
