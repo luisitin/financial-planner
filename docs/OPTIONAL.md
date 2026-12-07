@@ -206,6 +206,18 @@ copy. The key holds page and part names only: never a figure, a name or anything
 box is the kit's box for a figure of the plan, shown only after "Type my own"); the only place a switch lives is
 Settings, a System page, where wave 1 never keeps typing. **N**; **H**
 
+**R33. "More on this": each row a question with its page's name** (review finding p10-11; design log 2026-11-26 "More
+on this on Mortgage and Refinance", "The way on leads through the topic, then back to the plan by name" and "The way on
+is never a link to the page itself, never twice"). Every row of "More on this", drawn by `links(ctx, rows)` in
+`core/ui/more.js`, is a question a person would ask, under about ten words, that the page it leads to answers, with that
+page's name under it exactly as the menu shows it (the title in its `module.js`): "Would the estate or a state tax it?"
+over "Estate tax". When the row has its own answer, the line reads "<answer> · <title>" ("23% on the next dollar ·
+Bracket explorer"). A question that is the title itself ("Will the money last?") needs nothing under it. At most five
+rows, never the page itself, never drawn by hand. Every answer page that is not a resting page ends with such a card.
+The shell's quiet way-on row is a separate thing: S17 does not count rows that repeat it. **N** (S17: every row of every
+household's drawing, a "More on this" or "Next" card drawn by hand, an answer page with no card); **H** (`links()`
+refuses a row that is not a question, or one that leads to its own page)
+
 ## 10. The vocabulary
 
 Eight phrases, one job each, all fitting a 320 px row.
@@ -217,7 +229,7 @@ Eight phrases, one job each, all fitting a 320 px row.
 | 3 | **"Set my own numbers"**; for one box, the chip **"Type my own"** | exact boxes behind chips or behind our guess (kind `own`) | "our guess", "2 set by you" |
 | 4 | **"The figures"** | the inputs of a what-if page once it has answered (kind `figures`) | the headline inputs ("$400,000, $2,200 rent") |
 | 5 | **"More details (optional)"** | a form's optional boxes, above its buttons (wave 1's words) | what is inside ("category, dates"), then "2 filled in" |
-| 6 | **"More on this"** | the links card at the foot of a page, each row the question it answers with its answer under it (owner, 2026-11-06) | - |
+| 6 | **"More on this"** | the links card at the foot of a page, each row the question it answers with its answer under it (owner, 2026-11-06). Under the question also the page's name as the menu shows it, after its answer when the row has one (builder, 2026-12-07, R33). | - |
 | 7 | **"How much to show"** | the Settings card, with **"Show how answers are worked out"** and **"Show every box in forms"** | the check boxes |
 | 8 | **"Shut them all"** | forgets every part this phone keeps open | "You keep N parts open on this phone" |
 
@@ -376,8 +388,8 @@ root.append(ui.h("div", {}, parts(ctx,                              // ui.h skip
     set: typed, says: typed ? "" : "none typed", open: pending?.part === "figures", body: [help, figuresForm] },
   { id: "how", kind: "how", says: `${steps.length} steps`, body: () => [walk, leftOut, sources] })));
 root.append(ui.h("div", {}, links(ctx, [
-  { href: "#/taxes/brackets", ask: "What would more income cost?", says: "22% on the next dollar" },
-  { href: "#/taxes/projection", ask: "What is the tax in later years?" }])));
+  { href: "#/taxes/brackets", ask: "What would more income cost?", says: "22% on the next dollar · Bracket explorer" },
+  { href: "#/taxes/projection", ask: "What is the tax in later years?", says: "Tax, year by year" }])));
 ```
 
 A form: `ui.form([{ key: "name", ... }, { key: "category", ... }, { key: "essential", more: true, ... }, { key:
@@ -441,7 +453,10 @@ box writes the same plan with "More details (optional)" shut and open, never fol
 passes `moreOpen: false` or `!!`; S10 a view that imports the helper writes no `<details>` by hand; S12 no text reads
 "null", "undefined", "NaN" or "[object Object]"; S13 an adopted view says the same words, figures and box names with every
 part and form line open; S14 every section a guide step opens is drawn, holds a box, and the box the step names is its
-first; S15 no box inside the parts card outside a form; S16 on a step of the path "More on this" is one shut row. A check
+first; S15 no box inside the parts card outside a form; S16 on a step of the path "More on this" is one shut row; S17 every row
+of "More on this" is a question with the page it leads to named under it as the menu shows it, never this page and
+never a page outside the menu, no "More on this" or "Next" card is drawn by hand, and an answer page that is not a
+resting page draws one or calls `links(` (R33). A check
 that finds something fails, unless the page's entry counts it (`checks`), and then it may only go down. S11 (after a save
 only the saved part changes) lives in each adopted page's own module test, in a test whose name holds "S11"; the check
 fails a page that uses the helper without one.

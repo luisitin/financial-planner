@@ -18,8 +18,9 @@
 // sections that open (parts; wave 1's form line "More details (optional)" counted apart); list rows; and, reported
 // only, the words behind shut sections (proof that nothing was deleted).
 //
-// The structure checks (S1..S16, docs/OPTIONAL.md section 13): structure(root, ...) for one drawing; S8, S9, S13, S14, S16 need
-// more than one drawing and run in measurePage.
+// The structure checks (S1..S17, docs/OPTIONAL.md section 13): structure(root, ...) for one drawing; S8, S9, S13, S14, S16 need
+// more than one drawing and run in measurePage; S17 ("More on this": wayOn on each household's drawing, nowhereNext once
+// per page) runs there too.
 //
 // Each node --test file is its own process: the globals set here (the stand-in DOM, a held clock, location) never reach
 // another file's tests.
@@ -56,6 +57,7 @@ const KNOWN_FILE = path.join(ROOT, "tests", "first-view.known.json");
 
 // ---------------------------------------------------------------- the app, loaded once per process
 let APP = null;
+let RESTING = [];   // the pages a guide never sends anyone on from (modules/overview/guide/compute.js), read by loadApp
 const imp = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href);
 export async function loadApp() {
   if (APP) return APP;
@@ -63,6 +65,8 @@ export async function loadApp() {
     imp("core/ui/dom.js"), imp("core/format.js"), imp("core/schema/migrate.js"), imp("core/groups.js"), imp("core/view.js"), imp("core/estimate/index.js"),
     imp("modules/registry.js").then((m) => m.default), imp("qa/fixtures/family-plan.mjs"), imp("qa/fixtures/renter-debt-plan.mjs"), imp("qa/fixtures/retired-couple-plan.mjs"),
     imp("modules/overview/guide/journeys.js")]);
+  const { RESTING: resting } = await imp("modules/overview/guide/compute.js");
+  RESTING = resting ?? [];
   const modules = new Map();
   const loadErrors = {};
   for (const e of registry) {
@@ -415,6 +419,53 @@ export function handWritten(root) {
   return all(root, (e) => e.tagName === "DETAILS" && e.dataset?.part === undefined && !has(e, "form-more")).map((d) => ({ id: "S10", what: `a <details> by hand: "${titleOf(d)}"` }));
 }
 
+// ---------------------------------------------------------------- S17: "More on this", each row a question with its page's name
+const targetOf = (href) => String(href ?? "").replace(/^#\/?/, "").split(/[?#]/)[0];
+const normS17 = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9$%]+/g, " ").trim();
+const inLinks = (el) => { for (let p = el.parentNode; p; p = p.parentNode) if (isEl(p) && (p.dataset?.links !== undefined || (p.tagName === "DETAILS" && p.dataset?.kind === "links"))) return true; return false; };
+const seenAll = (el) => { for (let p = el; p; p = p.parentNode) if (isEl(p) && unseen(p)) return false; return true; };
+/**
+ * wayOn(root, { key }) -> [{ id: "S17", what }] (docs/OPTIONAL.md R33): every row of "More on this" (a[href] inside
+ * section[data-links] or details[data-kind=links], shut or open) is a question that names the page it leads to as the
+ * menu shows it, on the line under it (alone, or after the row's answer: "23% on the next dollar · Bracket explorer"), or
+ * is that name itself ("Will the money last?"); it leads to a page of the menu, never to this one. A "More on this" or
+ * "Next" card drawn by hand (an h2 of those words outside the links card) counts once. Needs loadApp() first.
+ */
+export function wayOn(root, { key = "" } = {}) {
+  const out = [];
+  const say = (what) => out.push({ id: "S17", what: what.slice(0, 300) });
+  const cards = root.all().filter((e) => e.dataset?.links !== undefined || (e.tagName === "DETAILS" && e.dataset?.kind === "links"));
+  const rows = [...new Set(cards.flatMap((c) => c.all().filter((e) => e.tagName === "A" && e.hasAttribute("href"))))];
+  for (const a of rows) {
+    const ask = squeeze(a.querySelector(".t")?.textContent ?? a.textContent ?? "");
+    const under = squeeze(a.querySelector(".d")?.textContent ?? "");
+    const href = a.getAttribute("href"), target = targetOf(href);
+    const title = APP?.modules.get(target)?.title;
+    if (!title) { say(`"More on this" row "${ask}" leads to ${href}, which is not a page in the menu`); continue; }
+    if (target === key) { say(`"More on this" row "${ask}" leads to this page itself`); continue; }
+    if (!ask.includes("?")) { say(`"More on this" row "${ask}" is not a question: ask what ${title} answers, in the person's words`); continue; }
+    if (!(normS17(under).includes(normS17(title)) || normS17(ask) === normS17(title))) say(`"More on this" row "${ask}" does not name its page: put "${title}" under it (says: "${title}", or "<answer> · ${title}")`);
+  }
+  for (const h2 of root.all().filter((e) => e.tagName === "H2" && ["More on this", "Next"].includes(squeeze(e.textContent)))) {
+    if (inLinks(h2) || !seenAll(h2)) continue;
+    const card = h2.parentNode ?? h2;
+    const n = card.all().filter((e) => e.tagName === "A" && e.hasAttribute("href")).length;
+    say(`"${squeeze(h2.textContent)}" is drawn by hand with ${n} links: draw it with links() from core/ui/more.js, each row a question with the page's name under it`);
+  }
+  return out;
+}
+/**
+ * nowhereNext({ key, kind, drewCard, src }) -> null or the S17 entry for an answer page with no way on: kind "answer",
+ * not a resting page (RESTING), no "More on this" drawn for any household and no links( call in its view.js (a page that
+ * draws its card only for data the households lack is not counted). Pure, apart from RESTING read by loadApp().
+ */
+export function nowhereNext({ key = "", kind = "", drewCard = false, src = "" } = {}) {
+  if (kind !== "answer" || RESTING.includes(key) || drewCard || /\blinks\(/.test(String(src))) return null;
+  return { id: "S17", who: "-", what: "an answer page with nowhere to go next: end it with \"More on this\" (links()), two to five rows, each a question with the page's name under it" };
+}
+const hasCard = (root) => root.all().some((e) => e.dataset?.links !== undefined || (e.tagName === "DETAILS" && e.dataset?.kind === "links")
+  || (e.tagName === "H2" && ["More on this", "Next"].includes(squeeze(e.textContent)) && seenAll(e)));
+
 // ---------------------------------------------------------------- a page, every household and every check
 const srcOf = (key, file) => { try { return fs.readFileSync(path.join(ROOT, "modules", key, file), "utf8"); } catch { return ""; } };
 export const adoptedSource = (key) => /core\/ui\/more\.js/.test(srcOf(key, "view.js"));
@@ -433,7 +484,7 @@ const labelOf = (b) => squeeze(b.closest("label")?.querySelector(".field-label")
 const flip = (d) => { const s = summaryOf(d); try { s?.dispatch("click", { isTrusted: false }); } catch { } d.open = !isOpen(d); try { d.dispatch("toggle", { newState: isOpen(d) ? "open" : "closed" }); } catch { } };
 
 /**
- * measurePage(key, { moved }) -> { key, households: { who: counts | { error } }, checks: [{ id, who, what }], late, guide,
+ * measurePage(key, { moved, kind }) -> { key, households: { who: counts | { error } }, checks: [{ id, who, what }], late, guide,
  * notes, adopted, ms }. Draws the page for the empty plan, renterDebt and retiredCouple (counts and the one-drawing
  * checks); then on a step of the path with ?guide=plan (S16: no open "More on this" card); on a step that opens a section,
  * with its guide (S14); an adopted view twice more, as it is and with every part and form line open (S13); then for the
@@ -441,12 +492,13 @@ const flip = (d) => { const s = summaryOf(d); try { s?.dispatch("click", { isTru
  * keeps what was opened), so nothing is drawn after it but the forms with a "More details (optional)", each submitted
  * shut and open on fresh drawings (S9).
  */
-export async function measurePage(key, { moved = [] } = {}) {
+export async function measurePage(key, { moved = [], kind } = {}) {
   const app = await loadApp();
   const t0 = performance.now();
   const r = { key, households: {}, checks: [], late: [], notes: [], ms: 0 };
   const add = (who, list) => { for (const c of list) r.checks.push({ ...c, who }); };
   let adopted = adoptedSource(key);
+  let drewCard = false;
   const take = (who, d) => {
     if (d.late.length) r.late.push(...d.late.map((x) => `${who}: ${x}`));
     if (d.unsettled) r.notes.push(`${who}: still drawing after ${SETTLE_MS / 1000} s of work (counted as it stood then)`);
@@ -455,6 +507,8 @@ export async function measurePage(key, { moved = [] } = {}) {
     if (all(d.root, (e) => e.dataset?.part !== undefined).length) adopted = true;
     add(who, structure(d.root, { key, moved }));
     if (adopted) add(who, handWritten(d.root));
+    add(who, wayOn(d.root, { key }));
+    if (hasCard(d.root)) drewCard = true;
   };
   for (const who of ["empty", "renterDebt", "retiredCouple"]) take(who, await draw(key, who));
   // S16: on a step of the path the "More on this" card is one shut row
@@ -517,6 +571,8 @@ export async function measurePage(key, { moved = [] } = {}) {
     }
   }
   r.adopted = adopted;
+  // S17: an answer page ends with a way on (after every household is read; no extra drawing)
+  if (kind) { const c = nowhereNext({ key, kind, drewCard, src: srcOf(key, "view.js") }); if (c) r.checks.push(c); }
   // S11 lives in the page's own module test (it has the page's save handler): an adopted page must have one, named "S11"
   if (adopted && !/(test|it)\(\s*["'`][^"'`]*\bS11\b/.test(srcOf(key, "module.test.mjs"))) r.checks.push({ id: "S11", who: "-", what: "the page uses the helper but its module.test.mjs has no test named \"S11\" (after a save only the saved part changes)" });
   for (const x of r.late) r.checks.push({ id: "L", who: x.split(":")[0], what: `an error after the draw: ${x}` });
@@ -626,7 +682,7 @@ export async function defineShard(test, n, K) {
     const [kind] = K.KINDS[key];
     const lane = K.CLAUDE_A_LANE.includes(key);
     test(`${key} (${kind})${lane ? " claude-a's folder: to-do lines only" : ""}`, async (t) => {
-      const r = await measurePage(key, { moved: K.MOVED_NOTICES[key] ?? [] });
+      const r = await measurePage(key, { moved: K.MOVED_NOTICES[key] ?? [], kind });
       const v = judge(r, kind, lane ? null : known[key], K);
       totals.pages++;
       if (lane) { totals.lane++; for (const x of [...v.fails, ...v.notes]) t.diagnostic(`to-do (claude-a's folder): ${x}`); return; }

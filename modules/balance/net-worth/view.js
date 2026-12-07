@@ -1131,10 +1131,10 @@ function investedLine(d, fmt, cur) {
 
 /** The rows of "More on this" (p3-nw-first-view): each a question, never this page. */
 const NEXT = [
-  { href: "#/balance/liabilities", ask: "What do my debts cost?" },
-  { href: "#/balance/liquidity", ask: "How long would my cash last?" },
-  { href: "#/balance/projection", ask: "What could I be worth in ten years?" },
-  { href: "#/balance/statement", ask: "Everything on one page, to print" },
+  { href: "#/balance/liabilities", ask: "What do my debts cost?", says: "Debts" },
+  { href: "#/balance/liquidity", ask: "How long would my cash last?", says: "Emergency fund" },
+  { href: "#/balance/projection", ask: "What could I be worth in ten years?", says: "Net worth projection" },
+  { href: "#/balance/statement", ask: "Can I print it all on one page?", says: "Balance sheet" },
 ];
 /** The sentence under the Net worth figure: "You own $572,700 and owe $285,600." (nothing owed: "and owe nothing"). */
 export function ownOweWords(d, money) {

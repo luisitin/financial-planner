@@ -359,15 +359,25 @@ export function choice(ctx, { id, label, presets = [], value, own = null, onPick
 
 // ---------------------------------------------------------------- "More on this": the deeper pages, as questions
 /**
- * links(ctx, [{ href, ask, says? }]) -> the "More on this" card (owner, 2026-11-06), each row the question it answers
- * ("What would more income cost?") with its answer under it ("22% on the next dollar"), at most five rows. On a step of
- * a guide (?guide=...) it is one shut row instead, so the way on stays near the top. Nothing to link returns null.
+ * links(ctx, [{ href, ask, says? }]) -> the "More on this" card (owner, 2026-11-06; docs/OPTIONAL.md R33), at most five
+ * rows. Each row is a question a person would ask, under about ten words, that the page it leads to answers (`ask`:
+ * "Would the estate or a state tax it?"), and `says` is the line under it: that page's name exactly as the menu shows it
+ * (the title in its module.js, "Estate tax"), or, when the row has its own answer, the answer then the name joined by
+ * " · " ("23% on the next dollar · Bracket explorer"). A question that is the page's name itself ("Will the money
+ * last?") needs nothing under it. Never the page itself. On a step of a guide (?guide=...) it is one shut row instead,
+ * so the way on stays near the top. Nothing to link returns null. A row that is not a question, or one that leads to
+ * this page, is refused here (strict); a row without its page's name is the first-view check S17's.
  */
 export function links(ctx, rows = []) {
   const h = ctx.ui.h;
   const list = rows.filter(Boolean);
   if (!list.length) return null;
   if (list.length > MAX_LINKS) strict(`"More on this" holds ${list.length} rows; at most ${MAX_LINKS}`);
+  const here = ctx.route?.group ? `${ctx.route.group}/${ctx.route.id}` : null;
+  for (const r of list) {
+    if (!r.ask || !String(r.ask).includes("?")) strict(`"More on this": the row to ${r.href} is not a question ("${r.ask ?? ""}"): write the question its page answers, like "Would a new loan cost less?"`);
+    if (here && String(r.href ?? "").replace(/^#\/?/, "").split(/[?#]/)[0] === here) strict(`"More on this": the row "${r.ask}" leads to this page itself`);
+  }
   const ul = h("ul", { class: "page-list" }, list.map((r) => h("li", {}, h("a", { href: r.href, class: "row-link" },
     h("span", { class: "body" }, h("div", { class: "t" }, r.ask), r.says ? h("div", { class: "d" }, r.says) : null),
     h("span", { "aria-hidden": "true", style: { color: "var(--muted)", fontSize: "22px", lineHeight: "1", alignSelf: "center" } }, "›")))));

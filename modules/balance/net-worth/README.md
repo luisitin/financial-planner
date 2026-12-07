@@ -217,8 +217,9 @@ for core/place.js, so the save does not forget its typing). Reported in the buil
 - Delete (p3-nw-delete-no-undo): no pop-up; the account goes at once and the green line "Chase checking removed." stands where
   the row was (under the row above it, or first in its group) with Undo ("Chase checking is back."). A saved total's Remove is the
   same ("The totals of 1/1/2026 are removed. Your accounts are not changed." / "... are back.").
-- "More on this" at the foot: "What do my debts cost?", "How long would my cash last?", "What could I be worth in ten years?",
-  "Everything on one page, to print".
+- "More on this" at the foot, each row a question with its page's menu name under it (docs/OPTIONAL.md R33, check S17):
+  "What do my debts cost?" (Debts), "How long would my cash last?" (Emergency fund), "What could I be worth in ten
+  years?" (Net worth projection), "Can I print it all on one page?" (Balance sheet).
 - Row height, the invented family on a 390 px phone (a one-line name): 67 px when a row was one tap with the amount on its
   name line, 92 px with Edit and Delete on the name line (Largest text: 79 px and 98 px). Tapping the row instead waits for
   the owner (A in the 2026-09-15 entry); until then B stays.

@@ -65,7 +65,8 @@ test("Net worth, first view: the figure, one sentence of what it is made of, the
   assert.match(textOf(narrow), /Savings Edit Delete Savings or money market \$11,500 as of 10\/1\/2026/);
   assert.doesNotMatch(textOf(P.row("Checking")), /as of/);
   // the way on: questions, never this page
-  assert.match(P.text(), /More on this What do my debts cost\? › How long would my cash last\? › What could I be worth in ten years\? › Everything on one page, to print ›/);
+  // each row a question with its page's menu name under it (us-s1, docs/OPTIONAL.md R33)
+  assert.match(P.text(), /More on this What do my debts cost\? Debts › How long would my cash last\? Emergency fund › What could I be worth in ten years\? Net worth projection › Can I print it all on one page\? Balance sheet ›/);
 });
 
 test("Net worth: the cash figure is Cash on hand's own (one function, one figure on both pages)", () => {
