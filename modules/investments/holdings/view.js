@@ -38,6 +38,14 @@ let editId = null;          // the holding open for editing: its form opens unde
 let showId = null;          // the row to bring into view on the next render (a new holding, or the one just saved or closed)
 let routeSeen = null;
 let openedByLink = false;  // opened from another page on this holding: its row goes to the top, its form under it       // ?edit=<id> (from Crypto's "Change or remove") is read once per address
+let focusBox = null;        // "price": the edit form opened by a notice's "Add <symbol>'s price" puts the cursor in its price box, not the first
+
+/** "a", "a and b", "a, b and c". */
+const andList = (xs) => xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+/** compute()'s two warnings the page says in its own, named words (p6-unpriced-holding, p6-unknown-class-hidden): matched,
+ * so compute.js and the other pages that read its warnings are unchanged. */
+const NO_CLASS_WARNING = / no asset class yet: tap /;
+const NO_PRICE_WARNING = / no price, so (its|their) cost stands in for /;
 
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
@@ -69,12 +77,29 @@ export function render(root, ctx) {
     LABELS_FIELD,
   ];
   const known = planLabels(plan);
+  // a holding with no price and nothing paid is worth nothing the plan can count: named, never "$0" (p6-unpriced-holding;
+  // design log 2026-11-26 "a value that is not known is said in muted words, never $0"). Read from compute's flags.
+  const unvalued = d.items.filter((h) => !h.priced && !(h.costBasis > 0));
+  const fromCost = d.items.filter((h) => !h.priced && h.costBasis > 0);
+  const unknownKind = d.items.filter((h) => h.cls === "unknown");
+  const syms = (xs) => xs.map((h) => h.symbol);
+  const onlyUnvalued = d.hasData && d.total === 0 && unvalued.length > 0;
+  const noPrice = unvalued.length === 1 ? `${unvalued[0].symbol} has no price yet` : `${unvalued.length} holdings have no price yet`;
+  const heldIn = d.byAccount.filter((a) => a.count).length;
+  const lede = !d.hasData ? "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+    : onlyUnvalued ? `Type the price of one share (it is on your statement) so ${unvalued.length === 1 ? "it counts" : "they count"}.`
+    // the gain and the share in stocks are the tiles' (p6-holdings-first-view: the page said each twice)
+    : `${d.items.length} ${d.items.length === 1 ? "fund or stock" : "funds and stocks"} in ${heldIn} account${heldIn === 1 ? "" : "s"}${unvalued.length ? `; ${noPrice}, so ${unvalued.length === 1 ? "it is" : "they are"} not counted` : d.costTotal > 0 ? "" : "; what you paid is not typed yet"}.`;
+  // with holdings, the way to add one more is in the hero too (the form sits at the foot, after every account card)
+  const heroAdd = d.hasData && accounts.length && !onlyUnvalued ? [ui.row(ui.button("+ Add a holding", () => {
+    if (!showForm) { showForm = true; drawForm(); }
+    ui.reveal?.(formHost, { block: "start" });
+    formHost.querySelector("select, input")?.focus({ preventScroll: true });
+  }, { class: "secondary" }))] : [];
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, d.hasData ? `${money(d.total)} invested` : "What you hold"),
-    ui.h("p", { class: "lede" }, d.hasData
-      // the gain and the share in stocks are the tiles' (p6-holdings-first-view: the page said each twice)
-      ? `${d.items.length} holding${d.items.length === 1 ? "" : "s"} in ${d.byAccount.filter((a) => a.count).length} account${d.byAccount.filter((a) => a.count).length === 1 ? "" : "s"}${d.costTotal > 0 ? "" : "; what you paid is not typed yet"}. Allocation, Fees, Dividends and the tax pages all read this list.`
-      : "The funds and stocks in each investment account: symbol, shares, price, what you paid. Type them in or import the positions file your brokerage exports; the app fills in the type for common funds."),
+    ui.h("h1", {}, onlyUnvalued ? noPrice : d.hasData ? `${money(d.total)} invested` : "What you hold"),
+    ui.h("p", { class: "lede" }, lede),
+    ...heroAdd,
     // no investment account yet: six pages send people here with "Add holdings", and there was nothing to add to
     // (review 2026-11-26, p6-empty-hops: the same first step and words as Allocation, Dividends and Tax lots)
     ...(!accounts.length ? firstStep(ui, plan) : []),
@@ -87,15 +112,31 @@ export function render(root, ctx) {
   root.append(out);
   // an account whose holdings and Net worth balance differ says so on its own card (with the way to change it), not here
   const onCards = d.byAccount.filter(differs).map(gapWarning);
-  for (const w of d.warnings) if (!onCards.includes(w)) root.append(ui.notice("warn", w));
+  // one notice per problem, each naming the holdings and opening the box that fixes it; compute's two general sentences
+  // are said here in these words instead (every other warning as before)
+  const openEdit = (h, box = null) => { editId = h.id; showId = h.id; focusBox = box; redraw(); };
+  if (unvalued.length) root.append(ui.notice("warn", unvalued.length === 1 ? `${unvalued[0].symbol} has no price yet, so it is not counted.`
+    : `${unvalued.length} holdings have no price yet, so they are not counted: ${andList(syms(unvalued))}.`,
+  { action: { label: `Add ${unvalued[0].symbol}'s price`, run: () => openEdit(unvalued[0], "price") } }));
+  if (fromCost.length) root.append(ui.notice("warn", `${fromCost.length} holding${fromCost.length === 1 ? " has" : "s have"} no price, so ${fromCost.length === 1 ? "its" : "their"} cost stands in for ${fromCost.length === 1 ? "its" : "their"} value.`));
+  if (unknownKind.length) {
+    const worth = d.byClass.find((c) => c.cls === "unknown")?.value ?? 0;
+    root.append(ui.notice("warn", unknownKind.length === 1
+      ? `${unknownKind[0].symbol}${unknownKind[0].value > 0 ? ` (${money(unknownKind[0].value)})` : ""} has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out.`
+      : `${unknownKind.length} holdings${worth > 0 ? ` (${money(worth)})` : ""} have no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave them out: ${andList(syms(unknownKind))}.`,
+    { action: { label: `Pick a kind for ${unknownKind[0].symbol}`, run: () => openEdit(unknownKind[0]) } }));
+  }
+  for (const w of d.warnings) if (!onCards.includes(w) && !NO_CLASS_WARNING.test(w) && !NO_PRICE_WARNING.test(w)) root.append(ui.notice("warn", w));
   // the total is the headline's; the tiles add up to it: what you paid and what it gained (p6-holdings-first-view). The
-  // gain has no sign: its label says up or down, so "$230,600" stays on one line in a tile two across (ui.stat as it is)
-  if (d.hasData) root.append(ui.card(null, ui.row(
+  // gain has no sign: its label says up or down, so "$230,600" stays on one line in a tile two across (ui.stat as it is).
+  // Nothing valued yet: no tiles ("0% In stocks" said nothing true)
+  if (d.hasData && d.total > 0) root.append(ui.card(null, ui.row(
     ...(d.costTotal > 0 ? [
       ui.stat("What you paid", money(d.costTotal)),
       ui.stat(d.gain < 0 ? "Lost so far" : "Gained so far", money(Math.abs(d.gain)), `${d.gain < 0 ? "down" : "up"} ${fmt.pct(Math.abs(d.gain) / d.costTotal, 1)}`),
     ] : []),
-    ui.stat("In stocks", fmt.pct(d.stockShare, 0), "of what is classified"),
+    // the share is of the holdings whose kind is known: the sub line names what it leaves out (p6-unknown-class-hidden)
+    ui.stat("In stocks", fmt.pct(d.stockShare, 0), !d.unknown ? "of all your holdings" : unknownKind.length === 1 ? `not counting ${unknownKind[0].symbol}` : `not counting ${unknownKind.length} holdings`),
   )));
 
   // one form for a holding: to add (at the foot of the page, folded once there is data) or to edit (under its row)
@@ -113,6 +154,8 @@ export function render(root, ctx) {
       // a refusal says what is missing at the box (the kit's required check comes first; these are what it lets through)
       if (!v.accountId) return ui.fieldError(f.elements.accountId, "Pick the account it is in.");
       if (!String(v.symbol ?? "").trim()) return ui.fieldError(f.elements.symbol, "Type the symbol, like VTI.");
+      // no price and nothing paid: the holding would count as nothing (p6-unpriced-holding); an edit is held the same way
+      if ((v.price ?? null) === null && (v.costBasis ?? null) === null) return ui.fieldError(f.elements.price, "Type the price of one share (it is on your statement), or what you paid in all, so this holding counts.");
       // your own labels (gap next-60 #44): written as `labels` only when there are some, taken off when the box is emptied
       const lab = readLabels(v.labelsText, known);
       if (lab.error) { const b = f.elements.labelsText; b.setCustomValidity(lab.error); b.reportValidity(); b.addEventListener("input", () => b.setCustomValidity(""), { once: true }); return false; }
@@ -201,10 +244,12 @@ export function render(root, ctx) {
     };
     const at = mine.findIndex((h) => h.id === editId);
     // the account's own labels as pills on its line, so a holding listed under a label for its account's sake shows why
-    const parts = [ui.h("p", { class: "muted small" }, `${a.typeLabel} · ${money(a.value)} in ${a.count} holding${a.count === 1 ? "" : "s"}`, ...labelsOf((plan.accounts ?? []).find((x) => x.id === a.accountId)).map((l) => ui.h("span", { class: "pill" }, l)))];
+    // an account whose holdings have no price yet says so, not "$0" (p6-unpriced-holding)
+    const unpricedHere = a.value === 0 && unvalued.some((h) => h.accountId === a.accountId);
+    const parts = [ui.h("p", { class: "muted small" }, unpricedHere ? `${a.typeLabel} · ${a.count} holding${a.count === 1 ? "" : "s"}, no price yet` : `${a.typeLabel} · ${money(a.value)} in ${a.count} holding${a.count === 1 ? "" : "s"}`, ...labelsOf((plan.accounts ?? []).find((x) => x.id === a.accountId)).map((l) => ui.h("span", { class: "pill" }, l)))];
     // the holdings and the balance on Net worth far apart: which one the plan counts, and where to change it (a small gap
     // is prices moving since the balance was typed, and is not said)
-    if (differs(a)) parts.push(ui.notice("warn", [`Your plan counts this account at ${money(a.balance)}, its balance on Net worth; these holdings add up to ${money(a.value)}. `,
+    if (differs(a)) parts.push(ui.notice("warn", [`Your plan counts this account at ${money(a.balance)}, its balance on Net worth; ${unpricedHere ? "these holdings have no price yet" : `these holdings add up to ${money(a.value)}`}. `,
       ui.h("a", { href: `#/balance/net-worth?edit=${encodeURIComponent(a.accountId)}&back=investments/holdings` }, "Change the balance on Net worth ›")]));
     if (at < 0) {
       const rows = mine.map(rowOf);
@@ -228,7 +273,8 @@ export function render(root, ctx) {
   // a long kind or label pill wraps inside its column instead of running over the value at 320 px (ur r2; scoped, no global rule)
   root.append(ui.h("style", {}, ".hl-list .pill { white-space: normal; max-width: 100%; border-radius: 12px; }"));
   // after an add, a save or a Cancel, bring that row back into view; an edit form puts the cursor in its first box
-  const firstBox = editBox?.querySelector("input");
+  const firstBox = (focusBox === "price" ? editBox?.querySelector("form")?.elements?.price : null) ?? editBox?.querySelector("input");
+  focusBox = null;
   firstBox?.focus({ preventScroll: true });
   if (showRow && rowLine) ui.reveal?.(ui.spanOf ? ui.spanOf(showRow, rowLine) : showRow, { block: "center" });
   else if (showRow && (openedByLink || (firstBox && firstBox.getBoundingClientRect().bottom > window.innerHeight))) showRow.scrollIntoView({ block: "start" });

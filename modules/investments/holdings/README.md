@@ -100,3 +100,28 @@ Glide path use the same first step.
   $0. The headline, the tiles and compute() are unchanged (compute.js is not touched).
 - A holding of unknown kind has the amber pill "kind not known" (it said "pick a class").
 - Tests: `tests/ur-r2-holdings.test.mjs`.
+
+## Each holding not counted is named, with the box that fixes it (usability batch uw, track w2, 2026-12-07)
+Review findings p6-unpriced-holding, p6-unknown-class-hidden and p6-holdings-first-view. View only: compute.js and first.js
+are unchanged (13 investment pages, Crypto and the tax pages read them); the view reads compute's flags and does no sums.
+- "Not counted" = a holding with no price and nothing under "What you paid in all" (`!priced && !(costBasis > 0)`). Only
+  such holdings: the headline is "VTI has no price yet" ("2 holdings have no price yet"), the lede "Type the price of one
+  share (it is on your statement) so it counts.", no tiles (they read "0% In stocks"), and the account line "Brokerage
+  (taxable) · 1 holding, no price yet" (it said "$0 in 1 holding"; the Net worth gap notice says "these holdings have no
+  price yet" in place of "add up to $0"). Some counted, some not: "$969,500 invested" / "9 funds and stocks in 4 accounts;
+  VXUS has no price yet, so it is not counted."
+- One notice per problem, each with one outlined button: "VTI has no price yet, so it is not counted." with "Add VTI's
+  price" (opens VTI's form with the cursor in Price a share); "ACME ($90,000) has no kind yet (stocks, bonds and so on), so
+  Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME" (opens its form, More details open).
+  Several: "2 holdings have no price yet, so they are not counted: VTI and BND." A holding priced from its cost only keeps
+  compute's own sentence ("1 holding has no price, so its cost stands in for its value.", counted over those holdings only).
+  compute's two general sentences are matched and not drawn; every other warning is drawn as before.
+- The "In stocks" tile's sub line says what the share leaves out: "not counting ACME" ("not counting 2 holdings"), else "of
+  all your holdings" (it said "of what is classified"). Its value and label are unchanged; the tiles still add up.
+- The form refuses a holding with both Price a share and What you paid in all blank, at the price box: "Type the price of
+  one share (it is on your statement), or what you paid in all, so this holding counts." An edit is held the same way (an
+  imported row with neither is fixed by typing its price).
+- First view: the lede is "8 funds and stocks in 4 accounts." (the builder's "Allocation, Fees, Dividends and the tax pages
+  all read this list." went); with holdings the hero carries an outlined "+ Add a holding" that opens the form at the foot
+  and puts the cursor in its first box (the foot button stays). The empty lede is "The funds and stocks in each investment
+  account. Type them in, or import the file your brokerage exports." Tests: `tests/uw-w2-holdings-named.test.mjs`.

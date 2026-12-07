@@ -36,9 +36,9 @@ test("compute (additions only): differs() marks an account more than $500 and 2%
 test("the total once: the headline says it; the tiles are what you paid, what it gained (no sign) and the share in stocks", async () => {
   const r = await page(investmentsPlan());
   assert.match(textOf(r.root.querySelector("h1")), /^\$969,500 invested$/);
-  assert.deepEqual(r.tiles(), [["What you paid", "$738,900", ""], ["Gained so far", "$230,600", "up 31.2%"], ["In stocks", "90%", "of what is classified"]]);
+  assert.deepEqual(r.tiles(), [["What you paid", "$738,900", ""], ["Gained so far", "$230,600", "up 31.2%"], ["In stocks", "90%", "not counting ACME"]]);   // uw w2: the sub names what the share leaves out (was "of what is classified")
   const lede = textOf(r.root.querySelector(".lede"));
-  assert.equal(lede, "8 holdings in 4 accounts. Allocation, Fees, Dividends and the tax pages all read this list.", "the gain and the stock share are the tiles'");
+  assert.equal(lede, "8 funds and stocks in 4 accounts.", "the gain and the stock share are the tiles'");   // uw w2: the builder's reason left the lede
   assert.doesNotMatch(r.text(), /Worth\b|cost basis|Net worth balance/);
   // no sign on a figure: "+$230,600" was 9 characters and broke over two lines in a tile two across at 390 px
   for (const [, v] of r.tiles()) assert.match(v, /^[$\d]/, v);
