@@ -1,0 +1,483 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8528c6e..006fc72 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Paycheck and Income say one take-home the same way (review p2-take-home-four-numbers, p2-paycheck-self-employed-empty, p2-income-reaches-bank-missing-freelancer, p2-empty-intros-jargon; S17, S18, S19): for the invented family Paycheck reads "About $10,799 a month lands in your account from your paychecks." over Ana's and Bo's lines and "With business income before tax, $11,398 a month reaches your bank, as on Income." (Income's own "About $11,398 reaches your bank."), then the amber "Two jobs: your employers may take too little tax." and one filled "Check the tax from my pay ›"; a freelancer reads "No paycheck: nobody takes tax out of self-employed pay." / "You pay that tax yourself, four times a year." with "See what to set aside ›", the retired couple "No pay from a job in your plan, so there is no paycheck to show." / "What comes in, $6,000 a month before tax, is on Income.", an empty plan "No pay from a job yet."; Income ends its hero with one filled step ("Add what goes out ›", "See what is left each month ›", or for the freelancer "Nobody takes tax out of business income for you." and "See what to set aside ›"), and an empty Income reads "Add what comes in: your pay, a partner's pay, side work, rent, a pension. Each is turned into a monthly amount." with "Add the people first (optional) ›".
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/cashflow/income/README.md b/modules/cashflow/income/README.md
+index 9fa47b1..c2fe649 100644
+--- a/modules/cashflow/income/README.md
++++ b/modules/cashflow/income/README.md
+@@ -199,3 +199,15 @@ No formula changed (no `compute.js` in the change).
+ - **Remove with Undo** and **the figure said back** ("Weekend tutoring saved: $350 a month."), with the helpers of
+   `../expenses/short-form.js` (see the Expenses README, "Lifting").
+ - Rows read "a month", never "every month" (`eachWords`).
++
++## One filled step, plain empty words (usability batch uw, track w5, 2026-12-07; tests `tests/uw-w5-take-home.test.mjs`)
++No formula changed (no `compute.js` in the change).
++- With income listed, one filled button under the hero's lines (`incomeWayOn`): business income with no paycheck (take-home not
++  known: a freelancer) adds "Nobody takes tax out of business income for you." and "See what to set aside ›" (Self-employment
++  tax; p2-income-reaches-bank-missing-freelancer); else "Add what goes out ›" (Expenses) while Expenses is empty, then "See
++  what is left each month ›" (Budget, 50/30/20). "+ Add another income" stays outlined. The head and bank lines keep their words.
++- Empty (p2-empty-intros-jargon): "Add what comes in: your pay, a partner's pay, side work, rent, a pension. Each is turned into
++  a monthly amount."; with no people a link "Add the people first (optional) ›" (Household people) in place of a menu path
++  written as a sentence; with people "Tip: use the amount on the pay stub before taxes; the tax pages work out the rest." The
++  add form stays open at its first boxes.
++- The Paycheck page now says Income's "reaches your bank" figure beside its own when other income reaches the bank too.
+diff --git a/modules/cashflow/income/view.js b/modules/cashflow/income/view.js
+index 7774992..03641de 100644
+--- a/modules/cashflow/income/view.js
++++ b/modules/cashflow/income/view.js
+@@ -44,6 +44,17 @@ export function incomeHeadWords({ monthly, net = null, yearly, nextYear }, money
+   };
+ }
+ 
++/**
++ * The Income hero's one filled button (p2-income-reaches-bank-missing-freelancer): { lede, label, href }. Business income with
++ * no paycheck (take-home not known): nobody takes its tax out, so "See what to set aside"; else "Add what goes out" while
++ * Expenses is empty, then "See what is left each month" (Budget, 50/30/20).
++ */
++export function incomeWayOn({ business = false, ready = false, expenses = 0 } = {}) {
++  if (business && !ready) return { lede: "Nobody takes tax out of business income for you.", label: "See what to set aside \u203a", href: "#/taxes/self-employment" };
++  if (!expenses) return { lede: null, label: "Add what goes out \u203a", href: "#/cashflow/expenses" };
++  return { lede: null, label: "See what is left each month \u203a", href: "#/cashflow/budget-percent" };
++}
++
+ export function render(root, ctx) {
+   const { ui, fmt, store, plan } = ctx;
+   const cur = plan.meta.currency;
+@@ -57,8 +68,10 @@ export function render(root, ctx) {
+   if (d.count === 0) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "What comes in?"),
+-      ui.h("p", { class: "lede" }, "Add each source of money: your pay, a partner's pay, side work, rent you collect, a pension. The plan puts them all on a monthly footing whatever the pay schedule."),
+-      ui.h("p", { class: "muted small" }, people.length ? "Tip: use the amount on the pay stub before taxes; the tax pages will work out the rest." : "Tip: add the people first (Household > People) so each income can be tied to who earns it. It works without that too."),
++      // plain words, the people as a way there (p2-empty-intros-jargon: "monthly footing", a menu path as a sentence)
++      ui.h("p", { class: "lede" }, "Add what comes in: your pay, a partner's pay, side work, rent, a pension. Each is turned into a monthly amount."),
++      people.length ? ui.h("p", { class: "muted small" }, "Tip: use the amount on the pay stub before taxes; the tax pages work out the rest.")
++        : ui.h("p", { class: "muted small" }, ui.h("a", { href: "#/household/people" }, "Add the people first (optional) \u203a")),
+     ));
+   } else {
+     // typed pay is before tax; say so, and what reaches the bank (the Paycheck page's take-home), so nobody types take-home over it
+@@ -70,10 +83,15 @@ export function render(root, ctx) {
+     // one headline sentence (p2-income-first-view, 2026-11-26): what comes in before tax, what reaches the bank, and next year
+     // only when a raise is typed; the year, the business tax, untaxed and one-time amounts are one quiet tap away
+     const w = incomeHeadWords({ monthly: d.monthly, net, yearly: d.yearly, nextYear: d.nextYear }, (v) => fmt.money(v, cur));
++    // the one filled way on (p2-income-reaches-bank-missing-freelancer): business income with no paycheck has no tax taken out,
++    // so the way on is what to set aside; else what goes out, once, then what is left each month
++    const way = incomeWayOn({ business: d.active.some((x) => x.type === "business" && x.period !== "once"), ready: th.ready, expenses: (plan.expenses ?? []).length });
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, w.head),
+       w.bank ? ui.h("p", { class: "lede" }, w.bank) : null,
+-      w.next ? ui.h("p", { class: "muted small" }, w.next) : null));
++      way.lede ? ui.h("p", { class: "lede" }, way.lede) : null,
++      w.next ? ui.h("p", { class: "muted small" }, w.next) : null,
++      ui.row(ui.h("a", { class: "btn", href: way.href }, way.label))));
+     howBody = [
+       ui.h("p", {}, `${fmt.money(d.yearly, cur)} a year before tax. Each line counts at what it comes to in a month: pay every two weeks is 26 paychecks spread over 12 months.`),
+       net !== null ? ui.h("p", {}, biz > 0.5 ? `What reaches your bank is your pay after the tax taken out of it, plus the ${fmt.money(biz, cur)} a month of business income before its tax: you pay that tax yourself, four times a year.` : "What reaches your bank is your pay after the tax and anything else taken out of each paycheck (the Paycheck page shows how).") : null,
+diff --git a/modules/cashflow/paycheck/README.md b/modules/cashflow/paycheck/README.md
+index 6126157..4260cd9 100644
+--- a/modules/cashflow/paycheck/README.md
++++ b/modules/cashflow/paycheck/README.md
+@@ -39,6 +39,15 @@ month from their pay lines of `types` (salary, bonus, business) active today, a
+ line, and every line when this page cannot work its share out or no `today` is given, at `fallback` (the callers pass 75%, the
+ stress tests' `TAKE_HOME`). Disability and the Stress tests' job loss ask it, so their take-home is this page's.
+ 
++`bankOf(plan, { today })` -> `{ ready, paychecks, bank, other, onIncome }` (usability batch uw, track w5, 2026-12-07;
++p2-take-home-four-numbers): the two take-home figures side by side. `paychecks` = Σ over `compute().people` of
++`Math.round(monthly)` (the headline: job pay only, each earner's month rounded as their line says it, then added; e2-G4);
++`bank` = `takeHome().monthly` (Income's "reaches your bank": each salary after its paycheck, every other line as typed,
++business income before its own tax); `other` = `bank` − Σ unrounded `monthly` (what is not job pay: Bo's $600 of photography
++for the invented family, child support, a pension beside pay); `onIncome` = `ready` and `bank` < Income's `monthly` − 0.5
++(exactly when the Income page draws its bank line). Family 2026-11-13: 10,799 / 11,398.31 / 600.00. `compute()` and
++`takeHome()` are unchanged (three invariance digests read them whole), so this is a new export.
++
+ ## Formulas
+ - **Pay a paycheck** = the person's salaries a year ÷ paychecks.
+ - **Before tax**: the 401(k) (the plan's contributions ÷ paychecks); health, dental and vision insurance (typed); the HSA
+@@ -160,3 +169,22 @@ which opens by itself when one of them holds something); "How this is worked out
+ name that fold as it is called (`ownFold`, e2-P6): 'under "Set my own numbers"' (with two earners, 'under ... Ana's
+ paycheck'); compute's note quoting `w4Title` is said with the page's title in the view (compute is unchanged). "More on this" asks questions.
+ No figure changed (tests/ue-e2-invariance.test.mjs).
++
++## One take-home, said the same way as Income (usability batch uw, track w5, 2026-12-07; tests `tests/uw-w5-take-home.test.mjs`)
++- p2-take-home-four-numbers: the headline counts paychecks; Income's "reaches your bank" counts every income. With other income
++  (`bankOf().other` >= 1) the page says so: two or more earners read "About $10,799 a month lands in your account from your
++  paychecks." (`bankWords`; `headWords` keeps its meaning and is used otherwise), the per-earner lines stay (log 2026-11-26),
++  and under them one line (`otherWords`): "With business income before tax, $11,398 a month reaches your bank, as on Income."
++  ("With other income, ..." when none of it is business income; ", as on Income" only when Income draws that line). No amount
++  for the other income itself: $10,799 + $600 would read $1 off Income's $11,398. The line is two words shorter than the
++  brief's ("before its tax, about"): the page's word budget is 160 and it is at 160 for the family.
++- One filled button in every state: with paychecks "Check the tax from my pay ›" (Withholding check), right under the amber
++  "Two jobs: your employers may take too little tax." (which no longer has an outlined "Check my tax" of its own);
++  "Will my paychecks cover my tax bill?" left "More on this" (never twice), whose rows now name their pages (Work benefits,
++  Budget).
++- No paycheck (p2-paycheck-self-employed-empty), from Income's active lines, one-time left out (`noPayCase`): business income
++  only: "No paycheck: nobody takes tax out of self-employed pay." / "You pay that tax yourself, four times a year." /
++  "See what to set aside ›" (Self-employment tax); income but no pay from a job (the retired couple): "No pay from a job in
++  your plan, so there is no paycheck to show." / "What comes in, $6,000 a month before tax, is on Income." / "Open Income";
++  nothing going today: "No pay from a job yet." / "What comes out of each paycheck (savings, benefits, taxes) and what is left
++  for you." / the "Pay from a job" line / "Open Income". Pay tied to no adult keeps its words.
+diff --git a/modules/cashflow/paycheck/compute.js b/modules/cashflow/paycheck/compute.js
+index bbd723c..27e6aa5 100644
+--- a/modules/cashflow/paycheck/compute.js
++++ b/modules/cashflow/paycheck/compute.js
+@@ -293,6 +293,26 @@ export function takeHome(plan, params = {}) {
+   return { ready: people.length > 0, monthly: inc.monthly - salaryGross + salaryNet, grossMonthly: inc.monthly, salaryGrossMonthly: salaryGross, salaryNetMonthly: salaryNet, ratio, people: people.map(({ id, name, ratio: r }) => ({ id, name, ratio: r })), household };
+ }
+ 
++/**
++ * bankOf(plan, { today }) -> { ready, paychecks, bank, other, onIncome } (p2-take-home-four-numbers): the two take-home figures
++ * the app says, side by side, so Paycheck can say what it counts and give Income's figure beside it.
++ * paychecks = the sum over compute().people of Math.round(monthly) (the Paycheck headline: job pay only, each line rounded as
++ * said); bank = takeHome().monthly (Income's "reaches your bank": every income, each salary after its paycheck, every other line
++ * as typed, business income before its own tax); other = bank - the sum of the unrounded monthly (what is not job pay);
++ * onIncome = ready and bank < Income's monthly - 0.5 (exactly when the Income page draws its bank line).
++ */
++export function bankOf(plan, params = {}) {
++  const today = params.today ?? `${new Date().getFullYear()}-01-01`;
++  const th = takeHome(plan, { today });
++  const pc = compute(plan, { today });
++  const ps = pc.ready ? pc.people : [];
++  const paychecks = ps.reduce((t, p) => t + Math.round(p.monthly), 0);
++  const bank = th.monthly;
++  const other = bank - ps.reduce((t, p) => t + p.monthly, 0);
++  const onIncome = !!th.ready && bank < computeIncome(plan, { today }).monthly - 0.5;
++  return { ready: !!th.ready, paychecks, bank, other, onIncome };
++}
++
+ /**
+  * takeHomeOf(plan, { today, fallback, types }) -> (personId) => that person's take-home a month: each of their pay lines of
+  * `types` (salary, bonus and business income) active on `today`, a salary or a bonus at this page's own share (`takeHome().ratio`),
+diff --git a/modules/cashflow/paycheck/module.test.mjs b/modules/cashflow/paycheck/module.test.mjs
+index 697c47e..5234e31 100644
+--- a/modules/cashflow/paycheck/module.test.mjs
++++ b/modules/cashflow/paycheck/module.test.mjs
+@@ -1,6 +1,8 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { compute, withholdFederal, w4StatusFor, hundred, PAYROLL, takeHome, SUPPLEMENTAL } from "./compute.js";
++import { compute, withholdFederal, w4StatusFor, hundred, PAYROLL, takeHome, SUPPLEMENTAL, bankOf } from "./compute.js";
++import { renterDebtPlan } from "../../../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../../../qa/fixtures/retired-couple-plan.mjs";
+ import { FEDERAL } from "../../taxes/federal/data/federal.js";
+ import { PCT_METHOD } from "./data/withholding.js";
+ import { familyPlan } from "../../../qa/fixtures/family-plan.mjs";
+@@ -300,7 +302,8 @@ test("S11 (R17): after a save in an earner's \"Set my own numbers\", only that p
+   const states = (root) => Object.fromEntries(root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, !!e.open]));
+   const first = await renderPage(VIEW, familyPlan(TODAY), TODAY);
+   const h1 = first.root.all().find((e) => e.tagName === "H1");
+-  assert.ok(/^About \$[\d,]+ lands in your account each month\.$/.test(textOf(h1)), textOf(h1));
++  // (uw-w5: beside other income the headline says it counts paychecks)
++  assert.ok(/^About \$[\d,]+ a month lands in your account from your paychecks\.$/.test(textOf(h1)), textOf(h1));
+   const was = states(first.root);
+   assert.ok(Object.values(was).every((v) => !v), "every part shut at first");
+   const f = first.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "w4-p-ana").all().find((e) => e.tagName === "FORM");
+@@ -311,3 +314,15 @@ test("S11 (R17): after a save in an earner's \"Set my own numbers\", only that p
+   assert.deepEqual(states(next.root), { ...was, "w4-p-ana": true }, "only the part saved in is open");
+   assert.ok(next.text().includes("Ana's paycheck saved: take-home is now"), "the green line names the new take-home");
+ });
++
++test("bankOf (p2-take-home-four-numbers): the paychecks' figure, Income's bank figure and what is not job pay", () => {
++  const T = "2026-11-13";
++  const f = bankOf(familyPlan(T), { today: T });
++  // Ana 6,257 + Bo 4,542 (each rounded as said); every income after its paycheck, Bo's $600 of photography as typed
++  assert.equal(f.ready, true); assert.equal(f.paychecks, 10799); near(f.bank, 11398.31); near(f.other, 600); assert.equal(f.onIncome, true);
++  near(f.bank, takeHome(familyPlan(T), { today: T }).monthly, 1e-9);
++  const r = bankOf(renterDebtPlan(), { today: T });
++  assert.equal(r.paychecks, 2763); assert.ok(Math.abs(r.other) < 0.005, String(r.other));
++  const c = bankOf(retiredCouplePlan(), { today: T });
++  assert.equal(c.ready, false); assert.equal(c.paychecks, 0); assert.equal(c.onIncome, false);
++});
+diff --git a/modules/cashflow/paycheck/view.js b/modules/cashflow/paycheck/view.js
+index ab0dd86..b12ad9c 100644
+--- a/modules/cashflow/paycheck/view.js
++++ b/modules/cashflow/paycheck/view.js
+@@ -1,7 +1,8 @@
+ // modules/cashflow/paycheck/view.js -- DOM only. Each earner's paycheck as a pay stub in plain words: pay, what comes out
+ // before tax, the taxes, what comes out after, the take-home; where each $100 goes, when Social Security stops and the
+ // extra Medicare starts, what the employer adds; the W-4 and the deductions in a fold.
+-import { compute, W4_STATUSES, PERIOD_OF, w4Title } from "./compute.js";
++import { compute, W4_STATUSES, PERIOD_OF, w4Title, bankOf } from "./compute.js";
++import { compute as computeIncome } from "../income/compute.js";
+ import { nameOf, NameOf, NameIn, verbFor } from "../../../core/words.js";
+ import { part, parts, links } from "../../../core/ui/more.js";
+ 
+@@ -33,6 +34,33 @@ export function headWords(d, money) {
+   if (ps.length === 1) return `About ${money(ps[0].net)} lands in your account each payday.`;
+   return `About ${money(ps.reduce((t, p) => t + Math.round(p.monthly), 0))} lands in your account each month.`;
+ }
++/**
++ * Two or more earners beside other income (p2-take-home-four-numbers): the headline says it counts paychecks only, "About
++ * $10,799 a month lands in your account from your paychecks." (the same figure as headWords: each line rounded, then added).
++ */
++export function bankWords(paychecks, money) {
++  return `About ${money(paychecks)} a month lands in your account from your paychecks.`;
++}
++/**
++ * The line under the earners when other income reaches the bank too (bankOf().other >= 1): Income's "reaches your bank" figure,
++ * named as Income's when Income draws it; business income is said to be before its tax. No amount for the other income itself
++ * (paychecks + other would read $1 off Income's figure: the lines are rounded).
++ */
++export function otherWords(b, business, money) {
++  // (two words shorter than the brief's "before its tax, about": the page's word budget is 160)
++  return `With ${business ? "business income before tax" : "other income"}, ${money(b.bank)} a month reaches your bank${b.onIncome ? ", as on Income" : ""}.`;
++}
++/**
++ * The page with no paycheck to show (p2-paycheck-self-employed-empty), from the Income page's active lines (one-time left out):
++ * "business" every one is business income; "other" income but no pay from a job; "none" nothing comes in today.
++ */
++export function noPayCase(inc) {
++  const lines = (inc.active ?? []).filter((x) => x.period !== "once");
++  if (lines.length && lines.every((x) => x.type === "business")) return "business";
++  if (lines.length && !lines.some((x) => x.type === "salary")) return "other";
++  return "none";
++}
++
+ /** Where the page's own fold is named in its words (e2-P6: they named "Make it match my pay stub" and "Riley: W-4 and
+  * deductions", folds that do not exist): "Set my own numbers", and with two earners, whose. */
+ export const ownFold = (p, n = 1) => `"Set my own numbers"${n > 1 ? ` under ${NameOf(p.name)} paycheck` : ""}`;
+@@ -68,20 +96,47 @@ export function render(page, ctx) {
+   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
+ 
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your paycheck, from pay to take-home"),
+-      ui.h("p", { class: "lede" }, "What comes out of each paycheck and why: savings and benefits before tax, federal and state income tax, Social Security and Medicare, and what is left for you."),
+-      ui.h("p", { class: "muted small" }, d.why === "no-person" ? "Your pay is on the Income page, but not as an adult's: open it there and set Whose to the person paid." : "Add your pay on the Income page as \"Pay from a job\", with how often you are paid."),
+-      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Open Income"))));
++    const btn = (href, words) => ui.row(ui.h("a", { class: "btn", href }, words));
++    if (d.why === "no-person") {
++      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your paycheck, from pay to take-home"),
++        ui.h("p", { class: "lede" }, "What comes out of each paycheck and why: savings and benefits before tax, federal and state income tax, Social Security and Medicare, and what is left for you."),
++        ui.h("p", { class: "muted small" }, "Your pay is on the Income page, but not as an adult's: open it there and set Whose to the person paid."),
++        btn("#/cashflow/income", "Open Income")));
++      return;
++    }
++    // three cases, each said as what it is (p2-paycheck-self-employed-empty): self-employed pay has no paycheck; a pension or
++    // Social Security is not pay from a job; nothing yet
++    const inc = computeIncome(plan, { today });
++    const kind = noPayCase(inc);
++    root.append(kind === "business"
++      ? ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No paycheck: nobody takes tax out of self-employed pay."),
++        ui.h("p", { class: "lede" }, "You pay that tax yourself, four times a year."),
++        btn("#/taxes/self-employment", "See what to set aside \u203a"))
++      : kind === "other"
++        ? ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No pay from a job in your plan, so there is no paycheck to show."),
++          ui.h("p", { class: "lede" }, `What comes in, ${money(inc.monthly)} a month before tax, is on Income.`),
++          btn("#/cashflow/income", "Open Income"))
++        : ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No pay from a job yet."),
++          ui.h("p", { class: "lede" }, "What comes out of each paycheck (savings, benefits, taxes) and what is left for you."),
++          ui.h("p", { class: "muted small" }, "Add your pay on the Income page as \"Pay from a job\", with how often you are paid."),
++          btn("#/cashflow/income", "Open Income")));
+     return;
+   }
+   // ---------------------------------------------------------------- the answer first (ue-e2 item 3, p2-paycheck-redesign)
+   const twoW4 = twoJobsW4(d);
++  // what else reaches the bank (p2-take-home-four-numbers): the headline counts paychecks only; Income's figure counts every
++  // income, so with other income the page says what it counts and gives Income's figure beside it (bankOf, compute.js)
++  const b = bankOf(plan, { today });
++  const withOther = b.other >= 1;
++  const business = (computeIncome(plan, { today }).active ?? []).some((x) => x.type === "business" && x.period !== "once");
+   const hero = ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, headWords(d, money)),
++    ui.h("h1", {}, withOther && d.people.length > 1 ? bankWords(b.paychecks, money) : headWords(d, money)),
+     ...d.people.map((p) => ui.h("p", { class: "lede" }, earnerWords(p, money, d.people.length))),
+-    // two jobs on joint W-4s with Step 2 empty: one amber line where the answer is, the rest one tap away (How this is worked out)
+-    // its way on is the notice's own outlined 44 px button (e2-P9: "Check it" was a 68 by 19 link in the sentence)
+-    twoW4 ? ui.notice("warn", "Two jobs: your employers may take too little tax.", { action: { label: "Check my tax", run: () => (ctx.go ? ctx.go("taxes", "withholding") : (location.hash = "#/taxes/withholding")) } }) : null);
++    withOther ? ui.h("p", { class: "lede" }, otherWords(b, business, money)) : null,
++    // two jobs on joint W-4s with Step 2 empty: one amber line where the answer is, the rest one tap away (How this is worked out);
++    // its way on is the page's one filled button right under it (p2-take-home-four-numbers: it had its own outlined button)
++    twoW4 ? ui.notice("warn", "Two jobs: your employers may take too little tax.") : null,
++    ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Check the tax from my pay \u203a")));
+   root.append(hero);
+ 
+   for (const p of d.people) {
+@@ -176,9 +231,9 @@ export function render(page, ctx) {
+   ] });
+   if (how) root.append(how);
+   const deeper = links(ctx, [
+-    { href: "#/taxes/withholding", ask: "Will my paychecks cover my tax bill?" },
+-    { href: "#/career/benefits", ask: "Am I getting everything from my benefits?" },
+-    { href: "#/cashflow/budget", ask: "How much can each kind of spending take?" },
++    // (the Withholding check is the hero's button: never twice)
++    { href: "#/career/benefits", ask: "Am I getting everything from my benefits?", says: "Work benefits" },
++    { href: "#/cashflow/budget", ask: "How much can each kind of spending take?", says: "Budget" },
+   ]);
+   if (deeper) root.append(deeper);
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 95c2363..659a6c1 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -19,8 +19,8 @@
+   "cashflow/budget-percent": {"plan":{"words":250,"figs":30},"empty":{"figs":2},"checks":{"S17":5,"S18":3,"S19":1},"hero":50},
+   "cashflow/expenses": {"plan":{"figs":24},"checks":{"S18":2}},
+   "cashflow/forecast": {"plan":{"figs":26},"checks":{"S17":1,"S18":3,"S19":1},"hero":50},
+-  "cashflow/income": {"plan":{"figs":21},"checks":{"S18":3,"S19":1},"hero":60},
+-  "cashflow/paycheck": {"plan":{"figs":21},"checks":{"S17":6,"S18":2,"S19":2},"hero":50},
++  "cashflow/income": {"plan":{"figs":21}},
++  "cashflow/paycheck": {"plan":{"figs":20}},
+   "cashflow/recurring": {"checks":{"S17":9,"S18":3}},
+   "cashflow/shared-costs": {"checks":{"S18":2}},
+   "cashflow/sinking-funds": {"checks":{"S18":2,"S19":2},"hero":50},
+diff --git a/tests/ue-e2-fix-paycheck.test.mjs b/tests/ue-e2-fix-paycheck.test.mjs
+index a45e9f3..359c1fb 100644
+--- a/tests/ue-e2-fix-paycheck.test.mjs
++++ b/tests/ue-e2-fix-paycheck.test.mjs
+@@ -31,9 +31,11 @@ test("Paycheck (e2-P9, e2-P14, e2-G4): a button for the two-jobs line; three box
+   const warn = r.root.all().find((e) => /\bnotice warn\b/.test(e.className || ""));
+   assert.ok(warn, "the family's two-jobs line");
+   assert.ok(!warn.all().some((e) => e.tagName === "A"), "no small link in the sentence");
+-  const b = warn.all().find((e) => e.tagName === "BUTTON");
+-  assert.equal(textOf(b), "Check my tax");
+-  assert.match(b.className, /\bsecondary\b/);
++  // (uw-w5: the line's way on is the page's one filled button right under it, no longer an outlined button of its own)
++  assert.ok(!warn.all().some((e) => e.tagName === "BUTTON"), "no button of its own");
++  const kids = warn.parentNode.children, b = kids[kids.indexOf(warn) + 1].all().find((e) => e.tagName === "A");
++  assert.equal(textOf(b), "Check the tax from my pay \u203a");
++  assert.match(b.className, /\bbtn\b/);
+   const form = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "w4-p-ana").all().find((e) => e.tagName === "FORM");
+   const more = form.all().find((e) => e.tagName === "DETAILS" && /\bform-more\b/.test(e.className || ""));
+   assert.ok(more && !more.open, "More options, shut");
+diff --git a/tests/ue-e2-month.test.mjs b/tests/ue-e2-month.test.mjs
+index 69951c3..d6d5d91 100644
+--- a/tests/ue-e2-month.test.mjs
++++ b/tests/ue-e2-month.test.mjs
+@@ -80,7 +80,8 @@ test("Paycheck (3): the headline is what lands in the bank, one line per earner
+   assert.equal(takenWords(542, 470, money), "tax $542, savings and benefits $470");
+   const r = await renderPage(url("paycheck"), familyPlan(T), T);
+   const t = r.text();
+-  assert.ok(t.indexOf("lands in your account each month") < t.indexOf("Two jobs: your employers may take too little tax."), "the answer before the warning");
++  // (uw-w5: beside Bo's photography the family's headline says it counts paychecks only)
++  assert.ok(t.indexOf("lands in your account from your paychecks") < t.indexOf("Two jobs: your employers may take too little tax."), "the answer before the warning");
+   assert.ok(shutParts(r.root).some((d) => textOf(d).includes("W-4 Step 4(b)")), "the W-4 boxes are inside a shut part");
+   const shut = shutParts(r.root).map((d) => textOf(d)).join(" ");
+   assert.ok(shut.includes("$3,900.00") && shut.includes("These paychecks assume both W-4s"), "the stub with cents and the long W-4 note wait one tap away");
+diff --git a/tests/uw-w5-take-home.test.mjs b/tests/uw-w5-take-home.test.mjs
+new file mode 100644
+index 0000000..d5fb310
+--- /dev/null
++++ b/tests/uw-w5-take-home.test.mjs
+@@ -0,0 +1,114 @@
++// uw-w5 (p2-take-home-four-numbers, p2-paycheck-self-employed-empty, p2-income-reaches-bank-missing-freelancer,
++// p2-empty-intros-jargon): Paycheck says what its headline counts and gives Income's "reaches your bank" figure beside it;
++// each page with no paycheck says why; one filled button on each first view.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { loadApp, draw, count, TODAY } from "../qa/first-view-lib.mjs";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import { textOf } from "../qa/fixtures/fake-dom.mjs";
++import { compute as sharedCosts } from "../modules/cashflow/shared-costs/compute.js";
++import { bankOf, takeHome } from "../modules/cashflow/paycheck/compute.js";
++import { bankWords, otherWords, noPayCase } from "../modules/cashflow/paycheck/view.js";
++import { incomeWayOn } from "../modules/cashflow/income/view.js";
++
++const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++const HOUSES = ["family", "renterDebt", "retiredCouple", ...ARCHETYPES.map((a) => a.id)];
++let app = null;
++const ready = async () => {
++  if (app) return app;
++  app = await loadApp();
++  for (const a of ARCHETYPES) app.plans[a.id] = app.migrate(structuredClone(a.build()));
++  // a freelancer whose only income is business income (invented)
++  const free = app.migrate(structuredClone(ARCHETYPES[0].build()));
++  const me = free.household.people[0].id;
++  free.income = [{ id: "i-free", name: "Design work", type: "business", amount: 5200, period: "monthly", personId: me, taxable: true }];
++  app.plans.freelancer = free;
++  // the family's pay starting next year only: nothing comes in today
++  const later = structuredClone(app.plans.family);
++  later.income = later.income.map((x) => ({ ...x, startDate: "2027-06-01" }));
++  app.plans.later = later;
++  return app;
++};
++const words = (r) => r.root.all().filter((e) => /^(H1|P)$/.test(e.tagName) && e.closest?.(".hero")).map(textOf);
++const bankOn = (r) => { for (const t of words(r)) { const m = /About (\$[\d,]+) reaches your bank\./.exec(t); if (m) return m[1]; } return null; };
++const dollars = (s) => Number(String(s).replace(/[$,]/g, ""));
++
++test("bankWords, otherWords, noPayCase, incomeWayOn: the words", () => {
++  assert.equal(bankWords(10799, money), "About $10,799 a month lands in your account from your paychecks.");
++  assert.equal(otherWords({ bank: 11398.31, onIncome: true }, true, money), "With business income before tax, $11,398 a month reaches your bank, as on Income.");
++  assert.equal(otherWords({ bank: 6916.02, onIncome: false }, false, money), "With other income, $6,916 a month reaches your bank.");
++  const line = (type, period = "monthly") => ({ type, period });
++  assert.equal(noPayCase({ active: [line("business"), line("business")] }), "business");
++  assert.equal(noPayCase({ active: [line("pension"), line("social"), line("other", "once")] }), "other");
++  assert.equal(noPayCase({ active: [line("business"), line("pension")] }), "other");
++  assert.equal(noPayCase({ active: [] }), "none");
++  assert.equal(noPayCase({ active: [line("other", "once")] }), "none");
++  assert.equal(incomeWayOn({ business: true, ready: false }).href, "#/taxes/self-employment");
++  assert.equal(incomeWayOn({ business: true, ready: true, expenses: 0 }).href, "#/cashflow/expenses");
++  assert.equal(incomeWayOn({ business: false, ready: true, expenses: 3 }).label, "See what is left each month ›");
++});
++
++test("(a) wherever Income says what reaches your bank, Paycheck says the same dollars", async () => {
++  await ready();
++  let seen = 0;
++  for (const who of HOUSES) {
++    const inc = await draw("cashflow/income", who), pc = await draw("cashflow/paycheck", who);
++    assert.equal(inc.error ?? pc.error, null, who);
++    const x = bankOn(inc);
++    if (!x) continue;
++    seen++;
++    const said = words(pc).join(" ");
++    const b = bankOf(app.plans[who], { today: TODAY });
++    if (said.includes(x)) continue;
++    // two earners and no other income: the headline adds the rounded lines (log e2-G4), so within $1
++    assert.ok(b.other < 1, `${who}: Paycheck should say ${x}: ${said}`);
++    const m = /About (\$[\d,]+) lands in your account each month\./.exec(said);
++    assert.ok(m && Math.abs(dollars(m[1]) - dollars(x)) <= 1, `${who}: ${said} against ${x}`);
++  }
++  assert.ok(seen >= 12, `bank lines seen: ${seen}`);
++  // the family, as the finding has it
++  const fam = words(await draw("cashflow/paycheck", "family"));
++  assert.equal(fam[0], "About $10,799 a month lands in your account from your paychecks.");
++  assert.ok(fam.includes("With business income before tax, $11,398 a month reaches your bank, as on Income."), fam.join(" | "));
++  const rd = words(await draw("cashflow/paycheck", "renterDebt"));
++  assert.ok(!rd.some((t) => /reaches your bank/.test(t)), "no other income: no line");
++});
++
++test("(b) Sharing costs' total, from take-home, is Income's bank figure to the dollar", async () => {
++  await ready();
++  let seen = 0;
++  for (const who of HOUSES) {
++    const d = sharedCosts(app.plans[who], { today: TODAY });
++    if (!d.ready || !(d.leftOut < 0.5) || d.basis !== "take-home") continue;
++    const x = bankOn(await draw("cashflow/income", who));
++    assert.ok(x, `${who}: Income draws a bank line`);
++    assert.equal(Math.round(d.total), dollars(x), who);
++    assert.equal(Math.round(d.total), Math.round(takeHome(app.plans[who], { today: TODAY }).monthly), who);
++    seen++;
++  }
++  assert.ok(seen >= 1);
++});
++
++test("(c) one filled button: each Paycheck with no paycheck, the two-jobs state, and Income", async () => {
++  await ready();
++  const cases = [["freelancer", "No paycheck: nobody takes tax out of self-employed pay.", "See what to set aside ›"],
++    ["retiredCouple", "No pay from a job in your plan, so there is no paycheck to show.", "Open Income"],
++    ["empty", "No pay from a job yet.", "Open Income"], ["later", "No pay from a job yet.", "Open Income"]];
++  for (const [who, head, btn] of cases) {
++    const r = await draw("cashflow/paycheck", who);
++    const w = words(r);
++    assert.equal(w[0], head, who);
++    assert.equal(count(r.root).filled, 1, who);
++    assert.equal(textOf(r.root.all().find((e) => e.tagName === "A" && /\bbtn\b/.test(e.className))), btn, who);
++    assert.ok(w.slice(1).join(" ").split(/\s+/).length <= 40, who);
++  }
++  assert.ok(words(await draw("cashflow/paycheck", "retiredCouple")).includes("What comes in, $6,000 a month before tax, is on Income."));
++  const fam = await draw("cashflow/paycheck", "family");
++  assert.ok(fam.root.all().some((e) => /\bnotice warn\b/.test(e.className || "")), "the family's two-jobs line");
++  assert.equal(count(fam.root).filled, 1);
++  assert.ok(!textOf(fam.root).includes("Will my paychecks cover my tax bill?"), "the Withholding check is the button, never twice");
++  for (const who of ["family", "renterDebt", "retiredCouple", "freelancer", "empty"]) assert.equal(count((await draw("cashflow/income", who)).root).filled, 1, `income ${who}`);
++  const fi = words(await draw("cashflow/income", "freelancer"));
++  assert.ok(fi.includes("Nobody takes tax out of business income for you."), fi.join(" | "));
++  assert.ok(!words(await draw("cashflow/income", "family")).some((t) => /Nobody takes tax/.test(t)), "never beside a salary");
++});

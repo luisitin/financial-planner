@@ -1,4 +1,4 @@
-# Manifest (2026-12-07 13:27 UTC)
+# Manifest (2026-12-07 13:37 UTC)
 
 Shared branch tip when this was made: af7d3f0; main: af7d3f0
 
@@ -167,8 +167,8 @@ worktree: $SP/uxb/uv/v2/wt
 base (a commit on the shared branch): 6bcfe71
 head when packaged: 6bcfe71
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
+tree: 0a8a-419f-0de8-38e9-79dd-d7a0-5eae-6f0e-d6bd-fecb
 
 ### code/uxb/uv/v3/wt
 worktree: $SP/uxb/uv/v3/wt
@@ -191,8 +191,8 @@ worktree: $SP/uxb/uv/v5/wt
 base (a commit on the shared branch): 6bcfe71
 head when packaged: 6bcfe71
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c3fd-8d2a-7f7b-b46e-0413-17ed-298a-392b-5727-003d
+files with unsaved edits: 11 (uncommitted.diff, on top, git apply --index)
+tree: cbd3-fc99-c22c-465f-caa9-9727-8aef-ec01-e4d4-919b
 
 ### code/uxb/uv/v6/wt
 worktree: $SP/uxb/uv/v6/wt
@@ -223,8 +223,8 @@ worktree: $SP/uxb/uw/w3/wt
 base (a commit on the shared branch): 94f61ef
 head when packaged: 94f61ef
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+files with unsaved edits: 5 (uncommitted.diff, on top, git apply --index)
+tree: 1a6c-8f96-4d61-ac0c-6808-19a5-ca1d-dc8c-2e6a-43c9
 
 ### code/uxb/uw/w4/wt
 worktree: $SP/uxb/uw/w4/wt
@@ -239,8 +239,8 @@ worktree: $SP/uxb/uw/w5/wt
 base (a commit on the shared branch): 94f61ef
 head when packaged: 94f61ef
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: b693-b058-666a-7dd9-8ba0-6299-953c-335f-ffb3-0ef1
+files with unsaved edits: 11 (uncommitted.diff, on top, git apply --index)
+tree: 6311-abb5-3134-2d3f-97dc-473c-e122-3998-0502-3a78
 
 ### code/uxb/uw/w6/wt
 worktree: $SP/uxb/uw/w6/wt
@@ -346,15 +346,19 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uu/u6/wt/commits/0002-Tax-year-by-year-one-sentence-with-the-start-ages-no.patch
 - code/uxb/uv/v1/wt/BASE.txt
 - code/uxb/uv/v2/wt/BASE.txt
+- code/uxb/uv/v2/wt/uncommitted.diff
 - code/uxb/uv/v3/wt/BASE.txt
 - code/uxb/uv/v4/wt/BASE.txt
 - code/uxb/uv/v5/wt/BASE.txt
+- code/uxb/uv/v5/wt/uncommitted.diff
 - code/uxb/uv/v6/wt/BASE.txt
 - code/uxb/uw/w1/wt/BASE.txt
 - code/uxb/uw/w2/wt/BASE.txt
 - code/uxb/uw/w3/wt/BASE.txt
+- code/uxb/uw/w3/wt/uncommitted.diff
 - code/uxb/uw/w4/wt/BASE.txt
 - code/uxb/uw/w5/wt/BASE.txt
+- code/uxb/uw/w5/wt/uncommitted.diff
 - code/uxb/uw/w6/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
@@ -472,6 +476,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-mix5-note.py
 - sp/land-note-common2.py
 - sp/land-note-common3.py
+- sp/land-note-extra.py
 - sp/land-track-us.sh
 - sp/land-track.sh
 - sp/land-ua-note.py
@@ -1044,6 +1049,8 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uw-args.json
 - sp/uxb/uw-claim.txt
 - sp/uxb/uw-tracks.json
+- sp/uxb/uw/w5/build.md
+- sp/uxb/uw/w5/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js

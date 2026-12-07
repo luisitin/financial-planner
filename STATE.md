@@ -9,7 +9,22 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 13:28 UTC (newest)**
+**Update 2026-12-07 13:37 UTC (newest)**
+
+- BUILDING since 13:33 UTC, two waves side by side: uv = workflow wbexphrzb (run wf_a6b1ceec-2f7, keys v1 to v6) and uw = workflow
+  whqhhqcyn (run wf_a8b8c7bb-9e8, keys w1 to w6). The five-hour window began 13:30 UTC (resets 18:30 UTC); week 60% at 13:32 UTC.
+  When a wave returns: read it (`python3 $SP/uxb/wave-read.py <output>`), fix findings, write its notes script on the model of
+  `$SP/land-uu-note.py`, dry-run in `$SP/note-try`, land with `land-mix-run.sh uv:v1,...,uv:v6 <commits> "<subject>" <note.py>`.
+- Side income against Small business, settled (scripts `$SP/side-vs-biz.mjs`, `$SP/side-vs-biz2.mjs`): the freelancer's $242 is the state
+  part (Side income: rate x profit; Small business: rate x (profit less half the self-employment tax)); job j149 in plan4.json moves
+  Side income to Small business's base, to build AFTER uw has landed (j123 = w4 is rewriting that page now). The family's $30 is in the
+  other builder's folder (taxes/self-employment passes the 20% business deduction as an adjustment, so AGI and the child care
+  credit's rate move): `$SP/note-to-a.txt` is the message for claude-a; add it to the workboard with the next landing's notes
+  (`$SP/land-note-extra.py` has extra(root, stamp, text): exec it at the end of the notes script and call
+  extra(sys.argv[1], sys.argv[2], open(SP + "/note-to-a.txt").read().strip())).
+- plan4.json holds 52 jobs (j98 to j149).
+
+**Update 2026-12-07 13:28 UTC**
 
 - Batch uu is LIVE: 94f61ef76399 at 7:21 AM CST Mon 7 Dec (193,379 tests, 0 fail, live-check OK on 169 pages; five jobs, six commits;
   notes script `$SP/land-uu-note.py`, log `$SP/uu-run.log`). main = branch = af7d3f0cfcc5 (the claim of batch uw, workboard only).
