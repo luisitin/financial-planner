@@ -1,4 +1,4 @@
-# Manifest (2026-12-07 20:52 UTC)
+# Manifest (2026-12-07 20:55 UTC)
 
 Shared branch tip when this was made: 0c07ebd; main: 0c07ebd
 
@@ -401,16 +401,16 @@ worktree: $SP/uxb/uz/z1/wt
 base (a commit on the shared branch): 33b8524
 head when packaged: 33b8524
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
-tree: 9ccd-dad4-737d-cc53-e955-6f7a-69ff-6181-706f-38aa
+files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+tree: 17e7-b974-58c6-1d38-6f7c-a8d5-a571-5bfc-3955-bcea
 
 ### code/uxb/uz/z10/wt
 worktree: $SP/uxb/uz/z10/wt
 base (a commit on the shared branch): 33b8524
 head when packaged: 33b8524
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+files with unsaved edits: 5 (uncommitted.diff, on top, git apply --index)
+tree: 7e53-96b2-1b11-2c91-bd49-efc6-88ad-af82-1b89-8329
 
 ### code/uxb/uz/z11/wt
 worktree: $SP/uxb/uz/z11/wt
@@ -441,8 +441,8 @@ worktree: $SP/uxb/uz/z2/wt
 base (a commit on the shared branch): 33b8524
 head when packaged: 33b8524
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
-tree: 45b4-8613-921a-8ccb-cfd2-f450-ebaa-1bfd-e3b7-e235
+files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+tree: 4a4a-39d3-574c-f89d-a5ef-efe0-369e-3f22-8987-3816
 
 ### code/uxb/uz/z3/wt
 worktree: $SP/uxb/uz/z3/wt
@@ -497,8 +497,8 @@ worktree: $SP/uxb/uz/z9/wt
 base (a commit on the shared branch): 33b8524
 head when packaged: 33b8524
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+files with unsaved edits: 5 (uncommitted.diff, on top, git apply --index)
+tree: 7e53-96b2-1b11-2c91-bd49-efc6-88ad-af82-1b89-8329
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -664,6 +664,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uz/z1/wt/BASE.txt
 - code/uxb/uz/z1/wt/uncommitted.diff
 - code/uxb/uz/z10/wt/BASE.txt
+- code/uxb/uz/z10/wt/uncommitted.diff
 - code/uxb/uz/z11/wt/BASE.txt
 - code/uxb/uz/z12/wt/BASE.txt
 - code/uxb/uz/z13/wt/BASE.txt
@@ -676,6 +677,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uz/z7/wt/BASE.txt
 - code/uxb/uz/z8/wt/BASE.txt
 - code/uxb/uz/z9/wt/BASE.txt
+- code/uxb/uz/z9/wt/uncommitted.diff
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -1486,6 +1488,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uz-args.json
 - sp/uxb/uz-claim.txt
 - sp/uxb/uz-tracks.json
+- sp/uxb/uz/z9/build.md
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md

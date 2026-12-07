@@ -66,8 +66,22 @@ index 25247b2..a1889d5 100644
 +  const any = ["accounts", "income", "expenses"].some((k) => L(plan, k).length > 0);
 +  return !p.started && any ? "has-data" : "new";
 +}
+diff --git a/modules/overview/setup/module.test.mjs b/modules/overview/setup/module.test.mjs
+index fb88b71..6cd1fea 100644
+--- a/modules/overview/setup/module.test.mjs
++++ b/modules/overview/setup/module.test.mjs
+@@ -2866,7 +2866,8 @@ test("FL-SETUP view parts: the reveal, retired words, reload drafts and a phone
+   // F8: drafts survive a reload of the tab, in sessionStorage only
+   assert.ok(view.includes('const DRAFT_KEY = "planner.setup.drafts";') && view.includes("sessionStorage") && !/localStorage/.test(view));
+   // the summary's sentence as the Dashboard says it: never "The moves below" with no moves below
+-  assert.ok(view.includes("calmHeadline(st.headline, { underWay: !ps.complete })"));
++  // (uz-z1: with the Dashboard's own underWay, inside doneHead, so both pages say one sentence)
++  assert.ok(view.includes("const calm = calmHeadline(st.headline, { underWay });") && view.includes("underWay: !!ps && ps.started && !ps.complete && !!ps.next"));
+   // layperson walk: a fixed year takes its held-Continue message away; a retiree is asked for a pension or Social Security
+   assert.ok(view.includes("if (!bad) dropAsk();") && fs.readFileSync(fileURLToPath(new URL("./compute.js", import.meta.url)), "utf8").includes('"your pension or Social Security"'));   // (C5 B9: tileWhy's words)
+   // breaker 2026-11-11: a Save from a tile before the end never marks the questions finished; debt-free drops the debt goal;
 diff --git a/modules/overview/setup/view.js b/modules/overview/setup/view.js
-index d12e323..e690c0d 100644
+index d12e323..609341b 100644
 --- a/modules/overview/setup/view.js
 +++ b/modules/overview/setup/view.js
 @@ -15,7 +15,7 @@ import {
@@ -99,7 +113,7 @@ index d12e323..e690c0d 100644
  .su-root .su-add-wrap .su-add { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; font-weight: 600; font-size: var(--fs-sm); }
  .su-h2 { font-size: var(--fs-lg); margin: 0 0 12px; }
  /* the first answer screen's rows, drawn like the Dashboard's (ub-b1, j1-reveal-layout) */
-@@ -447,6 +453,30 @@ export function ssQuietWords(est, fra, money, { works = true } = {}) {
+@@ -447,6 +453,33 @@ export function ssQuietWords(est, fra, money, { works = true } = {}) {
    if (!(est > 0) || !fra) return works ? "We'll estimate it from your pay" : "We'll estimate it";
    return `We'll estimate it: about ${money(est)} a month from ${fra.years}${fra.months ? ` and ${fra.months} months` : ""}`;
  }
@@ -114,14 +128,17 @@ index d12e323..e690c0d 100644
 + */
 +export const DONE_FILLER = "A few more answers will fill this in.";
 +export const DONE_ROUGH = "Rough is fine: you can change any of these.";
-+export function doneHead(st, { underWay = false, who = "", any = true, known = 0, cushionOpen = false, spendTyped = false } = {}) {
-+  const m0 = st?.moves?.[0];
++export function doneHead(st = {}, { underWay = false, who = "", any = true, known = 0, cushionOpen = false, spendTyped = false } = {}) {
++  const m0 = st.moves?.[0];
 +  const move = m0 && m0.title && m0.href ? { title: m0.title, href: m0.href, words: `First move: ${m0.title}` } : null;
 +  const stand = known >= 2 ? `Here is where you stand${who}.` : `You're set up${who}. A few more answers fill this in.`;
-+  const calm = () => calmHeadline(st?.headline, { underWay });
-+  if (!any) return { head: "You're set up. The numbers come next.", line: spendTyped ? "A few more answers will fill this in. Each row says what it needs." : cushionOpen && /emergency fund/i.test(st?.headline ?? "") ? (st.spare !== null && st.spare >= 0 ? "Your month works. Add your savings to see your emergency fund." : "Add your savings to see your emergency fund.") : calm(), move };
-+  if (cushionOpen && /emergency fund/i.test(st?.headline ?? "")) return { head: stand, line: st.spare !== null && st.spare >= 0 ? "Your month works. Add your savings to see your emergency fund." : "Add your savings to see your emergency fund.", move };
-+  const verdict = !st?.headline || st.headline === DONE_FILLER ? null : String(calm() ?? "").trim() || null;
++  const head0 = !any ? "You're set up. The numbers come next." : stand;
++  // the three lines that are not verdicts, as they were
++  const said = !any && spendTyped ? "A few more answers will fill this in. Each row says what it needs." : cushionOpen && /emergency fund/i.test(st.headline ?? "") ? (st.spare !== null && st.spare >= 0 ? "Your month works. Add your savings to see your emergency fund." : "Add your savings to see your emergency fund.") : null;
++  if (said) return { head: head0, line: said, move };
++  const calm = calmHeadline(st.headline, { underWay });
++  if (!any) return { head: head0, line: calm, move };
++  const verdict = !st.headline || st.headline === DONE_FILLER ? null : String(calm ?? "").trim() || null;
 +  if (!verdict) return { head: stand, line: DONE_ROUGH, move };
 +  const short = verdict.split(/\s+/).filter(Boolean).length <= 12;
 +  if (known >= 2 && short) return { head: verdict, line: move ? null : DONE_ROUGH, move };
@@ -130,7 +147,7 @@ index d12e323..e690c0d 100644
  /** The card's "What you pay a month": "Type my own" is on when a payment is in the box (a figure or a slip), else "The minimum". Pure. */
  export const cardOwnStart = (x) => (typeof x?.payOwn === "boolean" ? x.payOwn : String(x?.payment ?? "").trim() !== "");
  /** A rate box's text that cannot be read as typed ("2o", "1.2.5"); a trailing % is fine. Pure (b1-P6: "2o" became 2% unseen). */
-@@ -835,7 +865,9 @@ export function render(page, ctx) {
+@@ -835,7 +868,9 @@ export function render(page, ctx) {
        try { input.setSelectionRange(p, p); } catch { /* not focused */ }
        onValue(input.value);
      });
@@ -141,7 +158,7 @@ index d12e323..e690c0d 100644
    };
    // `typo`: a letter is kept as typed and said in red, as in a money box, and Continue stops on it (b1-P6: "2o" became 2%)
    const pctIn = (value, onValue, label, placeholder, { typo = false } = {}) => {
-@@ -999,15 +1031,19 @@ export function render(page, ctx) {
+@@ -999,15 +1034,19 @@ export function render(page, ctx) {
          add(card, ui.h("div", { class: "su-end" }, ui.h("button", { type: "button", onClick: () => go("done") }, "See where I stand"), ui.h("button", { type: "button", class: "secondary", onClick: () => go("you") }, "Go through every question again")));
          return;
        }
@@ -164,7 +181,7 @@ index d12e323..e690c0d 100644
        add(card, btns);
      },
  
-@@ -1115,7 +1151,8 @@ export function render(page, ctx) {
+@@ -1115,7 +1154,8 @@ export function render(page, ctx) {
                if (moneyTypo(x.amount)) { live.textContent = ""; if (whyEl) whyEl.hidden = true; return; }
                live.classList.toggle("su-warn", n > 0 && !x.period);
                live.textContent = n > 0 && !x.period ? "Tap how often it comes." : n > 0 ? (x.period === "annual" ? `That's about ${money(perYear(n, x.period) / 12)} a month.${x.autoYear ? " Not a year's pay? Tap how often it comes." : ""}` : `That's about ${money(perYear(n, x.period))} a year.`)
@@ -174,7 +191,7 @@ index d12e323..e690c0d 100644
              };
              const label0 = named(p, by === "self" ? "what the work brings in" : bank ? "what reaches the bank" : "pay before tax") ?? (by === "self" ? "What your work brings in, before tax" : bank ? "What reaches your bank" : "Pay before tax");
              // (typed $12,000 or more with no How often: "A year" goes on by itself, and off again if the figure drops; j1-howoften-drop)
-@@ -1425,12 +1462,17 @@ export function render(page, ctx) {
+@@ -1425,12 +1465,17 @@ export function render(page, ctx) {
          const shares = {};
          const nameOf = (id) => { const x = ad.find((a) => a.id === id); return x ? (x.name === "Me" ? "You" : x.name) : ""; };
          const hintFor = (a, id) => (tapQ && !v.joint && a.retire[id] > 0 ? "Is it yours alone or both of yours? Answer just below this box." : "");
@@ -193,7 +210,7 @@ index d12e323..e690c0d 100644
            // a year we cannot use is said under the box, and holds Continue once (check)
            if (b.year) { const yw = yearWords(v.bought, yearLeft); if (yw) b.sub.textContent = yw; b.sub.dataset.words = yw ?? ""; }
            if (g?.ask && b.retire) ask = g.ask;
-@@ -1570,10 +1612,15 @@ export function render(page, ctx) {
+@@ -1570,10 +1615,15 @@ export function render(page, ctx) {
          const r = reflect(p2, "have-amounts");
          if (!r) return null;
          // nothing invested: "in the bank", not "saved and invested" (j1-words 4)
@@ -212,7 +229,7 @@ index d12e323..e690c0d 100644
        };
        // a slip in the dollars box ("5" meant as 5% of pay), or a year we cannot use, holds Continue once, as the spending screen does
        const check = () => { for (const t of card.querySelectorAll("[data-words]")) if (t.dataset.words) return t.dataset.words; return null; };
-@@ -1638,6 +1685,10 @@ export function render(page, ctx) {
+@@ -1638,6 +1688,10 @@ export function render(page, ctx) {
          let tapBuilt = false, yearLeft = false;
          // the mortgage: is the tax and insurance inside the typed payment? asked once, under the payment (2026-11-07, lane 1 item 3)
          const escWrap = o.key === "mortgage" && guessing ? ui.h("div", { hidden: true }) : null;
@@ -223,7 +240,7 @@ index d12e323..e690c0d 100644
          const drawEsc = () => {
            if (!escWrap) return;
            delete boxes.escrowAmount;
-@@ -1648,6 +1699,11 @@ export function render(page, ctx) {
+@@ -1648,6 +1702,11 @@ export function render(page, ctx) {
          };
          const refresh = () => {
            const args = oweArgs(plan, x, o.key, { askHome, today });
@@ -235,7 +252,7 @@ index d12e323..e690c0d 100644
            // asked once a payment is typed, and kept while it has an answer; left untapped it is "Not sure", drawn chosen, as the
            // screen promises (ub-b1, j2-F39: untapped counted as "No" and the payoff moved eight years)
            if (escWrap) {
-@@ -1756,8 +1812,8 @@ export function render(page, ctx) {
+@@ -1756,8 +1815,8 @@ export function render(page, ctx) {
          };
          draw();
          add(card, group(`${o.icon} ${o.label}`,
@@ -246,7 +263,7 @@ index d12e323..e690c0d 100644
        }
        firstGroup();
        const words = (p2) => {
-@@ -1982,6 +2038,8 @@ export function render(page, ctx) {
+@@ -1982,6 +2041,8 @@ export function render(page, ctx) {
          if (totalInput) {
            const t = Math.round(typedSum + rows.reduce((x, s) => x + (grey[s.key] ?? 0), 0));
            totalInput.placeholder = t > 0 ? groupDigits(String(t)) : "";
@@ -255,7 +272,7 @@ index d12e323..e690c0d 100644
            totalInput.setAttribute("aria-label", `${sumLabel}${t > 0 ? `, leave blank to use our guess of about ${symbol}${groupDigits(String(t))}` : ""}`);
          }
          totalEl.textContent = money(own + ours + base.existing + base.loanPayments);
-@@ -2333,9 +2391,11 @@ export function render(page, ctx) {
+@@ -2333,9 +2394,11 @@ export function render(page, ctx) {
      // half or more of one side is our guesses: the figure, said as partly ours, calm (never "a solid base" on guesses)
      // (each open tile's "Needs ..." is standing().tileWhy: what is really missing, the same reason the Dashboard can read; C5 B9)
      const why = st.tileWhy ?? {};
@@ -268,7 +285,7 @@ index d12e323..e690c0d 100644
          : st.homeMissing ? fig("calm", "What you own, minus what you owe", st.netWorth, "Your home's value is not in yet, so only the mortgage counts.", "Add your home ›", setupHref("owe-amounts"))
            : fig("calm", "What you own, minus what you owe", st.netWorth, "Common while loans or cards are being paid off. It grows as you pay them down.", "● Grows as the loans shrink");
      const spareOne = hasSpend !== hasPay;
-@@ -2372,9 +2432,13 @@ export function render(page, ctx) {
+@@ -2372,9 +2435,13 @@ export function render(page, ctx) {
      // (j-first-renter/x-1); no retirement savings on file: the link opens "What do you have?", where Retirement is ticked (x-2)
      // (an answer that stands without the Social Security not in yet, standing().withoutSs: the tile gives it, as the Dashboard and
      // Will the money last? do, and names whose Social Security it leaves out; z1, overview/setup lastsWithoutSs)
@@ -282,7 +299,7 @@ index d12e323..e690c0d 100644
        : st.retireSavingsUnknown ? fig("open", "Retirement", "Not known yet", "Needs your retirement savings.", "Add them ›", setupHref("have"))
        // its spending is mostly our guesses: the verdict word, calm, never "Short at 65" in amber on guesses alone
        : st.retireGuessed ? fig("calm", "Retirement", st.retire.verdict === "on track" ? "On track" : st.retire.verdict === "tight" ? "Tight" : "Needs a look", retireTileWords(st), "● Our guesses for now", retireGuessAsk(st).href ?? setupHref(retireGuessAsk(st).id))
-@@ -2388,18 +2452,19 @@ export function render(page, ctx) {
+@@ -2388,18 +2455,19 @@ export function render(page, ctx) {
      // the link's whole name: the arrow is drawn, not read (hb1 fix M2)
      const ssAdd = retireTileAdd(st, plan);
      const figs = [nwFig, spareFig, cushionFig, retireFig];
@@ -309,7 +326,7 @@ index d12e323..e690c0d 100644
      const anyGuess = figs.some((f) => f.guess);
      if (anyGuess) add(card, ui.h("p", { class: "su-guessnote" }, "Some of these are our guesses for now: type yours to make them yours."));
      // the quiet ways to mend an answer, right under the rows: Social Security not in yet (hb1), the state left blank (j2-F12)
-@@ -2410,7 +2475,7 @@ export function render(page, ctx) {
+@@ -2410,7 +2478,7 @@ export function render(page, ctx) {
      // $380 and -$10,085 where the next screens say $384 and -$10,200; follow-up B4)
      // what's next: the filled Next right under the answers, then the rest of the path folded into one quiet row (j1-reveal-layout)
      const rest = ps.parts.slice(1);
@@ -318,3 +335,78 @@ index d12e323..e690c0d 100644
      if (ps.complete) add(card, ui.h("div", { class: "su-end" }, ui.h("a", { class: "btn", href: ps.planHref }, "Back to your plan ›"), ui.h("button", { type: "button", class: "secondary", onClick: () => go("welcome") }, "Change an answer")));
      else {
        const left = rest.filter((x) => !x.passed).length;
+diff --git a/modules/overview/start/README.md b/modules/overview/start/README.md
+index 45c80af..fdbbdc9 100644
+--- a/modules/overview/start/README.md
++++ b/modules/overview/start/README.md
+@@ -34,10 +34,12 @@ person should land back here (with "Pick up where you left off") rather than on
+ their choice. The page never hides topics and never stores a "type of person".
+ 
+ ## The first open (ub-b1, 2026-11-26)
+-"Let's build your plan", then "7 quick questions, a few minutes, and you see where you stand. Then a short look at each part
+-of your plan if you want it (about 10 minutes more). Stop any time.", the three ticks and "Let's go". The tiles fold behind
++"Let's build your plan", then "7 quick questions, a few minutes, and you see where you stand. Then, if you want it, a short
++look at each part of your plan. Stop any time.", the three ticks and "Let's go". The tiles fold behind
+ "One quick answer" (a more.js part); one quiet way out, "See an example plan first ›" (the Dashboard link comes back once
+ something is in the plan). A question left by Finish later says "One thing left to tap on it." under "Question N of 7".
++No minutes are promised for the part after the questions (uz-z1, p1-time-promises: "about 10 minutes more" agreed with no
++other page); the first answer screen gives that count itself, "N more steps, about M minutes" (setup compute restMinutes).
+ 
+ ## Inputs
+ `needs`: accounts, household, income, expenses, goals, transactions, assumptions (through the dashboard's six steps),
+diff --git a/modules/overview/start/view.js b/modules/overview/start/view.js
+index 2211910..815788e 100644
+--- a/modules/overview/start/view.js
++++ b/modules/overview/start/view.js
+@@ -102,7 +102,7 @@ export function render(root, ctx) {
+     if (hero$ === "new") put(
+       ui.h("p", { class: "go-k" }, "Start here"),
+       ui.h("h2", { class: first ? "go-t go-vh" : "go-t", id: "go-s-t" }, "Build my plan"),
+-      ui.h("p", { class: "go-d" }, `${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then a short look at each part of your plan if you want it (about 10 minutes more). Stop any time.`),
++      ui.h("p", { class: "go-d" }, `${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then, if you want it, a short look at each part of your plan. Stop any time.`),
+       ui.h("ul", {}, ui.h("li", {}, "Rough numbers are fine"), ui.h("li", {}, "Don't know something? We fill it in"), ui.h("li", {}, "No bank logins or account numbers")),
+       // "Let's go" on a first open; once something is in the plan (pay, a person), the words the Dashboard and Your plan use
+       // for the same step (attack on review N5: "Let's go" here, "Set up my plan" there)
+diff --git a/tests/ub-b1-questions.test.mjs b/tests/ub-b1-questions.test.mjs
+index 3557a79..e09c08c 100644
+--- a/tests/ub-b1-questions.test.mjs
++++ b/tests/ub-b1-questions.test.mjs
+@@ -167,7 +167,9 @@ test("items 10 and 11 (j2-F12, j1-reveal-layout, j2-F11, p1-32): the first answe
+   assert.ok(VIEW.includes('part(ctx, { id: "whats-next", kind: "more", n: left, noun: "steps", one: "step", says: `about ${minutes} minutes`'), "the list folded into one row");
+ });
+ test("item 12 (j1-start-promise, p1-31): Get started says when the first answer comes, and has one quiet exit", () => {
+-  assert.ok(START.includes("`${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then a short look at each part of your plan if you want it (about 10 minutes more). Stop any time.`"));
++  // uz-z1 (p1-time-promises): no "(about 10 minutes more)", which no other page agreed with; the first answer screen counts it
++  assert.ok(START.includes("`${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then, if you want it, a short look at each part of your plan. Stop any time.`"));
++  assert.ok(!START.includes("about 10 minutes more"));
+   assert.ok(!START.includes("About 20 minutes in all"));
+   assert.ok(START.includes('title: "Or jump straight to one topic"'), "words: ub-b1 fix P12");
+   assert.ok(!START.includes("Just want one answer?") && !START.includes("Just exploring?") && !START.includes("Just looking?"));
+diff --git a/tests/uz-z1-draw.tmp.mjs b/tests/uz-z1-draw.tmp.mjs
+new file mode 100644
+index 0000000..f140740
+--- /dev/null
++++ b/tests/uz-z1-draw.tmp.mjs
+@@ -0,0 +1,22 @@
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import registry from "../modules/registry.js";
++import { render } from "../modules/overview/setup/view.js";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++const ALL = new Map();
++for (const r of registry) { const m = (await r.load()).default; ALL.set(`${m.group}/${m.id}`, m); }
++globalThis.requestAnimationFrame ??= (fn) => setTimeout(fn, 0);
++const D = "2026-11-16";
++let p = migrate(structuredClone(renterDebtPlan()));
++for (let i = 0; i < 3; i++) {
++  let changed = false;
++  const root = new FakeElement("main");
++  render(root, { ui, fmt: { ...fmt, today: () => D }, plan: p, route: { group: "overview", id: "setup", rest: ["done"], query: {} }, modules: ALL, isReady: (m) => m.status !== "planned", features: { enabled: () => true },
++    store: { get: () => p, update(fn) { const d = structuredClone(p); fn(d); p = d; changed = true; }, backend: () => "local", sandbox: () => true }, computeOf: () => null, go() {}, replace(h) { console.log("replace", h); }, view: { build: false } });
++  if (changed) continue;
++  console.log(textOf(root.querySelector("h1")), "|", root.querySelectorAll(".su-done-head p").map(textOf), "|", root.querySelectorAll(".su-move").map((a) => [textOf(a), a.getAttribute("href")]));
++  console.log(root.querySelectorAll("li").map(textOf));
++  break;
++}

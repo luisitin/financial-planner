@@ -29,8 +29,11 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
   costs; z5 = j132 Gifting + Expected inheritance; z6 = j139 Money calendar + Contacts; z7 = j141 Annuities; z8 = j142 When to
   start Social Security + How long to plan for; z9 = j145 Scenario compare + Advisor's plan; z10 = j146 Goal seek (built in
   z9's worktree, after it); z11 = j151 Rent vs buy + Big purchase planner + Renovation; z12 = j158 What to do with spare
-  money + Needs attention; z13 = j154 Ledger. Two workflows, two lanes each (four builders): w7s8f0q2a (run wf_1c7e31f6-60f,
-  lanes [[z1,z3,z5,z7],[z2,z4,z6,z8]]) and wjy84ghxi (run wf_3e748f5e-81c, lanes [[z9,z10,z13],[z11,z12]]). When they return:
+  money + Needs attention; z13 = j154 Ledger. THREE builders until the five-hour window resets at 23:30 UTC (four would reach its limit: 43% at 20:51 UTC, about 21
+  points an hour with four): w7s8f0q2a (run wf_1c7e31f6-60f, lanes [[z1,z3,z5,z7],[z2,z4,z6,z8]]) and w7plwqinm (run
+  wf_00a46263-268, lanes [[z9,z10,z13]]). z11 and z12 are NOT started: after 23:30 UTC launch
+  `Workflow({scriptPath: "$SP/uxb/ux-lanes.js", args: {script: "$SP/uxb/ux-lean-batch-uz.js", lanes: [["z11","z12"]]}})`.
+  (A first try at a fourth lane, wjy84ghxi, was stopped after 8 minutes and its two worktrees put back to the base.) When they return:
   read, fix, cross-test, `$SP/land-uz-note.py` (title starts from `$SP/uxb/uz-claim.txt`), land after ux+uy; pass z9 (not z10).
   j137, j139, j141 each add an import and a call to tests/worked-balance-invariance.test.mjs: keep both sides on a conflict.
 - plan4.json now holds 63 jobs (j98 to j160): planning run D added j150 to j160 (bal, tx, ovans; raw-D.json, notes-D.json).
@@ -45,7 +48,7 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 - Pipeline page: version 67 (12:36 PM CST). Next refresh about 00:31 UTC Tue 8 Dec (6:31 PM CST Mon), window 12:31 PM to
   6:31 PM CST: uv's push at 2:34 PM (8 commits + notes 33b8524), claims 9c485a5 (in v67 already), 0c07ebd (2:47 PM), and
   ux+uy if landed. `$SP/pipe-v67.py` is the model (base commit for the window's log: 9c485a5).
-- Usage at 19:45 UTC: five-hour 18% (resets 23:30 UTC), week 74%. Read it again before launching batch va.
+- Usage at 20:51 UTC: five-hour 43% (resets 23:30 UTC), week 77%. Read it again before launching batch va.
 
 **Update 2026-12-07 19:55 UTC**
 
