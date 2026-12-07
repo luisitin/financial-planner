@@ -1,7 +1,8 @@
 // modules/cashflow/paycheck/view.js -- DOM only. Each earner's paycheck as a pay stub in plain words: pay, what comes out
 // before tax, the taxes, what comes out after, the take-home; where each $100 goes, when Social Security stops and the
 // extra Medicare starts, what the employer adds; the W-4 and the deductions in a fold.
-import { compute, W4_STATUSES, PERIOD_OF, w4Title } from "./compute.js";
+import { compute, W4_STATUSES, PERIOD_OF, w4Title, bankOf } from "./compute.js";
+import { compute as computeIncome } from "../income/compute.js";
 import { nameOf, NameOf, NameIn, verbFor } from "../../../core/words.js";
 import { part, parts, links } from "../../../core/ui/more.js";
 
@@ -33,6 +34,33 @@ export function headWords(d, money) {
   if (ps.length === 1) return `About ${money(ps[0].net)} lands in your account each payday.`;
   return `About ${money(ps.reduce((t, p) => t + Math.round(p.monthly), 0))} lands in your account each month.`;
 }
+/**
+ * Two or more earners beside other income (p2-take-home-four-numbers): the headline says it counts paychecks only, "About
+ * $10,799 a month lands in your account from your paychecks." (the same figure as headWords: each line rounded, then added).
+ */
+export function bankWords(paychecks, money) {
+  return `About ${money(paychecks)} a month lands in your account from your paychecks.`;
+}
+/**
+ * The line under the earners when other income reaches the bank too (bankOf().other >= 1): Income's "reaches your bank" figure,
+ * named as Income's when Income draws it; business income is said to be before its tax. No amount for the other income itself
+ * (paychecks + other would read $1 off Income's figure: the lines are rounded).
+ */
+export function otherWords(b, business, money) {
+  // (two words shorter than the brief's "before its tax, about": the page's word budget is 160)
+  return `With ${business ? "business income before tax" : "other income"}, ${money(b.bank)} a month reaches your bank${b.onIncome ? ", as on Income" : ""}.`;
+}
+/**
+ * The page with no paycheck to show (p2-paycheck-self-employed-empty), from the Income page's active lines (one-time left out):
+ * "business" every one is business income; "other" income but no pay from a job; "none" nothing comes in today.
+ */
+export function noPayCase(inc) {
+  const lines = (inc.active ?? []).filter((x) => x.period !== "once");
+  if (lines.length && lines.every((x) => x.type === "business")) return "business";
+  if (lines.length && !lines.some((x) => x.type === "salary")) return "other";
+  return "none";
+}
+
 /** Where the page's own fold is named in its words (e2-P6: they named "Make it match my pay stub" and "Riley: W-4 and
  * deductions", folds that do not exist): "Set my own numbers", and with two earners, whose. */
 export const ownFold = (p, n = 1) => `"Set my own numbers"${n > 1 ? ` under ${NameOf(p.name)} paycheck` : ""}`;
@@ -68,20 +96,47 @@ export function render(page, ctx) {
   if (pending) { const n = ui.notice("ok", pending); root.append(n); setTimeout(() => n.remove(), 4000); pending = null; }
 
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your paycheck, from pay to take-home"),
-      ui.h("p", { class: "lede" }, "What comes out of each paycheck and why: savings and benefits before tax, federal and state income tax, Social Security and Medicare, and what is left for you."),
-      ui.h("p", { class: "muted small" }, d.why === "no-person" ? "Your pay is on the Income page, but not as an adult's: open it there and set Whose to the person paid." : "Add your pay on the Income page as \"Pay from a job\", with how often you are paid."),
-      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Open Income"))));
+    const btn = (href, words) => ui.row(ui.h("a", { class: "btn", href }, words));
+    if (d.why === "no-person") {
+      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your paycheck, from pay to take-home"),
+        ui.h("p", { class: "lede" }, "What comes out of each paycheck and why: savings and benefits before tax, federal and state income tax, Social Security and Medicare, and what is left for you."),
+        ui.h("p", { class: "muted small" }, "Your pay is on the Income page, but not as an adult's: open it there and set Whose to the person paid."),
+        btn("#/cashflow/income", "Open Income")));
+      return;
+    }
+    // three cases, each said as what it is (p2-paycheck-self-employed-empty): self-employed pay has no paycheck; a pension or
+    // Social Security is not pay from a job; nothing yet
+    const inc = computeIncome(plan, { today });
+    const kind = noPayCase(inc);
+    root.append(kind === "business"
+      ? ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No paycheck: nobody takes tax out of self-employed pay."),
+        ui.h("p", { class: "lede" }, "You pay that tax yourself, four times a year."),
+        btn("#/taxes/self-employment", "See what to set aside \u203a"))
+      : kind === "other"
+        ? ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No pay from a job in your plan, so there is no paycheck to show."),
+          ui.h("p", { class: "lede" }, `What comes in, ${money(inc.monthly)} a month before tax, is on Income.`),
+          btn("#/cashflow/income", "Open Income"))
+        : ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No pay from a job yet."),
+          ui.h("p", { class: "lede" }, "What comes out of each paycheck (savings, benefits, taxes) and what is left for you."),
+          ui.h("p", { class: "muted small" }, "Add your pay on the Income page as \"Pay from a job\", with how often you are paid."),
+          btn("#/cashflow/income", "Open Income")));
     return;
   }
   // ---------------------------------------------------------------- the answer first (ue-e2 item 3, p2-paycheck-redesign)
   const twoW4 = twoJobsW4(d);
+  // what else reaches the bank (p2-take-home-four-numbers): the headline counts paychecks only; Income's figure counts every
+  // income, so with other income the page says what it counts and gives Income's figure beside it (bankOf, compute.js)
+  const b = bankOf(plan, { today });
+  const withOther = b.other >= 1;
+  const business = (computeIncome(plan, { today }).active ?? []).some((x) => x.type === "business" && x.period !== "once");
   const hero = ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, headWords(d, money)),
+    ui.h("h1", {}, withOther && d.people.length > 1 ? bankWords(b.paychecks, money) : headWords(d, money)),
     ...d.people.map((p) => ui.h("p", { class: "lede" }, earnerWords(p, money, d.people.length))),
-    // two jobs on joint W-4s with Step 2 empty: one amber line where the answer is, the rest one tap away (How this is worked out)
-    // its way on is the notice's own outlined 44 px button (e2-P9: "Check it" was a 68 by 19 link in the sentence)
-    twoW4 ? ui.notice("warn", "Two jobs: your employers may take too little tax.", { action: { label: "Check my tax", run: () => (ctx.go ? ctx.go("taxes", "withholding") : (location.hash = "#/taxes/withholding")) } }) : null);
+    withOther ? ui.h("p", { class: "lede" }, otherWords(b, business, money)) : null,
+    // two jobs on joint W-4s with Step 2 empty: one amber line where the answer is, the rest one tap away (How this is worked out);
+    // its way on is the page's one filled button right under it (p2-take-home-four-numbers: it had its own outlined button)
+    twoW4 ? ui.notice("warn", "Two jobs: your employers may take too little tax.") : null,
+    ui.row(ui.h("a", { class: "btn", href: "#/taxes/withholding" }, "Check the tax from my pay \u203a")));
   root.append(hero);
 
   for (const p of d.people) {
@@ -176,9 +231,9 @@ export function render(page, ctx) {
   ] });
   if (how) root.append(how);
   const deeper = links(ctx, [
-    { href: "#/taxes/withholding", ask: "Will my paychecks cover my tax bill?" },
-    { href: "#/career/benefits", ask: "Am I getting everything from my benefits?" },
-    { href: "#/cashflow/budget", ask: "How much can each kind of spending take?" },
+    // (the Withholding check is the hero's button: never twice)
+    { href: "#/career/benefits", ask: "Am I getting everything from my benefits?", says: "Work benefits" },
+    { href: "#/cashflow/budget", ask: "How much can each kind of spending take?", says: "Budget" },
   ]);
   if (deeper) root.append(deeper);
 }

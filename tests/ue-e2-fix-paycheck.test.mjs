@@ -31,9 +31,11 @@ test("Paycheck (e2-P9, e2-P14, e2-G4): a button for the two-jobs line; three box
   const warn = r.root.all().find((e) => /\bnotice warn\b/.test(e.className || ""));
   assert.ok(warn, "the family's two-jobs line");
   assert.ok(!warn.all().some((e) => e.tagName === "A"), "no small link in the sentence");
-  const b = warn.all().find((e) => e.tagName === "BUTTON");
-  assert.equal(textOf(b), "Check my tax");
-  assert.match(b.className, /\bsecondary\b/);
+  // (uw-w5: the line's way on is the page's one filled button right under it, no longer an outlined button of its own)
+  assert.ok(!warn.all().some((e) => e.tagName === "BUTTON"), "no button of its own");
+  const kids = warn.parentNode.children, b = kids[kids.indexOf(warn) + 1].all().find((e) => e.tagName === "A");
+  assert.equal(textOf(b), "Check the tax from my pay \u203a");
+  assert.match(b.className, /\bbtn\b/);
   const form = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "w4-p-ana").all().find((e) => e.tagName === "FORM");
   const more = form.all().find((e) => e.tagName === "DETAILS" && /\bform-more\b/.test(e.className || ""));
   assert.ok(more && !more.open, "More options, shut");

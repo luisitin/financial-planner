@@ -294,6 +294,26 @@ export function takeHome(plan, params = {}) {
 }
 
 /**
+ * bankOf(plan, { today }) -> { ready, paychecks, bank, other, onIncome } (p2-take-home-four-numbers): the two take-home figures
+ * the app says, side by side, so Paycheck can say what it counts and give Income's figure beside it.
+ * paychecks = the sum over compute().people of Math.round(monthly) (the Paycheck headline: job pay only, each line rounded as
+ * said); bank = takeHome().monthly (Income's "reaches your bank": every income, each salary after its paycheck, every other line
+ * as typed, business income before its own tax); other = bank - the sum of the unrounded monthly (what is not job pay);
+ * onIncome = ready and bank < Income's monthly - 0.5 (exactly when the Income page draws its bank line).
+ */
+export function bankOf(plan, params = {}) {
+  const today = params.today ?? `${new Date().getFullYear()}-01-01`;
+  const th = takeHome(plan, { today });
+  const pc = compute(plan, { today });
+  const ps = pc.ready ? pc.people : [];
+  const paychecks = ps.reduce((t, p) => t + Math.round(p.monthly), 0);
+  const bank = th.monthly;
+  const other = bank - ps.reduce((t, p) => t + p.monthly, 0);
+  const onIncome = !!th.ready && bank < computeIncome(plan, { today }).monthly - 0.5;
+  return { ready: !!th.ready, paychecks, bank, other, onIncome };
+}
+
+/**
  * takeHomeOf(plan, { today, fallback, types }) -> (personId) => that person's take-home a month: each of their pay lines of
  * `types` (salary, bonus and business income) active on `today`, a salary or a bonus at this page's own share (`takeHome().ratio`),
  * every other line, and every line when this page cannot work its share out, at `fallback`. With no `today` no share is worked

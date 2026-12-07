@@ -199,3 +199,15 @@ No formula changed (no `compute.js` in the change).
 - **Remove with Undo** and **the figure said back** ("Weekend tutoring saved: $350 a month."), with the helpers of
   `../expenses/short-form.js` (see the Expenses README, "Lifting").
 - Rows read "a month", never "every month" (`eachWords`).
+
+## One filled step, plain empty words (usability batch uw, track w5, 2026-12-07; tests `tests/uw-w5-take-home.test.mjs`)
+No formula changed (no `compute.js` in the change).
+- With income listed, one filled button under the hero's lines (`incomeWayOn`): business income with no paycheck (take-home not
+  known: a freelancer) adds "Nobody takes tax out of business income for you." and "See what to set aside ›" (Self-employment
+  tax; p2-income-reaches-bank-missing-freelancer); else "Add what goes out ›" (Expenses) while Expenses is empty, then "See
+  what is left each month ›" (Budget, 50/30/20). "+ Add another income" stays outlined. The head and bank lines keep their words.
+- Empty (p2-empty-intros-jargon): "Add what comes in: your pay, a partner's pay, side work, rent, a pension. Each is turned into
+  a monthly amount."; with no people a link "Add the people first (optional) ›" (Household people) in place of a menu path
+  written as a sentence; with people "Tip: use the amount on the pay stub before taxes; the tax pages work out the rest." The
+  add form stays open at its first boxes.
+- The Paycheck page now says Income's "reaches your bank" figure beside its own when other income reaches the bank too.

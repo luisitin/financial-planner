@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compute, withholdFederal, w4StatusFor, hundred, PAYROLL, takeHome, SUPPLEMENTAL } from "./compute.js";
+import { compute, withholdFederal, w4StatusFor, hundred, PAYROLL, takeHome, SUPPLEMENTAL, bankOf } from "./compute.js";
+import { renterDebtPlan } from "../../../qa/fixtures/renter-debt-plan.mjs";
+import { retiredCouplePlan } from "../../../qa/fixtures/retired-couple-plan.mjs";
 import { FEDERAL } from "../../taxes/federal/data/federal.js";
 import { PCT_METHOD } from "./data/withholding.js";
 import { familyPlan } from "../../../qa/fixtures/family-plan.mjs";
@@ -300,7 +302,8 @@ test("S11 (R17): after a save in an earner's \"Set my own numbers\", only that p
   const states = (root) => Object.fromEntries(root.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, !!e.open]));
   const first = await renderPage(VIEW, familyPlan(TODAY), TODAY);
   const h1 = first.root.all().find((e) => e.tagName === "H1");
-  assert.ok(/^About \$[\d,]+ lands in your account each month\.$/.test(textOf(h1)), textOf(h1));
+  // (uw-w5: beside other income the headline says it counts paychecks)
+  assert.ok(/^About \$[\d,]+ a month lands in your account from your paychecks\.$/.test(textOf(h1)), textOf(h1));
   const was = states(first.root);
   assert.ok(Object.values(was).every((v) => !v), "every part shut at first");
   const f = first.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "w4-p-ana").all().find((e) => e.tagName === "FORM");
@@ -310,4 +313,16 @@ test("S11 (R17): after a save in an earner's \"Set my own numbers\", only that p
   const next = await renderPage(VIEW, first.saved[0], TODAY);
   assert.deepEqual(states(next.root), { ...was, "w4-p-ana": true }, "only the part saved in is open");
   assert.ok(next.text().includes("Ana's paycheck saved: take-home is now"), "the green line names the new take-home");
+});
+
+test("bankOf (p2-take-home-four-numbers): the paychecks' figure, Income's bank figure and what is not job pay", () => {
+  const T = "2026-11-13";
+  const f = bankOf(familyPlan(T), { today: T });
+  // Ana 6,257 + Bo 4,542 (each rounded as said); every income after its paycheck, Bo's $600 of photography as typed
+  assert.equal(f.ready, true); assert.equal(f.paychecks, 10799); near(f.bank, 11398.31); near(f.other, 600); assert.equal(f.onIncome, true);
+  near(f.bank, takeHome(familyPlan(T), { today: T }).monthly, 1e-9);
+  const r = bankOf(renterDebtPlan(), { today: T });
+  assert.equal(r.paychecks, 2763); assert.ok(Math.abs(r.other) < 0.005, String(r.other));
+  const c = bankOf(retiredCouplePlan(), { today: T });
+  assert.equal(c.ready, false); assert.equal(c.paychecks, 0); assert.equal(c.onIncome, false);
 });

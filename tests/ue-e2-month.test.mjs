@@ -80,7 +80,8 @@ test("Paycheck (3): the headline is what lands in the bank, one line per earner 
   assert.equal(takenWords(542, 470, money), "tax $542, savings and benefits $470");
   const r = await renderPage(url("paycheck"), familyPlan(T), T);
   const t = r.text();
-  assert.ok(t.indexOf("lands in your account each month") < t.indexOf("Two jobs: your employers may take too little tax."), "the answer before the warning");
+  // (uw-w5: beside Bo's photography the family's headline says it counts paychecks only)
+  assert.ok(t.indexOf("lands in your account from your paychecks") < t.indexOf("Two jobs: your employers may take too little tax."), "the answer before the warning");
   assert.ok(shutParts(r.root).some((d) => textOf(d).includes("W-4 Step 4(b)")), "the W-4 boxes are inside a shut part");
   const shut = shutParts(r.root).map((d) => textOf(d)).join(" ");
   assert.ok(shut.includes("$3,900.00") && shut.includes("These paychecks assume both W-4s"), "the stub with cents and the long W-4 note wait one tap away");

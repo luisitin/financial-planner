@@ -39,6 +39,15 @@ month from their pay lines of `types` (salary, bonus, business) active today, a 
 line, and every line when this page cannot work its share out or no `today` is given, at `fallback` (the callers pass 75%, the
 stress tests' `TAKE_HOME`). Disability and the Stress tests' job loss ask it, so their take-home is this page's.
 
+`bankOf(plan, { today })` -> `{ ready, paychecks, bank, other, onIncome }` (usability batch uw, track w5, 2026-12-07;
+p2-take-home-four-numbers): the two take-home figures side by side. `paychecks` = Σ over `compute().people` of
+`Math.round(monthly)` (the headline: job pay only, each earner's month rounded as their line says it, then added; e2-G4);
+`bank` = `takeHome().monthly` (Income's "reaches your bank": each salary after its paycheck, every other line as typed,
+business income before its own tax); `other` = `bank` − Σ unrounded `monthly` (what is not job pay: Bo's $600 of photography
+for the invented family, child support, a pension beside pay); `onIncome` = `ready` and `bank` < Income's `monthly` − 0.5
+(exactly when the Income page draws its bank line). Family 2026-11-13: 10,799 / 11,398.31 / 600.00. `compute()` and
+`takeHome()` are unchanged (three invariance digests read them whole), so this is a new export.
+
 ## Formulas
 - **Pay a paycheck** = the person's salaries a year ÷ paychecks.
 - **Before tax**: the 401(k) (the plan's contributions ÷ paychecks); health, dental and vision insurance (typed); the HSA
@@ -160,3 +169,22 @@ which opens by itself when one of them holds something); "How this is worked out
 name that fold as it is called (`ownFold`, e2-P6): 'under "Set my own numbers"' (with two earners, 'under ... Ana's
 paycheck'); compute's note quoting `w4Title` is said with the page's title in the view (compute is unchanged). "More on this" asks questions.
 No figure changed (tests/ue-e2-invariance.test.mjs).
+
+## One take-home, said the same way as Income (usability batch uw, track w5, 2026-12-07; tests `tests/uw-w5-take-home.test.mjs`)
+- p2-take-home-four-numbers: the headline counts paychecks; Income's "reaches your bank" counts every income. With other income
+  (`bankOf().other` >= 1) the page says so: two or more earners read "About $10,799 a month lands in your account from your
+  paychecks." (`bankWords`; `headWords` keeps its meaning and is used otherwise), the per-earner lines stay (log 2026-11-26),
+  and under them one line (`otherWords`): "With business income before tax, $11,398 a month reaches your bank, as on Income."
+  ("With other income, ..." when none of it is business income; ", as on Income" only when Income draws that line). No amount
+  for the other income itself: $10,799 + $600 would read $1 off Income's $11,398. The line is two words shorter than the
+  brief's ("before its tax, about"): the page's word budget is 160 and it is at 160 for the family.
+- One filled button in every state: with paychecks "Check the tax from my pay ›" (Withholding check), right under the amber
+  "Two jobs: your employers may take too little tax." (which no longer has an outlined "Check my tax" of its own);
+  "Will my paychecks cover my tax bill?" left "More on this" (never twice), whose rows now name their pages (Work benefits,
+  Budget).
+- No paycheck (p2-paycheck-self-employed-empty), from Income's active lines, one-time left out (`noPayCase`): business income
+  only: "No paycheck: nobody takes tax out of self-employed pay." / "You pay that tax yourself, four times a year." /
+  "See what to set aside ›" (Self-employment tax); income but no pay from a job (the retired couple): "No pay from a job in
+  your plan, so there is no paycheck to show." / "What comes in, $6,000 a month before tax, is on Income." / "Open Income";
+  nothing going today: "No pay from a job yet." / "What comes out of each paycheck (savings, benefits, taxes) and what is left
+  for you." / the "Pay from a job" line / "Open Income". Pay tied to no adult keeps its words.

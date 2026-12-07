@@ -44,6 +44,17 @@ export function incomeHeadWords({ monthly, net = null, yearly, nextYear }, money
   };
 }
 
+/**
+ * The Income hero's one filled button (p2-income-reaches-bank-missing-freelancer): { lede, label, href }. Business income with
+ * no paycheck (take-home not known): nobody takes its tax out, so "See what to set aside"; else "Add what goes out" while
+ * Expenses is empty, then "See what is left each month" (Budget, 50/30/20).
+ */
+export function incomeWayOn({ business = false, ready = false, expenses = 0 } = {}) {
+  if (business && !ready) return { lede: "Nobody takes tax out of business income for you.", label: "See what to set aside \u203a", href: "#/taxes/self-employment" };
+  if (!expenses) return { lede: null, label: "Add what goes out \u203a", href: "#/cashflow/expenses" };
+  return { lede: null, label: "See what is left each month \u203a", href: "#/cashflow/budget-percent" };
+}
+
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
   const cur = plan.meta.currency;
@@ -57,8 +68,10 @@ export function render(root, ctx) {
   if (d.count === 0) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "What comes in?"),
-      ui.h("p", { class: "lede" }, "Add each source of money: your pay, a partner's pay, side work, rent you collect, a pension. The plan puts them all on a monthly footing whatever the pay schedule."),
-      ui.h("p", { class: "muted small" }, people.length ? "Tip: use the amount on the pay stub before taxes; the tax pages will work out the rest." : "Tip: add the people first (Household > People) so each income can be tied to who earns it. It works without that too."),
+      // plain words, the people as a way there (p2-empty-intros-jargon: "monthly footing", a menu path as a sentence)
+      ui.h("p", { class: "lede" }, "Add what comes in: your pay, a partner's pay, side work, rent, a pension. Each is turned into a monthly amount."),
+      people.length ? ui.h("p", { class: "muted small" }, "Tip: use the amount on the pay stub before taxes; the tax pages work out the rest.")
+        : ui.h("p", { class: "muted small" }, ui.h("a", { href: "#/household/people" }, "Add the people first (optional) \u203a")),
     ));
   } else {
     // typed pay is before tax; say so, and what reaches the bank (the Paycheck page's take-home), so nobody types take-home over it
@@ -70,10 +83,15 @@ export function render(root, ctx) {
     // one headline sentence (p2-income-first-view, 2026-11-26): what comes in before tax, what reaches the bank, and next year
     // only when a raise is typed; the year, the business tax, untaxed and one-time amounts are one quiet tap away
     const w = incomeHeadWords({ monthly: d.monthly, net, yearly: d.yearly, nextYear: d.nextYear }, (v) => fmt.money(v, cur));
+    // the one filled way on (p2-income-reaches-bank-missing-freelancer): business income with no paycheck has no tax taken out,
+    // so the way on is what to set aside; else what goes out, once, then what is left each month
+    const way = incomeWayOn({ business: d.active.some((x) => x.type === "business" && x.period !== "once"), ready: th.ready, expenses: (plan.expenses ?? []).length });
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, w.head),
       w.bank ? ui.h("p", { class: "lede" }, w.bank) : null,
-      w.next ? ui.h("p", { class: "muted small" }, w.next) : null));
+      way.lede ? ui.h("p", { class: "lede" }, way.lede) : null,
+      w.next ? ui.h("p", { class: "muted small" }, w.next) : null,
+      ui.row(ui.h("a", { class: "btn", href: way.href }, way.label))));
     howBody = [
       ui.h("p", {}, `${fmt.money(d.yearly, cur)} a year before tax. Each line counts at what it comes to in a month: pay every two weeks is 26 paychecks spread over 12 months.`),
       net !== null ? ui.h("p", {}, biz > 0.5 ? `What reaches your bank is your pay after the tax taken out of it, plus the ${fmt.money(biz, cur)} a month of business income before its tax: you pay that tax yourself, four times a year.` : "What reaches your bank is your pay after the tax and anything else taken out of each paycheck (the Paycheck page shows how).") : null,
