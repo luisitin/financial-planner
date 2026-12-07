@@ -3,7 +3,7 @@
 // what is left over), each against its target share, with the largest items in each and how far each is off.
 import { compute as computeIncome, countedOn, rentAfterCostsOf } from "../income/compute.js";
 import { compute as computeExpenses } from "../expenses/compute.js";
-import { compute as computePaycheck, PAYROLL } from "../paycheck/compute.js";
+import { compute as computePaycheck, PAYROLL, takeHome } from "../paycheck/compute.js";
 import { taxInputs, withReturns } from "../../taxes/federal/compute.js";
 import { compute as computeState } from "../../taxes/state/compute.js";
 import { stateIncomeTax } from "../../../core/math/state-tax.js";
@@ -407,6 +407,61 @@ export function compute(plan, params = {}) {
   if (!(A > 0)) notes.push("Taxes (and business expenses) take all of the income on the Income page, so there is nothing to split: check the amounts there.");
   if (!items.some((x) => x.essential) && wants.length) notes.push("No expense is marked \"I must pay this\" yet, so everything counts as a want: mark the bills you must pay below or on the Expenses page.");
   return { ready: true, missing: [], year, month, targets, buckets, needs, wants, saving: { ...saving, unlisted }, taxesListed, ...taxesSaid, notes };
+}
+
+/**
+ * placedSplit(d) -> [needs, wants, saving, unplaced?] (uz-z4, p2-budget-percent-savings-is-leftover): the rows the page draws,
+ * with saving kept apart from money nothing in the plan sends anywhere. `d` is compute()'s result (ready); compute() and
+ * d.buckets are not changed (the headline and the other pages read them as before).
+ *   needs, wants  d.buckets' own rows, as they are
+ *   saving        { key: "saving", label: "Savings", monthly = retirement + goals + debts (the placed saving), share = monthly /
+ *                 afterTax, target = the split's savings share, targetMonthly, gap = monthly - targetMonthly, status: "under"
+ *                 when share < target - SLACK, else "on" (bucket()'s own rule) }
+ *   unplaced      { key: "unplaced", label: "Left over", monthly = saving.leftover, share = leftover / afterTax, target: null,
+ *                 status: null }, only when saving.leftover > 0.5
+ * With no month after tax (taxes take everything) every share is null, as d.buckets has it.
+ */
+export function placedSplit(d) {
+  const A = Number(d?.month?.afterTax) || 0;
+  const by = Object.fromEntries((d?.buckets ?? []).map((b) => [b.key, b]));
+  const s = d?.saving ?? {};
+  const placed = (Number(s.retirement) || 0) + (Number(s.goals) || 0) + (Number(s.debts) || 0);
+  const target = d?.targets?.savings ?? RULE.savings;
+  const share = A > 0 ? placed / A : null;
+  const saving = { key: "saving", label: "Savings", monthly: placed, share, target, targetMonthly: Math.max(0, A) * target, gap: placed - Math.max(0, A) * target,
+    status: share === null ? null : share < target - SLACK ? "under" : "on" };
+  const left = Number(s.leftover) || 0;
+  const out = [by.needs, by.wants, saving];
+  if (left > 0.5) out.push({ key: "unplaced", label: "Left over", monthly: left, share: A > 0 ? left / A : null, target: null, status: null });
+  return out;
+}
+
+/**
+ * versusBank(plan, { today, d }) -> null | { bank, fromPay, after } (uz-z4, p2-take-home-four-numbers): the Income page's bank
+ * figure beside this page's month after tax, with only what is exact between them.
+ *   bank     Math.round(takeHome().monthly): the Income page's "About $X reaches your bank", only when it draws it (Paycheck
+ *            ready and bank < Income's monthly - 0.5)
+ *   fromPay  Math.round(sum over Paycheck's people of (gross - net - taxesTotal) x paychecks / 12): what pay puts into savings
+ *            and benefits before it reaches the bank
+ *   after    Math.round(d.month.afterTax)
+ * null when the two figures are within $1, or the month holds side income back, a rental's costs or loan, or a child care
+ * account's lost money (those differ for reasons the sentence does not say). The tax between them is not given as an
+ * amount: this page takes the year's whole bill, pay and business and investment income are modelled differently on the two
+ * pages, so the rest is not tax owed beyond withholding.
+ */
+export function versusBank(plan, { today, d } = {}) {
+  if (!d?.ready || !d.month) return null;
+  const m = d.month;
+  if ((m.held ?? 0) > 0.5 || (m.rentCosts ?? 0) > 0.5 || (m.rentLoan ?? 0) > 0.5 || (m.careLost ?? 0) > 0.5) return null;
+  let th;
+  try { th = takeHome(plan, { today }); } catch { return null; }
+  if (!th?.ready || !Number.isFinite(th.monthly)) return null;
+  if (!(th.monthly < computeIncome(plan, { today }).monthly - 0.5)) return null;
+  const bank = Math.round(th.monthly), after = Math.round(m.afterTax);
+  if (Math.abs(after - bank) < 1) return null;
+  const pc = computePaycheck(plan, { today });
+  const fromPay = Math.round((pc.ready ? pc.people : []).reduce((t, p) => t + (p.gross - p.net - p.taxesTotal) * p.paychecks / 12, 0));
+  return { bank, fromPay, after };
 }
 
 // The guesses' family floor is fitted to this page's month after tax (spend.js fitFloor, findings ssg-M-1 and ssg-B-3,

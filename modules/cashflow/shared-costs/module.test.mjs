@@ -283,8 +283,10 @@ test("gap #22, page: the answer, its sentence and three chips; costs, what each 
   assert.deepEqual(partsOf(r.root).map((x) => [x.dataset.part, x.dataset.kind, textOf(x.querySelector(".fold-title")), textOf(x.querySelector(".fold-status")), x.hasAttribute("open")]),
     [["keeps", "more", "4 more numbers", "what each keeps", false], ["costs", "own", "Which costs are shared", "all 3 shared", false], ["bills", "own", "Bills split with others", "none yet", false], ["how", "how", "How this is worked out", "5 steps", false]]);
   assert.ok(!/Rent|Uncheck|takes home|brings in \$|National Bank/.test(first), "the costs, what each keeps and the working are inside their parts");
-  assert.match(first, /More on this How much of your take-home goes to needs, wants and savings\?/);
-  assert.equal(filled(r.root).length, 0, "no filled button on the first view: the chips are the action");
+  // uz-z4 (S18): one filled button under the answer leads to Budget (50/30/20), so its More on this row is not drawn twice
+  assert.match(first, /the same shares as your income\. See what is left each month › By income/);
+  assert.ok(!/More on this How much of your take-home goes to needs, wants and savings\?/.test(first));
+  assert.deepEqual(filled(r.root).map((b) => [textOf(b), b.getAttribute("href")]), [["See what is left each month ›", "#/cashflow/budget-percent"]], "one filled button: what is left each month");
   assert.equal(r.root.querySelectorAll(".notice.warn").length, 0);
   // inside: what each keeps, and the working with the household's own numbers
   const keeps = textOf(partsOf(r.root).find((x) => x.dataset.part === "keeps"));
@@ -423,7 +425,8 @@ test("gap #22: Budget (50/30/20)'s More on this links here for a couple, each ro
   assert.ok(card, "a More on this card");
   const rows = card.querySelectorAll("a").map((a) => [a.getAttribute("href"), textOf(a)]);
   assert.deepEqual(rows.map((x) => x[0]), ["#/cashflow/expenses", "#/cashflow/paycheck", "#/cashflow/budget", "#/cashflow/shared-costs"]);
-  assert.equal(rows[3][1], "How should you two split the costs you share? Ana $3,198, Bo $2,628 a month ›");
+  // uz-z4 (S17): the answer, then the page's menu name
+  assert.equal(rows[3][1], "How should you two split the costs you share? Ana $3,198, Bo $2,628 a month · Sharing costs ›");
   const one = couple(); one.household.people = one.household.people.slice(0, 1);
   const s = await renderPage(view, one, TY);
   assert.ok(!s.root.querySelectorAll("a").some((a) => a.getAttribute("href") === "#/cashflow/shared-costs"));

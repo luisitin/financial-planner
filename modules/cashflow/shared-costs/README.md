@@ -301,3 +301,13 @@ and roommates). Every quiet row says what it holds: "4 more numbers / what each 
 ## Remove and settle without a pop-up (ue-e2 item 11, 2026-11-30)
 Remove and "Mark as settled" act at once; the green line names what happened and carries the Undo it already had.
 confirmWords stays exported (tested) but the page no longer asks.
+
+## The bank figure and one way on (usability batch uz, track z4, 2026-12-07)
+p2-take-home-four-numbers: the reviewer read 55% / 45% here against Paycheck's 58% / 42%. The split is right: compute()
+splits take-home-scaled incomes (Ana $6,257, Bo $5,142 with his photography), $11,398.31 in all, the Income page's "About
+$11,398 reaches your bank" to the cent (the family and every qa/households couple). "How this is worked out" now ends with
+`bankWords(d, money)`, only while both incomes are take-home and nobody's income is left out: "Each person's income here is
+their take-home pay; together that is $11,398 a month." (a paragraph after the steps; the status still counts the steps).
+With an answer (by income, half each, your own split) the hero carries one filled "See what is left each month ›" to
+Budget (50/30/20), and that page leaves "More on this" (S18 for a couple; the chips stay chips). The answer sentence and
+"what each keeps" are unchanged. Tests: `tests/uz-z4-split.test.mjs`.

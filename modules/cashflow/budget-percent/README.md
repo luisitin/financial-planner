@@ -90,8 +90,9 @@ extraMedicare, payroll, state, stateKnown, afterTax, business: { gross, expenses
 - **Share** = the group ÷ income after tax; the target amount = the target share × income after tax; gap = the group −
   the target amount. Needs and wants are "over" above their share + 2 points; savings "under" below theirs − 2 points.
   With nothing left after tax there are no shares: the amounts only.
-- **Left over above 10% of income after tax** is still counted as saved, with a note that unlisted spending usually
-  explains it.
+- **Left over above 10% of income after tax** is still counted as saved in `compute()` (`d.buckets`, the headline and
+  the other pages read it), with a note that unlisted spending usually explains it. Since uz-z4 the page draws it apart:
+  see "Saving apart from the money left over" below.
 
 Debts kept only on the Debts page (2026-11-02): each is a need line by name ("Visa card payment (from Debts)") at its
 required payment; the extra set on Debts pays the debt down faster, so it is saving ("extra on debts" under Savings),
@@ -272,7 +273,7 @@ The page draws its folds with `core/ui/more.js` since its "More on this" card be
   payments; the rest of the spending; retirement, goals and what is left over; taxes first), which was a paragraph on the
   first view. It moved so that the first view is no busier with the four question rows of "More on this" (with a plan the
   worst first view went from 282 words to 318 with the questions, and is 266 now). The note that a debt's extra counts as
-  saving here and as spending elsewhere stays in sight (owner, 2026-11-07: "say it").
+  saving here and as spending elsewhere stayed in sight (owner, 2026-11-07: "say it"); since uz-z4 it is How's last paragraph.
 - every part open before a save opens again after it, with the one just used, and no other moves (R17, test "S11").
 
 ## The verdict first (usability batch ue, track e2, 2026-11-26)
@@ -287,3 +288,40 @@ bars the card says only what the headline does not (`verdictCase`, e2-P7): with 
 loan $350. ..."; the verdict is not repeated in bold. "Your month after tax" (the taxes) is a part after the groups. Each bill
 carries "Count as a want" / "Count as a need" (verbs again, e2-P7: "Not a must-pay bill" read as a label); the green line
 says what it changes beyond this page and carries an Undo (`moveWords`, ui.undoable). No figure changed.
+
+## Saving apart from the money left over; the bank figure (usability batch uz, track z4, 2026-12-07)
+Findings p2-budget-percent-savings-is-leftover, p2-take-home-four-numbers, p2-leftover-words. For the invented family the
+Savings row read "53%" and counted $3,884 a month that nothing in the plan sends anywhere. Additions only: `compute()` and
+`d.buckets` are unchanged (the headline, `verdictCase`, Next best action, the guesses, Forecast and the Dashboard read them).
+- **`placedSplit(d)`** -> [needs, wants, saving, unplaced?]: needs and wants are `d.buckets`' rows as they are;
+  **saving** = retirement + goals + extra on debts (`label` "Savings"), share = saving ÷ month after tax, target the split's
+  savings share, gap = saving − target × month after tax, status "under" below target − 2 points (bucket()'s SLACK), else
+  "on"; **unplaced** ("Left over") = `saving.leftover`, share = left over ÷ month after tax, no target, no status, only when
+  more than $0.50. Family: Savings $2,478.33 (21%, on), Left over $3,884.22 (32%); the retired couple: Savings $0 (0%,
+  under), Left over $3,003.
+- The page draws its rows from it. The Left over row is muted, with no bar or target: "$3,884 a month: nothing in your
+  plan says where it goes." The lede is `leftOverWords`: "$3,884 a month is left over: nothing in your plan says where it
+  goes." (`unlistedWords` stays exported). The say lines read the placed figure, so a row and its sentence agree ("Within
+  your split: needs 40%, wants 7%, savings 21%."; with placed saving under target "Needs and wants are within your split.
+  Savings are 0%, under 20%: the money left over could close the gap."). When the headline is the savings case and money is
+  left over, the Savings row ends "Counting the money left over it is X%, as the sentence above says." (X from `d.buckets`).
+- **`versusBank(plan, { today, d })`** -> null | { bank, fromPay, after }: bank = round(Paycheck's `takeHome().monthly`),
+  only when the Income page draws "About $X reaches your bank" (Paycheck ready and bank < Income's monthly − $0.50);
+  fromPay = round(Σ over Paycheck's people of (gross − net − taxesTotal) × paychecks ÷ 12), what pay puts into savings and
+  benefits before the bank; after = round(month after tax). Null within $1, or when side income is held back, a rental's
+  costs or loan or a care account's lost money is in the month. "Your month after tax" then says (`versusBankWords`):
+  "Income says about $11,398 a month reaches your bank. This page counts $11,979 after tax: the $1,018 a month your paychecks
+  put into savings and benefits counts as yours, and tax here is the year's whole bill, not what your pay has taken out so
+  far." No amount is printed for the tax between them: 11,398 + 1,018 − 11,979 is a residual that is not tax owed beyond
+  withholding in several archetypes (pay, business and investment income are modelled differently on the two pages). With
+  no bank figure and Paycheck ready the older `versusPaycheck` line stays; with Paycheck not ready, no comparison line.
+- **One filled button** in the hero (`nextStep(d)`, S18): short, needs or wants "Look for bills to cut ›" (Expenses);
+  within or savings with money left over "Choose where it goes ›" (What to do with spare money), else "Set spending limits
+  ›" (Budget); taxes take everything "Check my income ›" (Income). The button's page leaves "More on this"; the rows name
+  their pages ("Budget"; "Ana $3,198, Bo $2,628 a month · Sharing costs").
+- The debt-counting paragraph (owner, 2026-11-07) is the last paragraph of "How this is worked out"; How says "Savings
+  are what you put into retirement accounts (not your employer's match), into goals and extra on debts; money left over is
+  shown on its own line." The empty plan's lede: "A simple check: about half of what comes in after tax for must-pay
+  bills, up to 30% for the rest, and at least 20% saved." First view: words 250 → 190, figures 30 → 28, S17, S18, S19 clear.
+- Tests: `tests/uz-z4-split.test.mjs` (the three fixtures and every qa/households archetype; the six headline cases each
+  with one filled button).

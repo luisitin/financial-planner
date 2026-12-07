@@ -83,8 +83,11 @@ export function render(root, ctx) {
 
   // 1. the answer and its sentence; the way on when there is no income to split by
   box.append(ui.h("style", {}, STYLE));
+  // with an answer (by income, half each, your own split) the next step is what is left each month: one filled button (uz-z4, S18)
+  const answered = ["income", "equal", "own"].includes(d.case);
   box.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, said.head), ui.h("p", { class: "lede" }, said.say),
-    d.case === "no-income" ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Open Income")) : null));
+    d.case === "no-income" ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Open Income"))
+      : answered ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/budget-percent" }, "See what is left each month \u203a")) : null));
 
   // 2. how to split: three chips (R23); "Our own split" shows one box in place, the first person's share
   const pick = (method) => {
@@ -162,13 +165,15 @@ export function render(root, ctx) {
     })),
   };
   const steps = howSteps(d, names, money);
-  const howPart = { id: "how", kind: "how", says: `${steps.length} steps`, body: () => ui.h("ol", { class: "sc-how" }, steps.map((t) => ui.h("li", {}, t))) };
+  // the take-home total is Income's "reaches your bank" figure, said once after the steps (uz-z4; the status counts the steps)
+  const bankSaid = bankWords(d, money);
+  const howPart = { id: "how", kind: "how", says: `${steps.length} steps`, body: () => [ui.h("ol", { class: "sc-how" }, steps.map((t) => ui.h("li", {}, t))), bankSaid ? ui.h("p", { class: "muted small" }, bankSaid) : null] };
   const card = parts(ctx, costsPart, bills, keepsPart, howPart);
   if (card) box.append(card);
 
   // 5. More on this
   const deeper = links(ctx, [
-    { href: "#/cashflow/budget-percent", ask: "How much of your take-home goes to needs, wants and savings?", says: "Budget (50/30/20)" },
+    !answered && { href: "#/cashflow/budget-percent", ask: "How much of your take-home goes to needs, wants and savings?", says: "Budget (50/30/20)" },
     { href: "#/cashflow/expenses", ask: "What do you spend each month?", says: "Expenses" },
     { href: "#/cashflow/paycheck", ask: "What does each paycheck keep after tax?", says: "Paycheck" },
     { href: "#/cashflow/income", ask: "What does each of you bring in?", says: "Income" },
@@ -365,6 +370,16 @@ export function taxWords(d, money) {
   if (!filed.length) return `Taxes not withheld on Expenses (${money(d.taxes)} a month) are left out: they come off the income of whoever earns it.`;
   const named = filed.length === 1 ? `"${filed[0].name}" is` : filed.length === 2 ? `"${filed[0].name}" and "${filed[1].name}" are` : `The other ${filed.length} bills filed there are`;
   return `Income tax filed under "Taxes not withheld" on Expenses (${money(d.taxes)} a month) is left out: it comes off the income of whoever earns it. ${named} shared like any other bill.`;
+}
+
+/**
+ * The last paragraph of "How this is worked out" (uz-z4, p2-take-home-four-numbers), or "": while both incomes are take-home
+ * and nobody's income is left out, their total is the Income page's "About $X reaches your bank":
+ *   "Each person's income here is their take-home pay; together that is $11,398 a month."
+ */
+export function bankWords(d, money) {
+  if (!d?.ready || d.basis !== "take-home" || !(d.leftOut < 0.5) || !(d.total > 0.005)) return "";
+  return `Each person's income here is their take-home pay; together that is ${money(d.total)} a month.`;
 }
 
 /** "How this is worked out": the sum with the household's own numbers, what it leaves out, where the method comes from. */
