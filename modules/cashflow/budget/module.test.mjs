@@ -543,8 +543,8 @@ test("gap #5 on the page: the headline, its sentence and the span chips; How thi
   how.setAttribute("open", ""); how.dispatch("toggle"); how.removeAttribute("open"); how.dispatch("toggle");
   assert.equal(s.saved.length, 0);
   assert.ok(filled(s.root).length <= 1, filled(s.root).map((b) => b.textContent).join(", "));
-  // "More on this": the deeper pages as questions
-  assert.match(seen(s.root), /More on this Where did my money go this month\? › What do my once-a-year costs need each month\? › Prefer one simple rule\? Needs, wants and savings ›$/);
+  // "More on this": the deeper pages as questions (each says the page it opens: kit j77, uu-u3 changed the words on purpose)
+  assert.match(seen(s.root), /More on this Where did my money go this month\? Where the money goes › What do my once-a-year costs need each month\? Irregular expenses › Would one simple rule be easier\? Budget \(50\/30\/20\) ›$/);
 });
 
 test("gap #5 on the page, R7: a span chip saves only whatIfs.safeSpend, and the green line names the new answer", () => {
@@ -707,7 +707,8 @@ test("gap #5 critic 3: spending with no envelope is said when it comes off the e
 });
 
 test("gap #5 critic 4: with Safe to spend leading and no envelope yet, what an envelope is moves to the first card that offers one", () => {
-  const INTRO = "Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your bank files), what is left, and whether you are on pace.";
+  // (uu-u3: the words say what an envelope is, p2-empty-intros-jargon; changed on purpose)
+  const INTRO = "An envelope is the amount for one kind of spending each month; this page shows what is spent, what is left and whether you are on pace.";
   const s = page(june(J1));
   assert.equal(h1Of(s.root), "About $320 is free to spend until Sunday.");
   const text = seen(s.root);
@@ -715,8 +716,10 @@ test("gap #5 critic 4: with Safe to spend leading and no envelope yet, what an e
   assert.ok(text.indexOf(`Spent this month with no envelope ${INTRO}`) > 0, text.slice(0, 400));
   // with an envelope there is nothing to explain; without Safe to spend the hero says it, as before
   const e = june(J1); e.budgets.push({ id: "b1", category: "dining", amount: 300, period: "monthly", rollover: false });
-  assert.doesNotMatch(seen(page(e, { query: { month: "2026-06" } }).root), /Give each kind of spending an envelope/);
-  assert.match(seen(page(june(J1), { today: "2026-06-20" }).root), new RegExp(`^Budget ${INTRO.replace(/[.()]/g, "\\$&")}`));
+  assert.doesNotMatch(seen(page(e, { query: { month: "2026-06" } }).root), /An envelope is the amount/);
+  // without Safe to spend, the Expenses page is the start (uu-u3: expHero now also with a bank file that holds no whole month),
+  // and the hero's last line says what an envelope becomes
+  assert.match(seen(page(june(J1), { today: "2026-06-20" }).root), /^Give each kind of spending a limit\. Your Expenses page has 5 kinds of spending, .* Each becomes an envelope: a limit for the month/);
 });
 
 test("gap #5 critic 5: two chips never give the same answer (Sunday, the month's last day, payday the same as Sunday)", () => {

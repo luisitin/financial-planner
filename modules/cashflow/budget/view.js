@@ -30,7 +30,8 @@ export const EXP_ENVELOPE = "Each becomes an envelope: a limit for the month, an
 export const leftWords = (left, money) => (left < -0.005 ? `${money(-left)} over` : `${money(Math.max(0, left))} left`);
 
 /** What an envelope is: in the hero before there is anything to measure; else in the first card that offers one. */
-const ENVELOPE_INTRO = "Give each kind of spending an envelope: an amount for the month. The page shows what you have spent so far (from your bank files), what is left, and whether you are on pace.";
+// (it says what the word means: p2-empty-intros-jargon, uu-u3)
+const ENVELOPE_INTRO = "An envelope is the amount for one kind of spending each month; this page shows what is spent, what is left and whether you are on pace.";
 
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
@@ -38,8 +39,10 @@ export function render(root, ctx) {
   const cur = plan.meta.currency;
   const money = (n) => fmt.money(n, cur);
   const today = fmt.today();
-  // opened from the Monthly review with ?month=2026-10: that month, until a month is picked here
-  const qm = /^\d{4}-\d{2}$/.test(ctx.route?.query?.month ?? "") ? ctx.route.query.month : null;
+  // opened from the Monthly review with ?month=2026-10: that month, until a month is picked here; a link from a check-in step
+  // that carries only review=2026-10 (the check-in's month) opens on that month too (j7-month-mismatch)
+  const ym = (x) => (/^\d{4}-\d{2}$/.test(x ?? "") ? x : null);
+  const qm = ym(ctx.route?.query?.month) ?? ym(ctx.route?.query?.review);
   // each arrival (a new route; a redraw after a save keeps the same one) takes the address's month; a month picked here stays
   if (qm && ctx.route !== state.route) state.month = qm;
   state.route = ctx.route;
@@ -75,8 +78,10 @@ export function render(root, ctx) {
   let editing = null;
   const redraw = () => { if (ctx.redraw) ctx.redraw(); else { root.innerHTML = ""; render(root, ctx); } };
   const cats = categoriesOf(plan).filter((c) => c.kind === "expense");
-  const FIELDS = [
-    { key: "category", label: "Category", type: "select", options: cats.map((c) => ({ value: c.id, label: `${c.icon} ${c.label}` })) },
+  // a new envelope starts on a blank "Pick a kind of spending" (p2-budget-empty-heading: it started on the first kind, "Car, gas,
+  // transit"); editing, or a row's "Add envelope" that names its kind, starts on that kind
+  const fieldsFor = (blank) => [
+    { key: "category", label: "Category", type: "select", options: [...(blank ? [{ value: "", label: "Pick a kind of spending" }] : []), ...cats.map((c) => ({ value: c.id, label: `${c.icon} ${c.label}` }))] },
     { key: "amount", label: "Amount each month", type: "money", required: true, min: 0 },
     { key: "rollover", label: "Unspent money rolls into next month", type: "checkbox" },
   ];
@@ -84,6 +89,7 @@ export function render(root, ctx) {
   // with Safe to spend as the headline and no envelope yet, what an envelope is moves (never deleted, docs/OPTIONAL.md 3.16
   // step 3) to the first card that offers one: spending with no envelope, the suggestions, Start from your expenses or the form
   let intro = s.drawn && !d.hasBudget;
+  let noStale = false;   // a hero with no envelope to have spent against: "Spent so far comes from your bank files" qualifies nothing
   const introOnce = () => { if (!intro) return null; intro = false; return h("p", { class: "muted small" }, ENVELOPE_INTRO); };
 
   // why the suggestions are what they are (no envelopes yet): in the hero, or, when Safe to spend is the headline, in the
@@ -106,7 +112,8 @@ export function render(root, ctx) {
   const useAllButton = () => ui.button(`Use all ${d.suggestions.length} as my budget`, () => takeAll(d.suggestions));
   let heroAll = false;   // the hero holds "Use all": the suggestions card does not say it again
   // ---------------------------------------------------------------- the headline
-  const expHero = !lead && !s.drawn && !env && !d.hasBudget && !d.hasData && d.fromExpenses.length > 0 && !keptWords(d);
+  // (also with a bank file that suggests one amount or none: the Expenses page is still the start, j7-budget-compare)
+  const expHero = !lead && !s.drawn && !env && !d.hasBudget && (!d.hasData || d.suggestions.length <= 1) && d.fromExpenses.length > 0 && !keptWords(d);
   const hero = h("section", { class: "card accent hero" });
   if (lead) {
     // the way the person chose leads; Safe to spend, when it is drawn, is the line under it (its alarm stays in amber, R9)
@@ -136,14 +143,18 @@ export function render(root, ctx) {
     // two explanations, the button at y=521). One sentence, one filled button, the bank file the outlined second way.
     hero.append(h("h1", {}, EXP_HEAD), h("p", { class: "lede" }, expLede(d.fromExpenses.length, money(d.fromExpensesTotal))),
       ...expStart());
+    noStale = true;
   } else {
-    hero.append(h("h1", {}, "Budget"),
-      h("p", { class: "lede" }, ENVELOPE_INTRO),
-      // with bank files in but no whole month in them, say why none is suggested from, not "once a bank file is in" (re-check 5)
-      d.fromExpenses.length ? h("p", { class: "muted small" }, reason ? `Start from the amounts on your Expenses page below. ${reason}` : "Start from the amounts on your Expenses page below. Spending against each envelope shows once a bank file is in.")
-        // the way on is a button, not a sentence (CF-1)
-        : !d.hasData ? h("p", { class: "muted small" }, "Or bring in a file from your bank and the page suggests amounts from what you actually spend.", h("span", { class: "row", style: { marginTop: "8px" } }, importBtn()))
-        : h("p", { class: "muted small" }, reason));
+    // one heading for the page in every state, never its bare name (p2-budget-empty-heading, uu-u3)
+    hero.append(h("h1", {}, EXP_HEAD));
+    noStale = true;
+    // with bank files in but no whole month in them, say why none is suggested from, not "once a bank file is in" (re-check 5)
+    if (d.fromExpenses.length) hero.append(h("p", { class: "lede" }, ENVELOPE_INTRO), h("p", { class: "muted small" }, reason ? `Start from the amounts on your Expenses page below. ${reason}` : "Start from the amounts on your Expenses page below. Spending against each envelope shows once a bank file is in."));
+    // nothing yet: the two ways in, outlined (the open form's "Add envelope" is the one filled button)
+    else if (!d.hasData) hero.append(h("p", { class: "lede" }, ENVELOPE_INTRO),
+      ui.row(h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Type what you spend"), importBtn()));
+    // a bank file and nothing to start from: why no amount is suggested leads; what an envelope is goes to the form's card
+    else { hero.append(h("p", { class: "lede" }, reason)); intro = true; }
   }
   if (s.drawn) {
     // the chips only when they offer a choice: two spans with the same days are one (critic 5)
@@ -158,7 +169,7 @@ export function render(root, ctx) {
   // (with every dollar given a job the headline counts no spending, so the line sits with the envelopes it is about: critic P7)
   const staleLine = () => h("p", { class: "muted small" }, `Spent so far comes from your bank files, which stop on ${fmt.date(d.cover.to)}. Import a newer file to count the rest of the month.`);
   const staleBelow = d.stale && !!job?.drawn && d.envelopes.length > 0;
-  if (d.stale && !staleBelow) hero.append(staleLine());
+  if (d.stale && !staleBelow && !noStale) hero.append(staleLine());
   // a payment that went to one of two cards this month: in no envelope, said once (re-check 4, 2026-11-02)
   if (d.unsure) hero.append(h("p", { class: "small" }, `${d.unsure} Until then, spending here leaves it out.`));
   root.append(hero);
@@ -176,6 +187,8 @@ export function render(root, ctx) {
   // the month: only once there is something to look back on
   if (d.hasBudget || d.hasData) {
     const months = []; for (let k = 0; k < 6; k++) { const dt = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 - k, 1); months.push(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`); }
+    // a month the address brought from further back is offered too: the box never names a month other than the one drawn
+    if (!months.includes(d.month)) { months.push(d.month); months.sort().reverse(); }
     root.append(ui.card(null, h("div", { class: "form" }, ui.field("Month", ui.select(months.map((m) => ({ value: m, label: monthLabel(m) })), d.month, { onChange: (e) => { state.month = e.target.value; redraw(); } })))));
   }
 
@@ -224,10 +237,12 @@ export function render(root, ctx) {
       formHost.append(canOver ? ui.row(add, ui.button("Start the budget over", () => drawOver(overPv.keptChanges ? "kept" : "spent"), { class: "secondary" })) : add);
       return;
     }
-    const values = editing ? { ...editing } : { rollover: false, ...(prefill ?? {}) };
+    const values = editing ? { ...editing } : { rollover: false, category: "", ...(prefill ?? {}) };
+    const blank = !editing && !values.category;
     formHost.append(h("div", {},
       h("h2", {}, editing ? `Edit ${editing.label}` : "Add an envelope"),
-      ui.form(FIELDS, values, (v) => {
+      ui.form(fieldsFor(blank), values, (v) => {
+        if (!v.category) return ui.fieldError(formHost.querySelector('[name="category"]'), "Pick a kind of spending first.");
         store.update((p) => {
           p.budgets = p.budgets ?? [];
           if (editing) { const i = p.budgets.findIndex((b) => b.id === editing.id); if (i >= 0) p.budgets[i] = { ...p.budgets[i], category: v.category, amount: v.amount ?? 0, rollover: !!v.rollover }; }
@@ -358,7 +373,8 @@ export function render(root, ctx) {
     const expRows = rest(ctx, { id: "fromExpenses", items: d.fromExpenses, noun: "kinds of spending", one: "kind of spending", list: "page-list", row: (x) => h("li", {},
       h("span", { class: "ic" }, x.icon), h("span", { class: "body" }, h("div", { class: "t" }, x.label)),
       h("span", { class: "st amount" }, money(x.amount))) });
-    root.append(expHero ? ui.card("What becomes your budget", ...expRows)
+    // with a bank file that holds no whole month, why nothing is suggested from it is the card's first line (j7, uu-u3)
+    root.append(expHero ? ui.card("What becomes your budget", d.hasData && !d.suggestFrom.length && reason ? h("p", { class: "muted small" }, reason) : null, ...expRows)
       : ui.card("Start from your expenses", introOnce(), s.drawn && reason ? h("p", { class: "muted small" }, reason) : null, ...expStart(), ...expRows));
   }
   if (!d.envelopes.length) {
@@ -386,10 +402,12 @@ export function render(root, ctx) {
       body: () => wayBody(ctx, { d, way, job, money, answer: () => answer, say: (text) => { pending = { text, before: answer, part: "way" }; } }) },
     s.drawn && { id: "how", kind: "how", says: s.mode === "plan" ? "from your plan" : "from envelopes", body: () => howBody(ctx, s, money) });
   if (optional) root.append(optional);   // (nothing to offer is null: never handed to append, a browser would write "null")
+  // each row says the page it opens (kit j77); the money's page opens on the month drawn here, and keeps the check-in's month
+  const rv = ym(ctx.route?.query?.review);
   if (d.hasBudget || d.hasData || d.fromExpenses.length) root.append(links(ctx, [
-    { href: "#/cashflow/spending", ask: "Where did my money go this month?" },
-    { href: "#/cashflow/sinking-funds", ask: "What do my once-a-year costs need each month?" },
-    { href: "#/cashflow/budget-percent", ask: "Prefer one simple rule? Needs, wants and savings" },
+    { href: `#/cashflow/spending?month=${d.month}${rv ? `&from=review&review=${rv}` : ""}`, ask: "Where did my money go this month?", says: "Where the money goes" },
+    { href: "#/cashflow/sinking-funds", ask: "What do my once-a-year costs need each month?", says: "Irregular expenses" },
+    { href: "#/cashflow/budget-percent", ask: "Would one simple rule be easier?", says: "Budget (50/30/20)" },
   ]));
 }
 

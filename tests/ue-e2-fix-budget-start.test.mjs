@@ -30,6 +30,7 @@ test("Budget (e2-P8): Use these as my budget has an Undo and names only the new 
 
 test("Budget (e2-P11): a blank plan says the bank file as the second way", async () => {
   const t = (await renderPage(url, emptyPlan(), T)).text();
-  assert.ok(t.includes("Or bring in a file from your bank and the page suggests amounts from what you actually spend."), t);
+  // (uu-u3: the sentence became two outlined links, the two ways in; changed on purpose)
+  assert.ok(t.includes("Type what you spend Import a bank file"), t);
   assert.ok(!t.includes("Import a bank file first"));
 });

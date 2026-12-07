@@ -53,7 +53,7 @@ An envelope whose month so far is one payment of 90% or more of its amount (and 
 "spending fast": the mortgage paid on the 1st is not a fast pace. Two payments, or one under 90%, pace as before.
 The month before must look the same (one payment in that category, within 10% of this one), so a single big
 grocery trip on the 2nd still reads "spending fast".
-Opened from the Monthly review (`?month=2026-10`), the page shows that month until a month is picked here.
+Opened from the Monthly review (`?month=2026-10`, or a check-in link that carries only `review=2026-10`), the page shows that month until a month is picked here.
 
 ## Edge cases
 No today and no month: nothing. A past month counts as complete (day = days in month). Adding an envelope for a category that has one updates it instead.
@@ -531,3 +531,30 @@ View only; compute.js untouched (tests/ue-e2-invariance.test.mjs).
 ## Fold title (ue-e2 item 10, 2026-11-30)
 The choice of way is the part "How I budget" (status: the way, "Envelopes"); it was "Set my own numbers", the kit's default
 for an own part, though it holds a choice and no numbers.
+
+## From the monthly check-in; one heading in every state (usability batch uu, track u3, 2026-12-07)
+Findings j7-budget-compare, j7-month-mismatch, p2-budget-empty-heading, p2-empty-intros-jargon (Budget), kits j56 and j77.
+View only; compute.js untouched.
+- The month on arrival: `?month=` when it is a month, else `?review=` (every check-in link carries `review=YYYY-MM`), so the
+  check-in's November opens on November, not December. A month older than the six the box offers is added to it, so the box
+  never names another month. A month picked here still stays through redraws and saves (same route object).
+- One heading, "Give each kind of spending a limit." (`EXP_HEAD`), in every state with no other answer; never the bare "Budget".
+  - Nothing yet (no envelope, nothing typed, no bank file): the lede says what an envelope is ("An envelope is the amount for
+    one kind of spending each month; this page shows what is spent, what is left and whether you are on pace.") over two
+    outlined links, "Type what you spend" (Expenses) and "Import a bank file"; the open form's "Add envelope" is the one
+    filled button.
+  - The Expenses page typed and a bank file that suggests one amount or none (the walk's household: 8/12 to 9/2): the start
+    from Expenses leads as without a bank file (`expHero` widened); why nothing is suggested is the first muted line of
+    "What becomes your budget", only when no whole month is in the files (`suggestFrom` empty).
+  - A bank file and nothing typed: the lede is why nothing is suggested; what an envelope is moves to the first card that
+    offers one (`introOnce`).
+  - In these states the "Spent so far comes from your bank files, which stop on ..." line is not drawn: there is no envelope
+    for it to qualify. Every other state keeps it.
+- A new envelope's Category starts on a blank "Pick a kind of spending"; Add with it blank says "Pick a kind of spending
+  first." at the box (`ui.fieldError`) and saves nothing. Editing, or a row's "Add envelope", starts on its kind.
+- "More on this" says the page each row opens: "Where the money goes" (its link opens on the month drawn here, plus
+  `from=review&review=` when this page came from the check-in), "Irregular expenses", and "Would one simple rule be
+  easier?" over "Budget (50/30/20)".
+- Not done: folding the empty page's add form behind "More options" (the owner's R20 keeps an empty list's form open); "Type
+  what you spend" stays outlined because the open form's "Add envelope" is the one filled button.
+- Tests: tests/uu-u3-budget-arrival.test.mjs.
