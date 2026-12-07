@@ -1256,3 +1256,64 @@ opening words and the order of its boxes are that page's, not changed here: the 
 still open the page at its top (their files, not this change).
 - Question 1 opened as `#/overview/setup/you?from=home` (the Dashboard's "Set up my plan"): its "‹ Back" returns to the
   Dashboard (history back), not to Get started (ub-b4 fix P13). Opened any other way, Back on question 1 goes to Get started.
+
+## The first answer says where you stand (uz-z1, 2026-11-26; tests `tests/uz-z1-first-ten.test.mjs`)
+Findings j1-nowhere-verdict, j1-retire, p1-setup-returning, j1-guess, j1-chips and p1-time-promises of the owner's usability
+review. No compute() output, standing() or Get started's compute changes (the hb1 digest stands); the exports below are new.
+
+**The heading and the first move** (view.js `doneHead(st, { underWay, who, any, known, cushionOpen, spendTyped })` ->
+`{ head, line, move }`). The verdict is the Dashboard's own sentence, `calmHeadline(st.headline, { underWay })` of
+dashboard/compute.js, with the Dashboard's underWay (`way.started && !way.complete && !!way.next`, way = pathSummary), so the
+two pages say one sentence (the Dashboard says its own `sw.head` instead only while it asks for spending). It used to be
+shown only when it held a digit, so almost every household read "Rough is fine: you can change any of these." The states:
+- nothing known: "You're set up. The numbers come next." and the line as before (the verdict, or "A few more answers will
+  fill this in. Each row says what it needs." when spending was typed);
+- the emergency fund waits on savings: the heading as before and "Your month works. Add your savings to see your emergency
+  fund." (or "Add your savings to see your emergency fund."), unchanged;
+- two or more rows known and a verdict of 12 words or fewer: the verdict is the heading ("Your month works. Your emergency
+  fund is thin."), the first move is the line;
+- a longer verdict (the bank, pay and spending-waits sentences, the life-insurance one), or fewer than two rows known: the
+  heading as before ("Here is where you stand, Marcus." / "You're set up, Bo. A few more answers fill this in.") and the
+  verdict under it;
+- the filler "A few more answers will fill this in." or no verdict: "Rough is fine: you can change any of these.", as is a
+  short verdict with no move ("You're in good shape.").
+The first move is one quiet 44 px link, `First move: <st.moves[0].title> ›` to its href, only when standing().moves[0]
+exists: Next best action's order, the one the Dashboard and Your plan show; this screen never picks or words a move. The
+filled button stays the path's `Next: <ps.next.name> ›` (design log 2026-11-06), with "Change an answer" beside it.
+
+**Retirement with nothing saved** (compute.js `retireStartLine(plan, { today, money })`): when `savingsUnknown()` of
+retirement/projection compute.js holds, the row reads "Nothing saved for retirement yet. At 24 that is common. $100 a month
+from now would be about $94,600 at 65 in today's dollars." with "Add savings ›" and a grey filled dot. The figure and the
+words are that page's `startSaving({ monthly: 100, years, stocks, bonds, inflation, share })` and `startWords({ age, stopAge,
+monthly: 100, value })` (retirement/projection compute.js); the four inputs are worked out as its view's startBlock() does
+(first = the person `retireBy` names, else the first; age = inputs.startYear - birthYear; stopAge = retireAge ?? 65; years =
+birthYear + stopAge - startYear). The row still counts as open for the heading (`known`), so no heading moves. The Dashboard
+still says "Not known yet" / "Add your retirement savings to see" for the same plan: the two pages word the same unknown
+answer differently until the Dashboard's own job lands (both read standing()'s retireSavingsUnknown).
+
+**What you own** (compute.js `ownMostly(plan, assets)`): one car or home worth more than half of what is owned is named,
+"You own $8,300 and owe $2,500. Your car is $6,000 of it." Only typed figures (not the "Partly our guesses" branch); the
+dot and the figure do not change.
+
+**The rest of the path** (compute.js `restMinutes(total)`): `max(5, round(2 x max(1, total - 1) / 5) x 5)` minutes, two a
+step after the questions in whole fives: the done screen's own rule, moved so it can be tested ("N more steps, about M
+minutes").
+
+**Set up my plan on a plan that already holds data** (compute.js `welcomeKind(plan)`: "finished", "resume", "has-data" when
+the questions were never started but accounts, income or expenses are on file, else "new"; people alone do not count): the
+welcome reads "Your plan already has a start, <name>" / "The questions begin from what is in it, so you only fill the
+gaps. Nothing is added twice.", no list of three promises, the ticks as they are, and a filled "Go through the
+questions" that does what "Let's go" does.
+
+**"our guess" in a money box**: every moneyIn box carries a span `.su-tag` "our guess" (aria-hidden: the box's label says
+it), shown by STYLE only while the box is empty and shows our figure in grey (`:placeholder-shown:not([placeholder=""])`),
+at the box's right edge, the box's right padding widened only then; never in a `.su-row` (the spending groups' narrow boxes,
+whose total says "our guesses") and not on the spending total while its grey figure is only the groups typed (`data-own`).
+Percent and year boxes keep their why-line only. On question 4b a why-line said word for word by a box above is not printed
+again. The Got it line counts the accounts reflect() counts (a car or a home is left out) and adds "Your car is counted in
+what you own." (or "Your home is", "Your home and car are").
+
+**Pay and cards**: a pay box left blank with no How often tapped reads "Our guess is a year's pay: about $X a month." (words
+only: no chip turns itself on under the thumb). A card with neither Yes nor No tapped and nothing typed, while our guess for
+the balance exists, says under the question "Tap one, or leave it: we count a typical balance, our guess." That is what
+Continue saves (applyOweGuessed, unchanged): our guess for the balance, marked; with no guess (outside the U.S.) no line.

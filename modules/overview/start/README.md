@@ -34,10 +34,12 @@ person should land back here (with "Pick up where you left off") rather than on 
 their choice. The page never hides topics and never stores a "type of person".
 
 ## The first open (ub-b1, 2026-11-26)
-"Let's build your plan", then "7 quick questions, a few minutes, and you see where you stand. Then a short look at each part
-of your plan if you want it (about 10 minutes more). Stop any time.", the three ticks and "Let's go". The tiles fold behind
+"Let's build your plan", then "7 quick questions, a few minutes, and you see where you stand. Then, if you want it, a short
+look at each part of your plan. Stop any time.", the three ticks and "Let's go". The tiles fold behind
 "One quick answer" (a more.js part); one quiet way out, "See an example plan first ›" (the Dashboard link comes back once
 something is in the plan). A question left by Finish later says "One thing left to tap on it." under "Question N of 7".
+No minutes are promised for the part after the questions (uz-z1, p1-time-promises: "about 10 minutes more" agreed with no
+other page); the first answer screen gives that count itself, "N more steps, about M minutes" (setup compute restMinutes).
 
 ## Inputs
 `needs`: accounts, household, income, expenses, goals, transactions, assumptions (through the dashboard's six steps),

@@ -102,7 +102,7 @@ export function render(root, ctx) {
     if (hero$ === "new") put(
       ui.h("p", { class: "go-k" }, "Start here"),
       ui.h("h2", { class: first ? "go-t go-vh" : "go-t", id: "go-s-t" }, "Build my plan"),
-      ui.h("p", { class: "go-d" }, `${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then a short look at each part of your plan if you want it (about 10 minutes more). Stop any time.`),
+      ui.h("p", { class: "go-d" }, `${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then, if you want it, a short look at each part of your plan. Stop any time.`),
       ui.h("ul", {}, ui.h("li", {}, "Rough numbers are fine"), ui.h("li", {}, "Don't know something? We fill it in"), ui.h("li", {}, "No bank logins or account numbers")),
       // "Let's go" on a first open; once something is in the plan (pay, a person), the words the Dashboard and Your plan use
       // for the same step (attack on review N5: "Let's go" here, "Set up my plan" there)

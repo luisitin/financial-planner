@@ -16,7 +16,7 @@ import { educationTarget } from "../../goals/education/compute.js";
 import { compute as computeLiquidity, TIERS } from "../../balance/liquidity/compute.js";
 import { compute as computeLiabilities, loanMonths } from "../../balance/liabilities/compute.js";
 import { compute as computeNext, HIGH_RATE, MODERATE_RATE, cushionLater } from "../next-best-action/compute.js";
-import { compute as computeProjection, retirementKnown, ssOnIncome, savingsUnknown, workStopYear, runsPastWork } from "../../retirement/projection/compute.js";
+import { compute as computeProjection, retirementKnown, ssOnIncome, savingsUnknown, workStopYear, runsPastWork, startSaving, startWords } from "../../retirement/projection/compute.js";
 import { compute as computeSocialSecurity, estimateBenefit, claimFactor, fullRetirementAge, LAST_AWI_YEAR } from "../../retirement/social-security/compute.js";
 import { WAGE_INDICES } from "../../retirement/social-security/data/ssa.js";
 import { STATE_NAMES, NO_WAGE_TAX, FLAT } from "../../taxes/state/compute.js";
@@ -3293,4 +3293,55 @@ export function compute(plan, params = {}) {
     progress: progress(plan),
     standing: params.screen === "done" && today ? standing(plan, { today }) : null,
   };
+}
+
+/**
+ * restMinutes(total) -> about how long the rest of the path takes, in whole fives, never under 5: two minutes for each step
+ * after the questions (the first answer screen's own rule, moved here so it can be tested; uz-z1, p1-time-promises).
+ */
+export function restMinutes(total) {
+  return Math.max(5, Math.round((2 * Math.max(1, (Number(total) || 0) - 1)) / 5) * 5);
+}
+
+/**
+ * retireStartLine(plan, { today, money }) -> the sentence Will the money last? says when nothing is saved for retirement, or
+ * null (uz-z1, j1-retire): "At 24 that is common. $100 a month from now would be about $94,600 at 65 in today's dollars."
+ * The figure and the words are the projection's own (retirement/projection compute.js startSaving and startWords); only the
+ * four inputs are worked out here the way that page's startBlock() does (a view cannot be imported by compute). Null unless
+ * savingsUnknown() says the savings are not known.
+ */
+export function retireStartLine(plan, { today = null, money = null } = {}) {
+  let d = null;
+  try { d = computeProjection(plan, { today }); } catch { d = null; }
+  if (!savingsUnknown(d)) return null;
+  const I = d.inputs ?? {}, people = d.people ?? [];
+  const first = d.retireBy && !d.retireBy.nobody ? people.find((p) => p.id === d.retireBy.id) ?? people[0] : people[0];
+  const ageNow = (I.startYear ?? 0) - (first?.birthYear ?? 0), stopAge = first?.retireAge ?? 65;
+  const years = (first?.birthYear ?? 0) + stopAge - (I.startYear ?? 0);
+  const value = startSaving({ monthly: 100, years, stocks: I.returns?.stocks, bonds: I.returns?.bonds, inflation: I.rates?.inflation, share: I.rates?.stocksNow });
+  return startWords({ age: ageNow, stopAge, monthly: 100, value, ...(typeof money === "function" ? { money } : {}) });
+}
+
+/**
+ * ownMostly(plan, assets) -> { words: "your car" | "your home", amount } when one car or one home on file is more than half
+ * of what is owned (assets), else null (uz-z1, j1-reveal: "You own $8,300 and owe $2,500." was mostly a $6,000 car).
+ */
+export function ownMostly(plan, assets) {
+  const total = Number(assets) || 0;
+  if (!(total > 0)) return null;
+  const big = L(plan, "accounts").filter((a) => (a?.type === "vehicle" || a?.type === "property") && (Number(a.balance) || 0) > total / 2);
+  return big.length === 1 ? { words: big[0].type === "vehicle" ? "your car" : "your home", amount: Number(big[0].balance) || 0 } : null;
+}
+
+/**
+ * welcomeKind(plan) -> which welcome "Set up my plan" opens on (uz-z1, p1-setup-returning): "finished" (the questions were
+ * finished), "resume" (started, stopped at a question), "has-data" (not started, but accounts, income or expenses are on
+ * file: the questions begin from them), else "new". (People alone do not count: every plan has a "Me".)
+ */
+export function welcomeKind(plan) {
+  const p = progress(plan);
+  if (p.finished) return "finished";
+  if (p.started && p.at && p.at !== "welcome" && p.at !== "done") return "resume";
+  const any = ["accounts", "income", "expenses"].some((k) => L(plan, k).length > 0);
+  return !p.started && any ? "has-data" : "new";
 }

@@ -2866,7 +2866,8 @@ test("FL-SETUP view parts: the reveal, retired words, reload drafts and a phone 
   // F8: drafts survive a reload of the tab, in sessionStorage only
   assert.ok(view.includes('const DRAFT_KEY = "planner.setup.drafts";') && view.includes("sessionStorage") && !/localStorage/.test(view));
   // the summary's sentence as the Dashboard says it: never "The moves below" with no moves below
-  assert.ok(view.includes("calmHeadline(st.headline, { underWay: !ps.complete })"));
+  // (uz-z1: with the Dashboard's own underWay, inside doneHead, so both pages say one sentence)
+  assert.ok(view.includes("const calm = calmHeadline(st.headline, { underWay });") && view.includes("underWay: !!ps && ps.started && !ps.complete && !!ps.next"));
   // layperson walk: a fixed year takes its held-Continue message away; a retiree is asked for a pension or Social Security
   assert.ok(view.includes("if (!bad) dropAsk();") && fs.readFileSync(fileURLToPath(new URL("./compute.js", import.meta.url)), "utf8").includes('"your pension or Social Security"'));   // (C5 B9: tileWhy's words)
   // breaker 2026-11-11: a Save from a tile before the end never marks the questions finished; debt-free drops the debt goal;

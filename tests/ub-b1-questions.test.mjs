@@ -167,7 +167,9 @@ test("items 10 and 11 (j2-F12, j1-reveal-layout, j2-F11, p1-32): the first answe
   assert.ok(VIEW.includes('part(ctx, { id: "whats-next", kind: "more", n: left, noun: "steps", one: "step", says: `about ${minutes} minutes`'), "the list folded into one row");
 });
 test("item 12 (j1-start-promise, p1-31): Get started says when the first answer comes, and has one quiet exit", () => {
-  assert.ok(START.includes("`${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then a short look at each part of your plan if you want it (about 10 minutes more). Stop any time.`"));
+  // uz-z1 (p1-time-promises): no "(about 10 minutes more)", which no other page agreed with; the first answer screen counts it
+  assert.ok(START.includes("`${QUESTIONS} quick questions, a few minutes, and you see where you stand. Then, if you want it, a short look at each part of your plan. Stop any time.`"));
+  assert.ok(!START.includes("about 10 minutes more"));
   assert.ok(!START.includes("About 20 minutes in all"));
   assert.ok(START.includes('title: "Or jump straight to one topic"'), "words: ub-b1 fix P12");
   assert.ok(!START.includes("Just want one answer?") && !START.includes("Just exploring?") && !START.includes("Just looking?"));
