@@ -9,7 +9,47 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 17:45 UTC (newest)**
+**Update 2026-12-07 19:55 UTC (newest)**
+
+- main = branch = 9c485a5f7000 (workboard only: the claim of batch uy; the app itself last changed with uw at 11:32 AM CST).
+- Batch uv's LANDING IS RUNNING AGAIN as background job bf9qkx4wp (log `$SP/land-uv-run2.log`, steps in
+  `$SP/land-mix-v1-v2-v3-v4-v5-v6.log`, tests in `...-test.log`; started 19:40 UTC, about 75 minutes). The first try stopped: one
+  old test (tests/uc-c3-empty-pages.test.mjs, 'Pensions with people') still pinned Pensions' general first line for the retired
+  couple, who now read the one line about their pension on Income. I changed the pin in place in the land tree (commit 9543482 on
+  top of the seven picks: the new line for that household, the general line for a household with no pension on Income), so the
+  land tree holds 8 commits on 9c485a5. If it is cut off again: `cd $SP/land`, check it is clean and 8 commits ahead of the
+  branch tip, then `RESUME=1 bash $SP/land-track.sh mix v1,v2,v3,v4,v5,v6 $SP/land-uv-note.py "<the uv subject>"` in the
+  background (the wide pre-check already passed on this tree). Success = "END main=<hash>" in the steps log and both refs equal.
+- LESSON, now a step before every landing: `bash $SP/cross-test.sh <batch> <track>` runs, in a track's worktree, every test
+  file that names a page the track changed (the old cross-file pins a builder's narrow list misses). ux: x1, x3, x4 passed;
+  x5, x6, x7 were still running (`$SP/cross-ux.log`, done = "CROSS-EXIT"). Run it for uy and every later batch too.
+- Batch ux is BUILT, checked and repaired, 13 commits: x1's worktree holds 4 (x1 2e648e4, x2 5df47df, mine d344aff: the hidden
+  renters check is never the filled button, mine 8a94488: Cash-value's stored counts gone), x3 678ca8d + 8337a95 (mine: counts
+  lowered, a test title), x4 c191351 + 4d217ac, x5 4f22f1c, x6 e8b90c4 + 41acd51, x7 9d217c0 + 0c66d78. Notes script
+  `$SP/land-ux-note.py` (dry-run OK, seven m() calls). LAND AFTER uv:
+  `bash $SP/land-mix-run.sh ux:x1,ux:x3,ux:x4,ux:x5,ux:x6,ux:x7 13 "Usability review, batch ux: Auto, home, umbrella,
+  Cash-value model, Health plan compare, Digital assets, Legacy goals, Beneficiary audit, Refinance, Mortgage, What lenders
+  see, Financial independence, Year by year, Money before 59½ and Bucket strategy" $SP/land-ux-note.py > $SP/land-ux-run.log
+  2>&1; echo "LANDING-EXIT $?" >> $SP/land-ux-run.log` (x2 is NOT passed: its commit is in x1's worktree; a landing needs up
+  to 2 hours, so start it with the longest background limit and resume as above if it is cut off).
+- Batch uy is CLAIMED and nearly built: workflow wwv732pge (run wf_2906e60a-761, ux-wave.js, keys y1, y4, y2, y3, y5, y6); at
+  19:45 UTC all six worktrees had their commits and were clean. When it returns: read, fix, cross-test, `$SP/land-uy-note.py`
+  (title starts from `$SP/uxb/uy-claim.txt`), land after ux.
+- PLANNING is running: workflow w345i6dev (run wf_63dee680-554, ux-plan-r3.js, only bal, tx, ovans; the planners read
+  `$SP/uxr/app2`, moved to 9c485a5). When it returns: `python3 $SP/uxb/plan4/add.py <its output file> D` adds its jobs to
+  plan4.json (keys from j150) and writes notes-D.json (owner items: put the new ones on the pipeline page's waiting list).
+  find and sys are NOT planned: the week's budget does not reach them.
+- The 14 jobs not yet in a batch: j132, j136 and j145 touch nothing the pending batches touch; the other eleven share a test
+  file with uv, ux or uy (`$SP/pending-files.txt` lists every file each pending track changed). After uv is live: make batch
+  uz on the new tip with all fourteen as separate tracks (ports 11000 on), claim it between the uv and ux landings, build two
+  at a time. Several add one import and one call to tests/worked-balance-invariance.test.mjs (j137, j139, j141, j147, j148):
+  a pick conflict there is resolved by keeping both sides' lines.
+- Pipeline page: version 67 published 12:36 PM CST (script `$SP/pipe-v67.py`; the window before it ended 6:31 AM CST). The
+  next refresh is about 00:31 UTC Tue 8 Dec (6:31 PM CST Mon): window 12:31 PM to 6:31 PM CST.
+- Usage at 19:45 UTC: five-hour 18% (resets 23:30 UTC), week 74%. Stop starting jobs at 96 on the week; at 98 final
+  hand-over, pipeline page, restart prompt.
+
+**Update 2026-12-07 17:45 UTC**
 
 - Batch uw is LIVE: main = branch = b3326ba24f37 (main moved 11:32 AM CST Mon 7 Dec; 193,425 tests, fail 0; 169 pages opened
   on the live site with no error). The message to claude-a about taxes/self-employment went on the workboard with it.

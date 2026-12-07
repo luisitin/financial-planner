@@ -1,0 +1,625 @@
+From 27b0eb3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 18:57:20 +0000
+Subject: [PATCH] Dividends, Employer stock and Fees: a short start, and what
+ is left out said
+
+Review p6-dividends-unknown-yield, p6-employer-prefill, j54, j91, j49, j89.
+Dividends reads "At least" with no yield while a yield is unknown, names the
+holdings left out with a way to the first one's yield, and drops the tiles
+that repeated the headline. Employer stock fills its company boxes from the
+one holding outside the common-fund list (nothing saved until Save), starts
+in 37 words, and its two folds are now parts. Fees' empty lede is 22 words.
+"More on this" rows on all three. No compute.js changed.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/investments/dividends/README.md       |  22 ++-
+ modules/investments/dividends/module.test.mjs |   2 +-
+ modules/investments/dividends/view.js         |  53 +++++-
+ modules/investments/employer-stock/README.md  |  19 +++
+ .../employer-stock/module.test.mjs            |  32 ++++
+ modules/investments/employer-stock/view.js    |  45 ++++-
+ modules/investments/fees/README.md            |   7 +
+ modules/investments/fees/view.js              |  14 +-
+ tests/first-view.known.json                   |   3 -
+ tests/uo-o5-plain-tax-words.test.mjs          |   4 +-
+ tests/uy-y5-invest-starts.test.mjs            | 160 ++++++++++++++++++
+ 12 files changed, 339 insertions(+), 23 deletions(-)
+ create mode 100644 tests/uy-y5-invest-starts.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fecd431..63b4cbe 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Dividends, Employer stock and Fees start short and say what they leave out (review p6-dividends-unknown-yield, p6-employer-prefill, j54, j91, j49, j89): on the invented investor household Dividends reads "At least $14,267 a year in dividends and interest" over "$1,189 a month. That covers 17% of your monthly spending." (no yield figure, which was low for the same reason), one notice "VFFVX and ACME have no yield on file, so they are not counted." with an outlined "Type VFFVX's yield on Holdings ›" to its form, and two tiles, "In taxable accounts" and "In retirement accounts" (the "A year" and "A month" tiles repeated the headline and went); Employer stock opens with ACME and $180 already in the company's boxes under "ACME is the only holding that is not a common fund, so it is filled in: tap Save if it is your employer's stock." (several such holdings are only named), its first card reads "Stock in the company you work for puts your pay and your savings on the same bet; this page shows how big it is and how to shrink it." / "Start with the stock's symbol and today's price.", and the grants line sits under the company's form; Fees with nothing invested reads "A 1% yearly fee takes about a quarter of a lifetime's growth; this page adds yours up once your funds are in." and "Set my own numbers" starts with where a fee is found; "More on this" asks "What do they add to my tax?" and "What do I hold?" (Dividends), "Where is the rest of my money?" and "Is my mix still right?" (Employer stock), "Which funds do I hold?" and "Will the money last?" (Fees); a save in Employer stock's company or grants keeps that section open.
+ - [design:claude-b] Allocation, Rebalance and Stocks by age tell one story (review p6-rebalance-contradict, p6-unknown-class-hidden, j89, j49): on the invented investor household Allocation's International stocks row reads "on track · Aiming for 20% · close enough, but a full rebalance sells about $40,100 · $216,000 held" while a rebalance is due, and Rebalance's trade reads "Sell VTIAX $40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for"; both "How this is worked out" parts end "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough."; the three pages say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an outlined "Pick a kind for ACME ›" to its form on Holdings; each ends with "More on this" (Rebalance and Risk; Allocation and Tax lots and harvesting; Allocation and Rebalance); and Rebalance with no holdings reads "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."
+ - [design:claude-b] Holdings names each holding it cannot count, with the button that fixes it (review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view): the invented family with only VTI, 10 shares, reads "VTI has no price yet" / "Type the price of one share (it is on your statement) so it counts." and one notice "VTI has no price yet, so it is not counted." whose "Add VTI's price" opens VTI's form with the cursor in the price box (it read "$0 invested", "0% In stocks" and "its cost stands in for its value" with no cost typed); a holding of no known kind is named with its worth, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME", and the In stocks tile says "not counting ACME"; adding a holding with no price and nothing paid is refused at the price box; the lede is "8 funds and stocks in 4 accounts." with an outlined "+ Add a holding" in the hero, and the empty page says "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+ - [design:claude-b] Crypto never builds a tax answer on a missing number (review p6-crypto-no-cost, p6-crypto-empty-first-view): a coin added with "What you paid" left blank stays unknown, so 0.5 BTC at $60,000 now reads "Your crypto is worth $30,000" over "100% of your net worth: a large bet. What you paid is not typed yet, so the gain and the tax are not known.", the tax card says "Type what you paid for BTC to see the tax if you sold." and the coin's row has a "What you paid for them, in all" box with "Save what I paid" (green "Saved: you paid $25,000 for BTC."); with costs typed, one "Gained so far" tile; the empty page's first card is 23 words, the fund sentence moves into "Add a coin", "Its symbol, if another" shows only for "Another coin" (five boxes), and More on this says "Holdings". Coins saved earlier with a blank cost were stored at their worth and still read "+$0" until the cost is changed.
+diff --git a/modules/investments/dividends/README.md b/modules/investments/dividends/README.md
+index ddb7ddc..36ce651 100644
+--- a/modules/investments/dividends/README.md
++++ b/modules/investments/dividends/README.md
+@@ -50,7 +50,7 @@ Income = value x yield. Yields are typical figures by class for the funds in the
+   two things. No current figure (a rate, a limit, a price) enters these formulas.
+ 
+ ## The page
+-- First view: the hero, the notes, the four tiles; then one quiet row "Month by month" (kind `more`, a reading part:
++- First view: the hero, the notes, the two tiles (since 2026-12-07; see "A yield not on file" below); then one quiet row "Month by month" (kind `more`, a reading part:
+   kept open or shut on this phone, opened by "Show how answers are worked out"); then By holding and By account.
+ - Holdings worth $0 (no price and no what-you-paid on any of them): no zeros; the hero says the one next step,
+   `priceFirst` ("Add the price of VTI (or what you paid for it) on Holdings, and this page works out what it pays each
+@@ -139,3 +139,23 @@ this case), "qualified", "other", and null (all in retirement accounts, or no di
+ With holdings worth something that pay nothing on file (total under 50 cents) the hero says "No dividends or interest on
+ file" (`noneFor` in view.js: none on file, some on file, or all paying nothing) instead of "About $0 a year" and four
+ tiles of $0. Tests: `tests/uo-o5-plain-tax-words.test.mjs`.
++
++## A yield not on file (usability batch uy, track y5, 2026-12-07; p6-dividends-unknown-yield)
++A holding with no yield on file (compute's `known: false`) is counted as paying nothing, so `total` can only be low, and
++`yieldOverall` (total / every holding's value) is low too. While `unknownCount > 0`:
++- the headline reads "At least $14,267 a year in dividends and interest" (`headlineFor` in view.js; "About" when every
++  yield is known, as before), and the lede drops the yield: "$1,189 a month. That covers 17% of your monthly spending.";
++- compute's note ("2 holdings have no yield on file; type one ...", matched by its opening, `UNKNOWN_NOTE`; compute.js is
++  unchanged) is said instead as "VFFVX and ACME have no yield on file, so they are not counted." (`unknownWords`) with an
++  outlined 44 px "Type VFFVX's yield on Holdings ›" to that holding's form (`#/investments/holdings?edit=<id>`, the id
++  found among Holdings' compute items by symbol and account; the yield box is under the form's More details).
++- Known limit, said on purpose: the two amounts on "On your tax return" still count only the known yields (they are
++  compute's `taxBoxes`, unchanged), so with a yield unknown in a taxable account they can be low too.
++
++The tiles say only where the money lands: "In taxable accounts" (taxed each year) and "In retirement accounts" ("401(k),
++IRA, Roth, HSA: not taxed each year"; it was "Sheltered"). "A year" and "A month" went: they repeated the headline and
++the lede (design log 2026-11-26 Holdings: a tile never repeats the headline); so did the lede's "of it grows untaxed
++inside retirement accounts", which the second tile says.
++
++"More on this" ends the answer (`LINKS`, core/ui/more.js `links`): "What do they add to my tax?" (Federal estimate, only
++when something lands in a taxable account) and "What do I hold?" (Holdings). Tests: `tests/uy-y5-invest-starts.test.mjs`.
+diff --git a/modules/investments/dividends/module.test.mjs b/modules/investments/dividends/module.test.mjs
+index 3e0a5ca..a85c084 100644
+--- a/modules/investments/dividends/module.test.mjs
++++ b/modules/investments/dividends/module.test.mjs
+@@ -232,7 +232,7 @@ test("the page: one quiet row, Month by month, shut, after the four tiles; its w
+   assert.deepEqual(r.partsOf(), [{ id: "months", open: false, title: MONTHS_TITLE, status: "most in December" }]);
+   const sections = r.root.children.filter((x) => x.tagName === "SECTION");
+   const at = sections.findIndex((s) => s.dataset.parts !== undefined);
+-  assert.ok(at > 0 && sections[at - 1].querySelectorAll(".stat").length === 4, "the parts card follows the tiles");
++  assert.ok(at > 0 && sections[at - 1].querySelectorAll(".stat").length === 2, "the parts card follows the tiles");   // uy-y5: "A year" and "A month" went (they repeated the headline and the lede)
+   const { textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+   const body = textOf(r.root.querySelector(".fold-body"));
+   // every month's amount is written in its cell, the year where it starts and where it turns (critic P2): no hover needed
+diff --git a/modules/investments/dividends/view.js b/modules/investments/dividends/view.js
+index 7b4d073..33dd7bb 100644
+--- a/modules/investments/dividends/view.js
++++ b/modules/investments/dividends/view.js
+@@ -5,7 +5,8 @@
+ import { firstStep } from "../holdings/first.js";
+ import { compute, taxBoxes, taxNote, BOXES_HREF } from "./compute.js";
+ import { withA } from "../../../core/words.js";
+-import { parts } from "../../../core/ui/more.js";
++import { parts, links } from "../../../core/ui/more.js";
++import { compute as holdingsOf } from "../holdings/compute.js";
+ 
+ /** The row's title (pinned in qa/first-view-lib.mjs PINNED_TITLES, with its reason). */
+ export const MONTHS_TITLE = "Month by month";
+@@ -139,6 +140,27 @@ export function noneFor(d) {
+   return `${n} of your holdings ${n === 1 ? "has" : "have"} no yield on file, and the others pay nothing. Type ${n === 1 ? "its" : "their"} yield on Holdings (the fund's own page shows it), and this page works out what they pay.`;
+ }
+ 
++/** compute's note on unknown yields, matched by its opening so compute.js stays as it is (p6-dividends-unknown-yield). */
++export const UNKNOWN_NOTE = /^\d+ holdings? (has|have) no yield on file/;
++const andList = (xs) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
++/** unknownWords(symbols) -> the notice naming the holdings with no yield on file: they are left out of the total. */
++export function unknownWords(symbols) {
++  const s = (symbols ?? []).map((x) => String(x || "").trim() || "a holding");
++  if (!s.length) return null;
++  return s.length === 1 ? `${s[0]} has no yield on file, so it is not counted.` : `${andList(s)} have no yield on file, so they are not counted.`;
++}
++/** unknownLink(plan, d, today) -> { href, text }: the way to the first unknown holding's form on Holdings (its yield box is
++ * under the form's More details), found by symbol and account; Holdings itself when it cannot be found. */
++export function unknownLink(plan, d, today) {
++  const x = d.items.find((i) => !i.known);
++  if (!x) return null;
++  let id = null;
++  try { id = holdingsOf(plan, { today }).items.find((h) => h.symbol === x.symbol && h.accountName === x.account)?.id ?? null; } catch { id = null; }
++  return { href: id ? `#/investments/holdings?edit=${encodeURIComponent(id)}` : "#/investments/holdings", text: `Type ${String(x.symbol || "its").trim() || "its"}'s yield on Holdings ›` };
++}
++/** The answer's headline: "At least" while a yield is unknown (an unknown yield is never below zero, so the total can only be low). */
++export const headlineFor = (d, money) => `${d.unknownCount > 0 ? "At least" : "About"} ${money(d.total)} a year in dividends and interest`;
++
+ export function render(root, ctx) {
+   const { ui, fmt, plan } = ctx;
+   const cur = plan.meta.currency;
+@@ -167,19 +189,28 @@ export function render(root, ctx) {
+     holdingsCard(ui, d, money, fmt, root);
+     return;
+   }
++  // with a yield unknown the total and the yield are both low: "At least", and no yield in the lede (p6-dividends-unknown-yield);
++  // the money in retirement accounts is said once, by its tile
++  const covers = d.coversShare !== null ? ` That covers ${fmt.pct(d.coversShare, 0)} of your monthly spending.` : "";
+   root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, `About ${money(d.total)} a year in dividends and interest`),
+-    ui.h("p", { class: "lede" }, `${money(d.monthly)} a month, ${withA(fmt.pct(d.yieldOverall, 2))} yield on ${money(d.portfolio)}.${d.coversShare !== null ? ` That covers ${fmt.pct(d.coversShare, 0)} of your monthly spending.` : ""}${d.sheltered > 0 ? ` ${money(d.sheltered)} of it grows untaxed inside retirement accounts.` : ""}`),
++    ui.h("h1", {}, headlineFor(d, money)),
++    ui.h("p", { class: "lede" }, d.unknownCount > 0 ? `${money(d.monthly)} a month.${covers}` : `${money(d.monthly)} a month, ${withA(fmt.pct(d.yieldOverall, 2))} yield on ${money(d.portfolio)}.${covers}`),
+     ui.h("p", { class: "muted small" }, "Yields are typical figures for each fund's class unless you typed the fund's own; distributions vary quarter to quarter. Income you reinvest still counts as income, and is still taxed in a taxable account."),
+   ));
+   // the long tax note becomes its own card below, with the two amounts and the way to the boxes
+   const note = d.taxable >= 0.5 ? taxNote(d.taxable, d.qualifiedGuess, plan.meta?.currency ?? "USD") : null;
+-  for (const n of d.notes) if (n !== note) root.append(ui.notice("info", n));
++  for (const n of d.notes) {
++    if (n === note) continue;
++    if (UNKNOWN_NOTE.test(n)) {
++      // the holdings named, and one 44 px way to the first one's yield box
++      const go = unknownLink(plan, d, fmt.today());
++      root.append(ui.notice("info", [ui.h("span", {}, `${unknownWords(d.items.filter((x) => !x.known).map((x) => x.symbol))} `), go ? ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unknownYield: "" } }, go.text)) : null]));
++    } else root.append(ui.notice("info", n));
++  }
++  // the year and the month are the headline and the lede: the tiles say only where it lands (rule: a tile never repeats the headline)
+   root.append(ui.card(null, ui.row(
+-    ui.stat("A year", money(d.total), `${fmt.pct(d.yieldOverall, 2)} yield`),
+-    ui.stat("A month", money(d.monthly), d.coversShare !== null ? `${fmt.pct(d.coversShare, 0)} of spending` : ""),
+     ui.stat("In taxable accounts", money(d.taxable), "taxed each year"),
+-    ui.stat("Sheltered", money(d.sheltered), "401(k), IRA, Roth, HSA"),
++    ui.stat("In retirement accounts", money(d.sheltered), "401(k), IRA, Roth, HSA: not taxed each year"),
+   )));
+   const months = parts(ctx, monthsPart(ctx, d, money));
+   if (months) root.append(months);
+@@ -193,8 +224,16 @@ export function render(root, ctx) {
+   if (d.byAccount.length > 1) root.append(ui.card("By account",
+     ui.h("ul", { class: "records" }, d.byAccount.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name), ui.h("span", { class: "rec-value" }, `${money(a.income)} a year`))))),
+   ));
++  // nothing lands in a taxable account: nothing to add to the tax, so no row to the Federal estimate
++  root.append(links(ctx, boxes ? LINKS : LINKS.filter((l) => l.href !== "#/taxes/federal")));
+ }
+ 
++/** "More on this" (S17), last on the answer (the Federal estimate's row only when something is taxed each year). */
++export const LINKS = Object.freeze([
++  { href: "#/taxes/federal", ask: "What do they add to my tax?", says: "Federal estimate" },
++  { href: "#/investments/holdings", ask: "What do I hold?", says: "Holdings" },
++]);
++
+ function holdingsCard(ui, d, money, fmt, root) {
+   root.append(ui.card("By holding",
+     ui.h("ul", { class: "records" }, d.items.map((x) => ui.h("li", {},
+diff --git a/modules/investments/employer-stock/README.md b/modules/investments/employer-stock/README.md
+index 21f9370..d914f52 100644
+--- a/modules/investments/employer-stock/README.md
++++ b/modules/investments/employer-stock/README.md
+@@ -150,3 +150,22 @@ Review 2026-11-06 (round 7): "at the same time as your 98,000 a year of pay depe
+ Remove on a grant goes at once (no pop-up): "2025 grant removed (400 units)." with one Undo.
+ 
+ A removed grant's green line stands where its row stood in Your grants, which stays open (e1-P6).
++
++## A shorter start, and the company filled in from Holdings (usability batch uy, track y5, 2026-12-07)
++p6-employer-prefill, j54, j91. The empty first card reads "Stock in the company you work for puts your pay and your
++savings on the same bet; this page shows how big it is and how to shrink it." over "Start with the stock's symbol and
++today's price."; the grants line ("Grants (restricted stock units or options, from your company's stock plan site) are
++added once the company is saved.", `GRANTS_LATER`) is under the company's form, since the grants card waits for a saved
++company.
++
++While no company is saved, the holdings on Holdings that are not in the common-fund list (`outsideList`: Holdings'
++compute items with `known: false`, not cash and not a target-date fund) are offered: one fills the symbol and the price
++boxes (the investments fixture: ACME at $180) under "ACME is the only holding that is not a common fund, so it is filled
++in: tap Save if it is your employer's stock."; several are named and nothing is filled ("One of these in Holdings may be
++your company's stock: ACME, XYZ."). Such a holding may be a bond fund the list does not know, so the words never say it is
++the employer's stock, and nothing is saved until Save (green "Saved.").
++
++"The company" and the grants are now parts of core/ui/more.js (kind `item`, a folded card each; no hand-written
++<details>): a save inside either keeps that part open on the redraw and opens or shuts no other (R17; module test "S11").
++"More on this" is the helper's rows: "Where is the rest of my money?" (Holdings) and "Is my mix still right?" (Allocation).
++Tests: `tests/uy-y5-invest-starts.test.mjs`, the S11 test here.
+diff --git a/modules/investments/employer-stock/module.test.mjs b/modules/investments/employer-stock/module.test.mjs
+index 34dabb7..7d6bf32 100644
+--- a/modules/investments/employer-stock/module.test.mjs
++++ b/modules/investments/employer-stock/module.test.mjs
+@@ -328,3 +328,35 @@ test("round 8 review UX 4: next year's set-aside counts every vest dated in that
+   assert.equal(w27.value, all27); assert.equal(w27.vests, 4);
+   assert.equal(d.wholeYears.find((y) => y.year === 2026).gap, d.wholeYear.gap);
+ });
++
++// ---- the page's two parts (uy-y5: drawn by core/ui/more.js since "More on this" became its rows)
++const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
++const kit = await import("../../../core/ui/dom.js");
++const fmtKit = await import("../../../core/format.js");
++const { render: drawPage } = await import("./view.js");
++function page(plan0) {
++  const s = { plan: structuredClone(plan0), saved: [] };
++  s.draw = () => { s.root = new FakeElement("main"); drawPage(s.root, { ui: kit, fmt: { ...fmtKit, today: () => TODAY }, plan: s.plan, module: { group: "investments", id: "employer-stock" }, route: { group: "investments", id: "employer-stock", rest: [], query: {} },
++    store: { get: () => s.plan, update: (fn) => { const d = structuredClone(s.plan); fn(d); s.saved.push(d); s.plan = d; s.draw(); } }, redraw: () => s.draw() }); return s; };
++  return s.draw();
++}
++const every = (el) => [el, ...el.all()];
++const partsNow = (root) => every(root).filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.hasAttribute("open")]);
++const formOf = (root, box) => every(root).find((e) => e.tagName === "FORM" && e.querySelector(`[name="${box}"]`));
++
++test("S11 (R17): a save inside The company or the grants keeps that part open and opens or shuts no other; every <details> is a part", () => {
++  const s = page(acme());
++  assert.deepEqual(partsNow(s.root), [["company", false], ["grants", false]]);
++  formOf(s.root, "symbol").dispatch("submit");
++  assert.equal(s.saved.length, 1);
++  assert.deepEqual(partsNow(s.root), [["company", true], ["grants", false]], "the company just saved stays open");
++  assert.ok(every(s.root).some((e) => /\bnotice\b/.test(e.className || "") && e.textContent === "Saved."));
++  s.draw();
++  assert.deepEqual(partsNow(s.root), [["company", false], ["grants", false]], "the next visit shuts it again");
++  const g = formOf(s.root, "shares");
++  g.querySelector('[name="shares"]').value = "100"; g.querySelector('[name="vestStart"]').value = "2026-01-01";
++  g.dispatch("submit");
++  assert.equal(s.saved.length, 2);
++  assert.equal(s.plan.equity.grants.length, 3);
++  assert.deepEqual(partsNow(s.root), [["company", false], ["grants", true]], "the grants just saved stay open");
++});
+diff --git a/modules/investments/employer-stock/view.js b/modules/investments/employer-stock/view.js
+index e8a5f2d..abedef8 100644
+--- a/modules/investments/employer-stock/view.js
++++ b/modules/investments/employer-stock/view.js
+@@ -5,9 +5,27 @@
+ import { compute, LIMIT, SUPPLEMENTAL, DEFAULT_GRANT } from "./compute.js";
+ import { nameOf, withA } from "../../../core/words.js";
+ import { taxAnswer } from "../../taxes/withholding/compute.js";
++import { compute as holdingsOf } from "../holdings/compute.js";
++import { links, part } from "../../../core/ui/more.js";
++
++/** The holdings on Holdings that are not in the common-fund list (not cash, not a target-date fund): one may be the
++ * employer's stock, or a bond fund the list does not know, so the words never say it is (p6-employer-prefill). */
++export function outsideList(plan, today) {
++  try { return holdingsOf(plan, { today }).items.filter((x) => !x.known && x.cls !== "cash" && x.cls !== "balanced"); } catch { return []; }
++}
++/** The line above the company's boxes: one such holding filled in, or several named; null with none. */
++export function prefillLine(list) {
++  const syms = [...new Set(list.map((x) => x.symbol).filter(Boolean))];
++  if (!syms.length) return null;
++  if (syms.length === 1) return `${syms[0]} is the only holding that is not a common fund, so it is filled in: tap Save if it is your employer's stock.`;
++  return `One of these in Holdings may be your company's stock: ${syms.join(", ")}.`;
++}
++/** Where the grants are added, said under the company's form while the company is not saved (the grants card waits till then). */
++export const GRANTS_LATER = "Grants (restricted stock units or options, from your company's stock plan site) are added once the company is saved.";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ let editGrant = null;
++let companyOpen = false; // "The company" stays open on the redraw after its Save (R17: the part just saved stays open)
+ let grantsOpen = false; // "Your grants" stays open on the redraw after a Cancel there // the grant open in the form for changes (a typo in a grant could only be fixed by removing it)
+ 
+ const STYLE = `
+@@ -42,8 +60,8 @@ export function render(page, ctx) {
+ 
+   if (!d.ready) {
+     root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your employer's stock"),
+-      ui.h("p", { class: "lede" }, "Shares of the company you work for, and stock it has promised you, put your pay and your savings on the same bet. This page shows how big that bet is and how to shrink it."),
+-      ui.h("p", { class: "muted small" }, "Start with the company's stock symbol and today's price; then add any grants (restricted stock units or options) from your company's stock plan site.")));
++      ui.h("p", { class: "lede" }, "Stock in the company you work for puts your pay and your savings on the same bet; this page shows how big it is and how to shrink it."),
++      ui.h("p", { class: "muted small" }, "Start with the stock's symbol and today's price.")));
+     root.append(companyForm(true));
+     return;
+   }
+@@ -123,23 +141,35 @@ export function render(page, ctx) {
+ 
+   root.append(companyForm(false));
+   root.append(grantsFold());
+-  root.append(ui.card("More on this", ui.row(ui.h("a", { class: "btn secondary", href: "#/investments/holdings" }, "Holdings"), ui.h("a", { class: "btn secondary", href: "#/investments/allocation" }, "Allocation"))));
++  root.append(links(ctx, [
++    { href: "#/investments/holdings", ask: "Where is the rest of my money?", says: "Holdings" },
++    { href: "#/investments/allocation", ask: "Is my mix still right?", says: "Allocation" },
++  ]));
+ 
+   function companyForm(open) {
++    // not saved yet: one holding outside the common-fund list fills the boxes (nothing is saved until Save); several are named
++    const cands = !d.ready && !eq.symbol ? outsideList(plan, today) : [];
++    const one = cands.length === 1 && new Set(cands.map((x) => x.symbol)).size === 1 ? cands[0] : null;
++    const line = prefillLine(cands);
+     const form = ui.form([
+       { key: "symbol", label: "Company stock symbol", type: "text", placeholder: "e.g. ACME", help: "the letters the stock trades under, like ACME" },
+       { key: "price", label: "Price of one share today", type: "money", min: 0, max: 1e6 },
+       { key: "personId", label: "Who works there", type: "select", options: [{ value: "", label: "Whoever has a salary" }, ...(plan.household?.people ?? []).filter((p) => p.role !== "dependent").map((p) => ({ value: p.id, label: p.name }))] },
+-    ], { symbol: eq.symbol ?? "", price: eq.price ?? "", personId: eq.personId ?? "" }, (v) => {
++    ], { symbol: eq.symbol || one?.symbol || "", price: eq.price ?? one?.price ?? "", personId: eq.personId ?? "" }, (v) => {
+       if (!String(v.symbol ?? "").trim() && !(eq.grants ?? []).length) { form.prepend(ui.notice("error", "Type the company's stock symbol first.")); return; }
+       pending = "Saved.";
++      companyOpen = true;
+       store.update((p) => { p.equity = { ...(p.equity ?? {}), symbol: String(v.symbol ?? "").trim().toUpperCase(), price: v.price ?? null, priceAsOf: v.price ? today : (p.equity?.priceAsOf ?? null), personId: v.personId || "" }; });
+     }, { submitLabel: "Save" });
+     // a symbol is letters (a dot or a dash for a class of shares): "acme!!" was saved as "ACME!! stock" with a green Saved.
+     const sym = form.elements.symbol;
+     const symRule = () => sym.setCustomValidity(sym.value.trim() && !/^[A-Za-z][A-Za-z.\-]{0,9}$/.test(sym.value.trim()) ? "A symbol is letters, like ACME." : "");
+     sym.addEventListener("input", symRule); symRule();
+-    return ui.h("details", { class: "card fold fold-card", open: open ? true : null }, ui.h("summary", {}, ui.h("h2", {}, "The company"), ui.h("span", { class: "fold-status" }, d.ready && d.symbol ? `${d.symbol} at ${money(d.price)}` : "symbol and price"), ui.h("span", { class: "fold-chev" }, "›")), form);
++    const shown = open || companyOpen; companyOpen = false;
++    // drawn by core/ui/more.js (a part of its own, S10): its title, its status, open while the company is not saved or just saved
++    return part(ctx, { id: "company", kind: "item", title: "The company", says: d.ready && d.symbol ? `${d.symbol} at ${money(d.price)}` : "symbol and price", open: shown, card: true, holds: ["symbol", "price", "personId"], body: [
++      line ? ui.h("p", { class: "small", dataset: { prefill: one ? "one" : "several" } }, line) : null, form,
++      d.ready ? null : ui.h("p", { class: "muted small" }, GRANTS_LATER)] });
+   }
+   function grantsFold() {
+     const list = eq.grants ?? [];
+@@ -161,6 +191,7 @@ export function render(page, ctx) {
+       const id = editing?.id;
+       pending = id ? `${clean.name || label(editing)} saved.` : `${clean.name || "Grant"} added.`;
+       editGrant = null;
++      grantsOpen = true;   // the part just saved stays open (R17)
+       store.update((p) => {
+         p.equity = p.equity ?? {}; p.equity.grants = p.equity.grants ?? [];
+         if (id) { const i = p.equity.grants.findIndex((x) => x.id === id); if (i >= 0) p.equity.grants[i] = { ...p.equity.grants[i], ...clean, granted: p.equity.grants[i].granted === p.equity.grants[i].vestStart ? clean.vestStart : p.equity.grants[i].granted }; }
+@@ -180,8 +211,8 @@ export function render(page, ctx) {
+           grantsOpen = true;   // the fold stays open: the green line is in it
+         }, { class: "secondary small" }))));
+     const open = !list.length || editing || grantsOpen; grantsOpen = false;
+-    return ui.h("details", { class: "card fold fold-card", open: open ? true : null }, ui.h("summary", {}, ui.h("h2", {}, list.length ? "Your grants" : "Grants from your company"), ui.h("span", { class: "fold-status" }, list.length ? `${list.length} grant${list.length === 1 ? "" : "s"}` : "none yet"), ui.h("span", { class: "fold-chev" }, "›")),
++    return part(ctx, { id: "grants", kind: "item", title: list.length ? "Your grants" : "Grants from your company", says: list.length ? `${list.length} grant${list.length === 1 ? "" : "s"}` : "none yet", open: !!open, card: true, body: [
+       list.length ? ui.h("ul", { class: "records" }, ui.atRow(rows, rowLine?.n, rowLine?.at)) : rowLine?.n ?? null,
+-      ui.h("div", { class: "es-grant-form" }, list.length ? ui.h("h3", {}, editing ? `Change ${label(editing)}` : "Add another grant") : null, form));
++      ui.h("div", { class: "es-grant-form" }, list.length ? ui.h("h3", {}, editing ? `Change ${label(editing)}` : "Add another grant") : null, form)] });
+   }
+ }
+diff --git a/modules/investments/fees/README.md b/modules/investments/fees/README.md
+index 809b5d9..7e00cc2 100644
+--- a/modules/investments/fees/README.md
++++ b/modules/investments/fees/README.md
+@@ -123,3 +123,10 @@ The button is chosen by what is missing, as on Allocation (`modules/investments/
+ investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
+ first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
+ "Your accounts are in. Now the funds inside them."
++
++## A shorter start, and More on this (usability batch uy, track y5, 2026-12-07; j49, j89)
++The empty hero's lede is "A 1% yearly fee takes about a quarter of a lifetime's growth; this page adds yours up once your
++funds are in." The words on where a fee is found ("The yearly fee inside each fund (the "expense ratio" on your
++statement) and an advisor's fee look tiny and cost a fortune.", `WHERE_WORDS`) lead "Set my own numbers", where the fee is
++typed. The answer ends with "More on this" (`LINKS`): "Which funds do I hold?" (Holdings) and "Will the money last?" (that
++page's own name, so no second line). Tests: `tests/uy-y5-invest-starts.test.mjs`.
+diff --git a/modules/investments/fees/view.js b/modules/investments/fees/view.js
+index b8e1fd7..d97b81c 100644
+--- a/modules/investments/fees/view.js
++++ b/modules/investments/fees/view.js
+@@ -2,7 +2,7 @@
+ // sentence), each holding's fee a year, then two shut parts: "Set my own numbers" (the advisor's fee, each plan at
+ // work's own fee and this year's trading fees; gap #34, docs/OPTIONAL.md) and "How this is worked out" (the end balances).
+ import { compute, planFeeAccounts, headlineOf, ledeOf, sentenceOf, notOnFile, savedWords, rateText } from "./compute.js";
+-import { parts } from "../../../core/ui/more.js";
++import { parts, links } from "../../../core/ui/more.js";
+ import { firstStep } from "../holdings/first.js";
+ 
+ let pending = null;   // the green line for the next draw: { part (the part just saved stays open, R17), say(d) }
+@@ -17,7 +17,7 @@ export function render(root, ctx) {
+   const green = said ? said.say(d) : null;
+   const own = ownPart(ctx, d, money, said?.part === "own");
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your investments cost"), ui.h("p", { class: "lede" }, "The yearly fee inside each fund (the \"expense ratio\" on your statement) and an advisor's fee look tiny and cost a fortune: a 1% fee takes about a quarter of a lifetime's growth. This page adds yours up once the holdings are in."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step chosen by what is missing)
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your investments cost"), ui.h("p", { class: "lede" }, "A 1% yearly fee takes about a quarter of a lifetime's growth; this page adds yours up once your funds are in."), ...firstStep(ui, plan)));   // (c3 fix P14: one first step chosen by what is missing)
+     if (green) root.append(okLine(ui, green));
+     root.append(parts(ctx, own));
+     return;
+@@ -39,8 +39,17 @@ export function render(root, ctx) {
+       ui.h("div", { class: "rec-sub" }, `${x.name ? `${x.name} · ` : ""}${x.account} · ${money(x.value)}${x.er !== null ? ` at ${rateText(x.er)}` : " · yearly fee not on file"}`)))),
+   ));
+   root.append(parts(ctx, own, howPart(ctx, d, money)));
++  root.append(links(ctx, LINKS));
+ }
+ 
++/** "More on this" (S17), last on the answer. A question that is the page's own name needs no second line. */
++export const LINKS = Object.freeze([
++  { href: "#/investments/holdings", ask: "Which funds do I hold?", says: "Holdings" },
++  { href: "#/retirement/projection", ask: "Will the money last?" },
++]);
++/** Where a fee is found, said first where it is typed ("Set my own numbers"; it was the empty page's lede). */
++export const WHERE_WORDS = "The yearly fee inside each fund (the \"expense ratio\" on your statement) and an advisor's fee look tiny and cost a fortune.";
++
+ /**
+  * "How this is worked out": the line with the yearly cost, its split and the end balances with and without fees (ledeOf,
+  * word for word), the horizon, and where the fund fees come from. Shut; its status is the whole cost.
+@@ -112,6 +121,7 @@ function ownPart(ctx, d, money, justSaved) {
+   return {
+     id: "own", kind: "own", set, says: set ? "" : "none typed", open: justSaved, holds: fields.map((f) => f.key),
+     body: [
++      ui.h("p", {}, WHERE_WORDS),
+       ui.h("p", { class: "muted small" }, "Fees the fund table cannot see. Each one you type joins the yearly cost and the lifetime cost above. An advisor charging 1% takes 1% every year, in good years and bad; flat-fee advice is not a percentage and does not belong here."),
+       counted.length ? ui.h("ul", { class: "records" }, counted.map(([title, sub]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, title)), sub ? ui.h("div", { class: "rec-sub" }, sub) : null))) : null,
+       waits ? ui.h("p", { class: "small" }, waits, " ", ui.h("a", { href: "#/investments/holdings" }, "Holdings ›")) : null,
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index d69cfe3..2a47eb5 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -52,9 +52,6 @@
+   "insurance/term-vs-permanent": {"plan":{"boxes":5},"empty":{"words":130}},
+   "investments/asset-location": {"checks":{"S17":1,"S19":4},"hero":70},
+   "investments/backtest": {"plan":{"words":180,"figs":12},"empty":{"words":160,"figs":8},"checks":{"S17":1,"S18":4,"S19":4},"hero":50},
+-  "investments/dividends": {"checks":{"S17":1}},
+-  "investments/employer-stock": {"checks":{"S19":4},"hero":60},
+-  "investments/fees": {"checks":{"S17":1,"S19":4},"hero":60},
+   "investments/glide-path": {"empty":{"words":110,"figs":2}},
+   "investments/limits": {"plan":{"words":280,"figs":23},"checks":{"S17":6,"S18":2}},
+   "investments/risk": {"plan":{"words":200,"figs":15},"empty":{"words":170,"figs":11,"tiles":4},"checks":{"S17":1,"S18":4}},
+diff --git a/tests/uo-o5-plain-tax-words.test.mjs b/tests/uo-o5-plain-tax-words.test.mjs
+index 4bb2f5e..9e31010 100644
+--- a/tests/uo-o5-plain-tax-words.test.mjs
++++ b/tests/uo-o5-plain-tax-words.test.mjs
+@@ -134,7 +134,7 @@ test("Dividends: the card names the Federal estimate's boxes as they read there,
+   assert.ok(a[0].getAttribute("class").includes("secondary"));
+   // the long note is not said twice; the other notes stay
+   assert.ok(!r.root.querySelectorAll(".notice").some((n) => /Federal estimate/.test(textOf(n))));
+-  assert.ok(r.root.querySelectorAll(".notice").some((n) => /2 holdings have no yield on file/.test(textOf(n))));
++  assert.ok(r.root.querySelectorAll(".notice").some((n) => /VFFVX and ACME have no yield on file, so they are not counted/.test(textOf(n))));   // uy-y5 p6-dividends-unknown-yield: the notice names them now
+   // "qualified" only inside the box's own name
+   assert.doesNotMatch(textOf(card).replace(/“Qualified dividends”/, ""), /qualified/i);
+   assert.equal(r.saved.length, 0);
+@@ -146,7 +146,7 @@ test("Dividends, the other states: one account, all in retirement accounts, all
+   assert.ok(!/By account/.test(brk.text()) && /On your tax return/.test(brk.text()));
+   // all in retirement accounts: nothing to type, no card
+   const ret = await draw(DIV, only(["h4", "h5", "h6", "h7"]));
+-  assert.match(ret.text(), /^About \$\d/);
++  assert.match(ret.text(), /^At least \$\d/);   // uy-y5 p6-dividends-unknown-yield: VFFVX's yield is unknown here, so "At least"
+   assert.doesNotMatch(ret.text(), /On your tax return|Federal estimate/);
+   // only a stock fund in the brokerage: one box, "it"
+   const q = boxesFor(taxBoxes(dividends(only(["h1"]), { today: T })), dividends(only(["h1"]), { today: T }).taxable, money);
+diff --git a/tests/uy-y5-invest-starts.test.mjs b/tests/uy-y5-invest-starts.test.mjs
+new file mode 100644
+index 0000000..f3cced6
+--- /dev/null
++++ b/tests/uy-y5-invest-starts.test.mjs
+@@ -0,0 +1,160 @@
++// tests/uy-y5-invest-starts.test.mjs -- usability batch uy, track y5 (2026-12-07): Dividends, Employer stock and Fees start
++// short and say what they leave out.
++//   p6-dividends-unknown-yield: with a yield unknown the headline reads "At least", the lede drops the yield (it is low for
++//     the same reason), one notice names the holdings left out with a 44 px way to the first one's yield box, and no tile
++//     repeats the headline or the lede (log 2026-11-26 Holdings).
++//   p6-employer-prefill: one holding outside the common-fund list fills the company's boxes (nothing saved until Save);
++//     several are named, none filled.
++//   j54 / j49: the empty first cards in at most 40 words, one filled button; j91 / j89: "More on this" rows.
++// Words only: no compute.js is changed. Every plan is an invented household from qa/.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { investmentsPlan } from "../qa/fixtures/investments-plan.mjs";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { compute as dividendsOf } from "../modules/investments/dividends/compute.js";
++import { unknownWords, headlineFor } from "../modules/investments/dividends/view.js";
++import { prefillLine, GRANTS_LATER } from "../modules/investments/employer-stock/view.js";
++import { WHERE_WORDS } from "../modules/investments/fees/view.js";
++
++const ui = await import("../core/ui/dom.js");
++const fmt = await import("../core/format.js");
++const T = "2026-11-30";
++const PAGES = ["dividends", "employer-stock", "fees"];
++const views = Object.fromEntries(await Promise.all(PAGES.map(async (id) => [id, (await import(`../modules/investments/${id}/view.js`)).render])));
++const HOUSEHOLDS = [...ARCHETYPES.map((a) => ({ name: a.id, plan: migrate(a.build()) })), { name: "empty plan", plan: migrate(emptyPlan()) }];
++const inv = () => migrate(investmentsPlan(T));
++
++function page(id, plan0) {
++  const P = { plan: migrate(structuredClone(plan0)), saved: [] };
++  P.draw = () => {
++    P.root = new FakeElement("main");
++    views[id](P.root, { ui, fmt: { ...fmt, today: () => T }, plan: P.plan, module: { group: "investments", id }, route: { group: "investments", id, rest: [], query: {} }, go: () => {},
++      store: { get: () => P.plan, update: (fn) => { const d = structuredClone(P.plan); fn(d); P.saved.push(d); P.plan = d; P.draw(); } }, redraw: () => P.draw() });
++    return P;
++  };
++  P.text = () => textOf(P.root).replace(/​/g, "");
++  return P.draw();
++}
++const every = (el) => [el, ...el.all()];
++const shutAround = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p.tagName === "DETAILS" && !p.hasAttribute("open")) return true; return false; };
++const filled = (root) => every(root).filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className)) || (e.tagName === "INPUT" && e.getAttribute("type") === "submit"))
++  && !/secondary|chip|link|ghost|small|danger/.test(e.className) && !shutAround(e));
++const firstCard = (root) => every(root).find((e) => /\bcard\b/.test(e.className || ""));
++const words = (s) => s.replace(/​/g, "").split(/\s+/).filter((w) => /[\p{L}\p{N}$]/u.test(w)).length;
++const linksOf = (root) => {
++  const card = every(root).find((e) => e.dataset && "links" in e.dataset);
++  return card ? card.all().filter((e) => e.tagName === "A").map((a) => [textOf(a.all().find((x) => x.className === "t")), a.all().some((x) => x.className === "d") ? textOf(a.all().find((x) => x.className === "d")) : null, a.getAttribute("href")]) : null;
++};
++const lastCard = (root) => { const top = root.children.at(-1); return top?.className === "es-root" ? top.children.at(-1) : top; };
++const input = (root, name) => every(root).find((e) => (e.tagName === "INPUT" || e.tagName === "SELECT") && e.getAttribute("name") === name);
++const okLines = (root) => every(root).filter((x) => /\bnotice\b/.test(x.className) && /\bok\b/.test(x.className)).map(textOf);
++
++test("(a) the empty plan and every household: each page's first card is at most 40 words under its title, with one filled button", () => {
++  for (const { name, plan } of HOUSEHOLDS) for (const id of PAGES) {
++    const P = page(id, plan);
++    const card = firstCard(P.root);
++    assert.ok(card, `${name} ${id}`);
++    const n = words(textOf(card).replace(textOf(card.querySelector("h1") ?? { childNodes: [] }), ""));   // the words under the title (as tests/uw-w1 counts)
++    assert.ok(n <= 40, `${name} ${id}: ${n} words: ${textOf(card)}`);
++    assert.equal(filled(P.root).length, 1, `${name} ${id}: one filled button`);
++    assert.equal(P.saved.length, 0);
++  }
++  // the words, as they read
++  const E = page("employer-stock", migrate(emptyPlan()));
++  assert.match(textOf(firstCard(E.root)), /^Your employer's stock Stock in the company you work for puts your pay and your savings on the same bet; this page shows how big it is and how to shrink it\. Start with the stock's symbol and today's price\.$/);
++  // no holding outside the common-fund list: no line, no prefill, and the grants are said under the form
++  assert.ok(!every(E.root).some((e) => e.dataset && "prefill" in e.dataset));
++  assert.equal(input(E.root, "symbol").value ?? "", "");
++  assert.ok(E.text().includes(GRANTS_LATER));
++  const F = page("fees", migrate(emptyPlan()));
++  assert.match(textOf(firstCard(F.root)), /^What your investments cost A 1% yearly fee takes about a quarter of a lifetime's growth; this page adds yours up once your funds are in\. /);
++});
++
++test("(b) the investments fixture, Dividends: 'At least', the two holdings named with a way to the first one's yield, no tile repeats the headline", () => {
++  const d = dividendsOf(inv(), { today: T });
++  assert.equal(d.unknownCount, 2);
++  const P = page("dividends", inv());
++  const hero = firstCard(P.root);
++  assert.equal(textOf(hero.querySelector("h1")), "At least $14,267 a year in dividends and interest");
++  assert.equal(textOf(hero.querySelector(".lede")), "$1,189 a month. That covers 17% of your monthly spending.");
++  assert.doesNotMatch(textOf(hero), /yield on \$|untaxed/);
++  const notices = every(P.root).filter((e) => /\bnotice\b/.test(e.className || ""));
++  assert.ok(!notices.some((n) => /holdings have no yield on file; type one/.test(textOf(n))), "compute's note is replaced");
++  const named = notices.find((n) => /no yield on file/.test(textOf(n)));
++  assert.equal(textOf(named), "VFFVX and ACME have no yield on file, so they are not counted. Type VFFVX's yield on Holdings ›");
++  const a = named.querySelector("a");
++  assert.equal(a.getAttribute("href"), "#/investments/holdings?edit=h5");
++  assert.match(a.className, /\bbtn\b.*\bsecondary\b/);
++  assert.equal(unknownWords(["ACME"]), "ACME has no yield on file, so it is not counted.");
++  // the tiles: where it lands only, never the year or the month
++  const tiles = every(P.root).filter((e) => /\bstat\b/.test(e.className || "") && !/stat-/.test(e.className)).map((e) => textOf(e).replace(/\u200b/g, ""));
++  assert.deepEqual(tiles.map((t) => t.replace(/^\$[\d,]+\s*/, "")), ["In taxable accounts taxed each year", "In retirement accounts 401(k), IRA, Roth, HSA: not taxed each year"]);
++  for (const t of tiles) assert.ok(!t.includes("$14,267") && !t.includes("$1,189"), t);
++  // the tax card stands, its two amounts beside the boxes' names
++  assert.match(P.text(), /On your tax return .*“Qualified dividends” \$1,044 “Other income taxed at regular rates” \$2,560/);
++});
++
++test("(b) the investments fixture, Employer stock: ACME at $180 filled in with the line above, Save writes it, says Saved., then the answer", () => {
++  const P = page("employer-stock", inv());
++  assert.equal(input(P.root, "symbol").value, "ACME");
++  assert.equal(Number(String(input(P.root, "price").value).replace(/[^\d.]/g, "")), 180);
++  const line = every(P.root).find((e) => e.dataset && e.dataset.prefill === "one");
++  assert.equal(textOf(line), "ACME is the only holding that is not a common fund, so it is filled in: tap Save if it is your employer's stock.");
++  const form = every(P.root).find((e) => e.tagName === "FORM");
++  assert.ok(every(line.parentNode).indexOf(line) < every(line.parentNode).indexOf(form), "the line is above the boxes");
++  assert.equal(P.saved.length, 0, "nothing is saved until Save");
++  form.dispatch("submit");
++  assert.equal(P.saved.length, 1);
++  assert.equal(P.plan.equity.symbol, "ACME");
++  assert.equal(P.plan.equity.price, 180);
++  assert.deepEqual(okLines(P.root), ["Saved."]);
++  assert.match(P.text(), /Within the usual ceiling\./);
++});
++
++test("(b) a fixture copy with two holdings outside the common-fund list: they are named, nothing is filled in", () => {
++  const p = inv();
++  p.holdings.push({ id: "h9", accountId: "brk", symbol: "XYZ", name: "Xyz Widgets", shares: 10, price: 50, priceAsOf: "2026-09-16", costBasis: 400, assetClass: "", expenseRatio: null, yield: null, lots: [] });
++  const P = page("employer-stock", p);
++  assert.equal(input(P.root, "symbol").value ?? "", "");
++  assert.equal(textOf(every(P.root).find((e) => e.dataset && e.dataset.prefill === "several")), "One of these in Holdings may be your company's stock: ACME, XYZ.");
++  assert.equal(prefillLine([]), null);
++});
++
++test("(c) a plan where every yield is known reads 'About ...' and its yield, as before", () => {
++  const p = inv();
++  p.holdings = p.holdings.filter((h) => !["h5", "h8"].includes(h.id));
++  const d = dividendsOf(p, { today: T });
++  assert.equal(d.unknownCount, 0);
++  const P = page("dividends", p);
++  assert.match(textOf(firstCard(P.root)), /^About \$[\d,]+ a year in dividends and interest \$[\d,]+ a month, an? [\d.]+% yield on \$[\d,]+\./);
++  assert.equal(headlineFor({ unknownCount: 0, total: 11 }, (n) => `$${n}`), "About $11 a year in dividends and interest");
++  assert.ok(!every(P.root).some((e) => /\bnotice\b/.test(e.className || "") && /no yield on file/.test(textOf(e))));
++});
++
++test("(d) 'More on this' rows, last on each answer", () => {
++  const D = page("dividends", inv());
++  assert.deepEqual(linksOf(D.root), [["What do they add to my tax?", "Federal estimate", "#/taxes/federal"], ["What do I hold?", "Holdings", "#/investments/holdings"]]);
++  assert.ok("links" in lastCard(D.root).dataset);
++  // all in retirement accounts: nothing taxed each year, so no row to the Federal estimate
++  const ret = inv(); ret.holdings = ret.holdings.filter((h) => ["h4", "h6", "h7"].includes(h.id));
++  assert.deepEqual(linksOf(page("dividends", ret).root), [["What do I hold?", "Holdings", "#/investments/holdings"]]);
++  const F =page("fees", inv());
++  assert.deepEqual(linksOf(F.root), [["Which funds do I hold?", "Holdings", "#/investments/holdings"], ["Will the money last?", null, "#/retirement/projection"]]);
++  assert.ok("links" in lastCard(F.root).dataset);
++  const p = inv(); p.equity = { symbol: "ACME", price: 180, priceAsOf: T, personId: "", grants: [] };
++  const E = page("employer-stock", p);
++  assert.deepEqual(linksOf(E.root), [["Where is the rest of my money?", "Holdings", "#/investments/holdings"], ["Is my mix still right?", "Allocation", "#/investments/allocation"]]);
++  assert.ok("links" in lastCard(E.root).dataset);
++  assert.ok(!every(E.root).some((e) => e.dataset && "prefill" in e.dataset), "a saved company is never filled from Holdings");
++  assert.ok(!E.text().includes(GRANTS_LATER), "once saved, the grants card says it");
++});
++
++test("(e) Fees: where a fee is found leads 'Set my own numbers', and opening it writes nothing", () => {
++  const F = page("fees", inv());
++  const own = every(F.root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "own");
++  own.setAttribute("open", ""); own.open = true; own.dispatch("toggle");
++  assert.equal(textOf(own.querySelector("p")), WHERE_WORDS);
++  assert.equal(F.saved.length, 0);
++});
+-- 
+2.43.0
+

@@ -1,8 +1,8 @@
 From 678ca8d Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 7 Dec 2026 16:18:46 +0000
-Subject: [PATCH] Health plan compare: the add form starts at four boxes, More
- on this names its pages
+Subject: [PATCH 1/2] Health plan compare: the add form starts at four boxes,
+ More on this names its pages
 
 p10-10, p10-09, S17: the share after the deductible and the employer's HSA money
 fold under "More details (optional)" (a new plan's 20% default does not hold the

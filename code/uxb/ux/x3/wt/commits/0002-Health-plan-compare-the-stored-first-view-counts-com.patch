@@ -1,0 +1,46 @@
+From 8337a95 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 17:45:09 +0000
+Subject: [PATCH 2/2] Health plan compare: the stored first-view counts come
+ down to what the page draws now
+
+The add form's four boxes and the named rows bring the counts down (words 260 to 120 on the empty
+plan, boxes 8 to 4, no 'More on this' finding left). One test title said more than its test checks.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ tests/first-view.known.json | 2 +-
+ tests/ux-x3-health.test.mjs | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 95c2363..1b991fc 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -47,7 +47,7 @@
+   "household/people": {"empty":{"words":120,"boxes":7},"checks":{"S18":3,"S19":1},"hero":50},
+   "insurance/cash-value": {"checks":{"S19":4},"hero":60},
+   "insurance/disability": {"checks":{"S17":2,"S19":2},"hero":60},
+-  "insurance/health": {"plan":{"words":260,"boxes":8},"empty":{"words":260,"figs":5,"boxes":8},"checks":{"S17":8}},
++  "insurance/health": {"plan":{"boxes":4},"empty":{"words":120}},
+   "insurance/life-needs": {"plan":{"words":390,"figs":15},"checks":{"S17":3,"S18":2,"S19":1},"hero":50},
+   "insurance/ltc": {"checks":{"S17":3,"S19":2},"hero":60},
+   "insurance/term-vs-permanent": {"plan":{"boxes":5},"empty":{"words":130}},
+diff --git a/tests/ux-x3-health.test.mjs b/tests/ux-x3-health.test.mjs
+index d512695..c02484f 100644
+--- a/tests/ux-x3-health.test.mjs
++++ b/tests/ux-x3-health.test.mjs
+@@ -90,7 +90,7 @@ test("the maximum below the deductible is still held with the line shut", async
+   assert.equal(L.st.saves, 0, "nothing saved");
+ });
+ 
+-test("changing a saved plan with its own share opens the line; one with the default share keeps it shut until tapped", async () => {
++test("changing a saved plan with its own share opens the line", async () => {
+   const p = familyPlan(T);
+   p.insurance.health = { tier: "self", plans: [{ id: "ppo", name: "Gold PPO", premium: 640, deductible: 1000, oopMax: 6000, coinsurance: 0.3, hsa: false, employerHsa: 0 }] };
+   const L = live(p);
+-- 
+2.43.0
+

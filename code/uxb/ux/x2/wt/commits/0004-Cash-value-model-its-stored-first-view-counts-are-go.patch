@@ -1,0 +1,28 @@
+From 8a94488 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 18:47:43 +0000
+Subject: [PATCH 4/4] Cash-value model: its stored first-view counts are gone,
+ the first card is short now
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ tests/first-view.known.json | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 95c2363..ec58f1a 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -45,7 +45,6 @@
+   "household/documents": {"checks":{"S19":4},"hero":50},
+   "household/life-events": {"checks":{"S18":4}},
+   "household/people": {"empty":{"words":120,"boxes":7},"checks":{"S18":3,"S19":1},"hero":50},
+-  "insurance/cash-value": {"checks":{"S19":4},"hero":60},
+   "insurance/disability": {"checks":{"S17":2,"S19":2},"hero":60},
+   "insurance/health": {"plan":{"words":260,"boxes":8},"empty":{"words":260,"figs":5,"boxes":8},"checks":{"S17":8}},
+   "insurance/life-needs": {"plan":{"words":390,"figs":15},"checks":{"S17":3,"S18":2,"S19":1},"hero":50},
+-- 
+2.43.0
+

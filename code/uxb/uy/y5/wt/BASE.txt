@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uy/y5/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 27b0eb3
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: 0efa-015c-a847-dc8c-9421-ed54-d54a-60ba-9a2d-fb32
+  27b0eb3 Dividends, Employer stock and Fees: a short start, and what is left out said

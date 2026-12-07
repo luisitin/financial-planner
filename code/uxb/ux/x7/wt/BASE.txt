@@ -1,6 +1,8 @@
 worktree: $SP/uxb/ux/x7/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 0c66d78
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+tree: 0358-859c-3ceb-1e6e-cbb8-6343-1414-ab05-3954-d970
+  0c66d78 Bucket strategy: the heading is the answer, one filled step, the years said in words
+  9d217c0 Money before 59½: an empty 401(k) is said to be there; the three ways one tap away; every answer ends on More on this

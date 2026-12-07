@@ -1,0 +1,275 @@
+From 08cef05 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 18:07:21 +0000
+Subject: [PATCH] Side income works its state part as Small business does
+
+The state's rate is now applied to the profit less half the
+self-employment tax (Schedule 1 (Form 1040) line 15, IRC 164(f)), so the
+round 8 freelancer's year's tax is 19,087.98 on both pages. New
+setAside.stateBase; stored digests compared through
+tests/uy-y4-fields-back.mjs.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |  1 +
+ modules/career/side-income/README.md       | 28 +++++++++----
+ modules/career/side-income/compute.js      | 11 ++++--
+ modules/career/side-income/module.test.mjs |  4 +-
+ tests/ua-a2-invariance.test.mjs            |  4 +-
+ tests/uh-h4-side-income.test.mjs           |  4 +-
+ tests/uy-y4-fields-back.mjs                | 25 ++++++++++++
+ tests/uy-y4-side-state.test.mjs            | 46 ++++++++++++++++++++++
+ 8 files changed, 109 insertions(+), 14 deletions(-)
+ create mode 100644 tests/uy-y4-fields-back.mjs
+ create mode 100644 tests/uy-y4-side-state.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index fecd431..1ff2943 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Side income and Small business say the same tax for the same money (review: one figure for one thing): Side income now takes the state's rate on the profit less half the self-employment tax, as Small business does, so the round 8 freelancer in Colorado reads "Set aside about $1,591 a month for tax from your $6,500" and "That is about 24% of each payment, $19,088 a year." (it said $1,611 and $19,330), the same $19,088 as Small business; a household in a state with no income tax sees no change, and the invented family's $30 a year still comes from the Self-employment page.
+ - [design:claude-b] Allocation, Rebalance and Stocks by age tell one story (review p6-rebalance-contradict, p6-unknown-class-hidden, j89, j49): on the invented investor household Allocation's International stocks row reads "on track · Aiming for 20% · close enough, but a full rebalance sells about $40,100 · $216,000 held" while a rebalance is due, and Rebalance's trade reads "Sell VTIAX $40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for"; both "How this is worked out" parts end "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough."; the three pages say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an outlined "Pick a kind for ACME ›" to its form on Holdings; each ends with "More on this" (Rebalance and Risk; Allocation and Tax lots and harvesting; Allocation and Rebalance); and Rebalance with no holdings reads "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."
+ - [design:claude-b] Holdings names each holding it cannot count, with the button that fixes it (review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view): the invented family with only VTI, 10 shares, reads "VTI has no price yet" / "Type the price of one share (it is on your statement) so it counts." and one notice "VTI has no price yet, so it is not counted." whose "Add VTI's price" opens VTI's form with the cursor in the price box (it read "$0 invested", "0% In stocks" and "its cost stands in for its value" with no cost typed); a holding of no known kind is named with its worth, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME", and the In stocks tile says "not counting ACME"; adding a holding with no price and nothing paid is refused at the price box; the lede is "8 funds and stocks in 4 accounts." with an outlined "+ Add a holding" in the hero, and the empty page says "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+ - [design:claude-b] Crypto never builds a tax answer on a missing number (review p6-crypto-no-cost, p6-crypto-empty-first-view): a coin added with "What you paid" left blank stays unknown, so 0.5 BTC at $60,000 now reads "Your crypto is worth $30,000" over "100% of your net worth: a large bet. What you paid is not typed yet, so the gain and the tax are not known.", the tax card says "Type what you paid for BTC to see the tax if you sold." and the coin's row has a "What you paid for them, in all" box with "Save what I paid" (green "Saved: you paid $25,000 for BTC."); with costs typed, one "Gained so far" tile; the empty page's first card is 23 words, the fund sentence moves into "Add a coin", "Its symbol, if another" shows only for "Another coin" (five boxes), and More on this says "Holdings". Coins saved earlier with a blank cost were stored at their worth and still read "+$0" until the cost is changed.
+diff --git a/modules/career/side-income/README.md b/modules/career/side-income/README.md
+index a6f5e4d..c1844cf 100644
+--- a/modules/career/side-income/README.md
++++ b/modules/career/side-income/README.md
+@@ -8,7 +8,7 @@
+   its name, holder and monthly amount.
+ - `whatIfs.sideIncome = { [incomeId]: { months: { "YYYY-MM": amount } } }`: what came in each of the last twelve whole
+   months, typed on this page (blank = not known, 0 = nothing came).
+-- The Self-employment page's tax on the household's business income (`taxes/self-employment`: `businessTax`, `net`),
++- The Self-employment page's tax on the household's business income (`taxes/self-employment`: `businessTax`, `net`, `half`),
+   and the State tax page's rate (`taxes/state`), worked on a copy of the plan with every side income that has enough
+   typed months at its months' average (the share to set aside); and whether the whole return needs quarterly payments,
+   what is behind and the next one (`taxes/estimated`: `needsEstimates`, `overdue`, `nextDue`, `harbour`), worked on the
+@@ -16,7 +16,7 @@
+ - Writes `whatIfs.sideIncome` (the twelve boxes, or the quick way's usual month in each of them: `sameEachMonth`); "Count on ..." saves `income[].countOn` (the careful figure); the Income page's amount stays.
+ 
+ ## Outputs
+-`compute(plan, { today })` -> `{ ready, year, months, items: [{ id, name, personName, monthly, period, typedMonths, stats, enough, countOn, gap, below }], setAside: { rate, yearly, quarter, federal, state, stateKnown, stateAverage, onAverage } | null, estimates: { needed, nextDue, overdue, harbour }, rules, notes }`;
++`compute(plan, { today })` -> `{ ready, year, months, items: [{ id, name, personName, monthly, period, typedMonths, stats, enough, countOn, gap, below }], setAside: { rate, yearly, quarter, federal, state, stateBase, stateKnown, stateAverage, onAverage } | null, estimates: { needed, nextDue, overdue, harbour }, rules, notes }`;
+ `stats` = `{ n, average, median, low, high, reliable, reached, spread, cushion, deepest, zeros }`.
+ 
+ ## Formulas
+@@ -35,7 +35,17 @@
+ - **The tax**, worked on what comes in on average (the months typed), so that counting on the careful figure does not
+   shrink it: this income adds = the Self-employment page's `businessTax` (self-employment tax on 92.35% of profit,
+   federal income tax with half of it and the 20% business deduction off, the 0.9% extra Medicare tax) + the state's
+-  rate × the profit. **Set aside from every payment** (the tile) = that ÷ what comes in before expenses (so expenses lower it, and the $400
++  rate × (the profit − half the self-employment tax) (`setAside.stateBase` = `max(0, net − half)`, the Self-employment
++  page's `net` and `half`): half of the self-employment tax comes off income before adjusted gross income (Schedule 1
++  (Form 1040) 2026, line 15 "Deductible part of self-employment tax"; IRC 164(f); IRS Topic no. 554, read on 2026-12-07
++  at irs.gov/taxtopics/tc554 and irs.gov/pub/irs-pdf/f1040s1.pdf), and a state return that starts from federal adjusted
++  gross income carries that through. Small business works its state part the same way, so with nothing extra typed
++  there (no health premiums, no retirement money, no costs of its own) and no months typed here, the two pages say the
++  same tax to the cent (the round 8 freelancer: state 3,189.54, the year 19,087.98 on both). They can still differ: months
++  typed here (the tax is then worked on their average); health premiums, retirement money or costs typed on Small
++  business (it takes them off its state base too); and the invented family's $30 until the Self-employment page changes
++  (below). Before 2026-12-07 this page took the rate on the whole profit ($19,330.44 for the freelancer, $242 more).
++  **Set aside from every payment** (the tile) = that ÷ what comes in before expenses (so expenses lower it, and the $400
+   line cannot make a $100 step look like the rate). A quarter = ÷ 4. The state part is an average when it comes from
+   last year's return (a note says so).
+ - **Quarterly payments**: whether the whole return needs them, what is behind and the next one come from the Estimated
+@@ -151,7 +161,8 @@ Test: `module.test.mjs` ("one record for both halves").
+   on the Income page's amount; never `onAverage`): "Set aside about {yearly / 12} a month for tax from your {monthly}",
+   then "That is about {rate} of each payment, {yearly} a year. Say below how it comes in to see what to count on each
+   month." The invented family reads "Set aside about $185 a month for tax from your $600"; the freelancer (round 8)
+-  "Set aside about $1,611 a month for tax from your $6,500". The tax card's year sentence moved up there (said once);
++  "Set aside about $1,591 a month for tax from your $6,500" ($1,611 before the state part was worked on the profit less
++  half the self-employment tax, 2026-12-07). The tax card's year sentence moved up there (said once);
+   the card keeps its title, its tile, the quarterly sentence and the two links. No new sum: compute() is unchanged.
+   Several side incomes, an average from typed months or no tax keep the old hero; an answer keeps "Count on $X a month."
+ - Not ready: "This page works out what your plan can count on each month, and the tax to set aside." and "First add it on
+@@ -161,9 +172,12 @@ Test: `module.test.mjs` ("one record for both halves").
+ - Side income and Small business do not always say the same tax. For the family's $600 a month this page says $2,225 a
+   year and Small business $2,255: the self-employment tax (1,017.33) and the 20% business deduction (1,338.27) agree;
+   the $30 is all in the income-tax part (Small business 1,237.68, this page through taxes/self-employment 1,207.68). For
+-  the round 8 freelancer it is $19,087.98 here against $19,330.44 there ($242), traced only to the state part. The
+-  highFreelancer, landlordBusiness and stockAndBusiness households agree to the cent. The cause is not settled (whether
+-  the child credit or the state's treatment of half the self-employment tax), so neither page quotes the other's figure;
++  the round 8 freelancer it was $19,330.44 here against $19,087.98 there ($242), all in the state part: this page took
++  the state's rate on the whole profit, Small business on the profit less half the self-employment tax. Since
++  2026-12-07 this page does the same and both say $19,087.98 (tests/uy-y4-side-state.test.mjs). The
++  highFreelancer, landlordBusiness and stockAndBusiness households agree to the cent. The family's $30 comes from the
++  Self-employment page (it lowers income by the 20% business deduction before the child care credit's rate is read), so
++  this page does not copy Small business's figure; neither page quotes the other's figure;
+   "Forms and records" says in one sentence that the Small business page works the same tax in more detail with what is
+   typed there, so its figure can differ a little. One shared figure is later.
+ - Tests: tests/uw-w4-side-business.test.mjs (every ARCHETYPES base plan, the qa/fixtures plans and round 8, on
+diff --git a/modules/career/side-income/compute.js b/modules/career/side-income/compute.js
+index 49b1c65..b6e6f99 100644
+--- a/modules/career/side-income/compute.js
++++ b/modules/career/side-income/compute.js
+@@ -48,7 +48,7 @@ export function monthStats(values, labels = []) {
+ /**
+  * compute(plan, { today }) -> {
+  *   ready, year, months (labels), items: [{ id, key (chainId: where its months are kept, `whatIfs.sideIncome[key]`), name, personName, monthly (Income page), period, typedMonths, stats, enough, countOn, counted (income[].countOn on file, or null), gap, below }],
+- *   setAside: { rate (of each payment received), yearly (the tax this income adds), quarter, federal, state, stateKnown, stateAverage, onAverage } | null,
++ *   setAside: { rate (of each payment received), yearly (the tax this income adds), quarter, federal, state, stateBase (the profit less half the self-employment tax: what the state's rate is applied to), stateKnown, stateAverage, onAverage } | null,
+  *   estimates: { needed, nextDue: { due, label, amount } | null (the next quarter not yet past), overdue: { due, label, amount } | null (past quarters not paid), harbour (the safe amount's rule) } (the whole return on the plan as it is, from the Estimated payments page),
+  *   rules: { year (of the table used), stale, form1099NEC, form1099K: { apps: { amount, payments }, cards }, mileage, mileageSteps }, notes
+  * }
+@@ -89,11 +89,14 @@ export function compute(plan, params = {}) {
+   let setAside = null;
+   if (se.ready && se.net > 0) {
+     // the share of each payment received: the year's tax this income adds (self-employment, federal income and the
+-    // 0.9% Medicare tax, from the Self-employment page; the state's rate on the profit) over what comes in before expenses
++    // 0.9% Medicare tax, from the Self-employment page; the state's rate on the profit less half the self-employment tax,
++    // which comes off income before adjusted gross income: Schedule 1 (Form 1040) line 15, IRC 164(f), as Small business
++    // works it) over what comes in before expenses
+     const gross = computeIncome(taxPlan, { today }).active.filter((x) => x.type === "business" && x.taxable !== false && x.period !== "once").reduce((t, x) => t + x.yearly, 0);
+-    const state = (st.rate ?? 0) * se.net;
++    const stateBase = Math.max(0, se.net - se.half);
++    const state = (st.rate ?? 0) * stateBase;
+     const yearly = se.businessTax + state;
+-    setAside = { rate: gross > 0 ? yearly / gross : 0, yearly, quarter: yearly / 4, federal: se.businessTax, state, stateKnown: st.rate !== null, stateAverage: st.method === "prior", onAverage };
++    setAside = { rate: gross > 0 ? yearly / gross : 0, yearly, quarter: yearly / 4, federal: se.businessTax, state, stateBase, stateKnown: st.rate !== null, stateAverage: st.method === "prior", onAverage };
+     if (st.rate === null) notes.push("Your state's income tax is not in the share to set aside: set its rate on the State tax page.");
+     else if (st.method === "prior") notes.push("The state part uses last year's average state rate; the tax on extra income is often higher.");
+   }
+diff --git a/modules/career/side-income/module.test.mjs b/modules/career/side-income/module.test.mjs
+index b178c76..e09a078 100644
+--- a/modules/career/side-income/module.test.mjs
++++ b/modules/career/side-income/module.test.mjs
+@@ -58,7 +58,9 @@ test("the share to set aside: the tax this income adds over what comes in, worke
+   near(d.setAside.yearly, se.businessTax); near(d.setAside.rate, se.businessTax / 7600); near(d.setAside.quarter, se.businessTax / 4);
+   assert.ok(d.setAside.rate > 0.25 && d.setAside.rate < 0.35, "22% income tax and 14.1% self-employment tax, less the deductions they bring");
+   const st = compute(withMonths(VALS, (q) => { q.taxes.state = { rate: 0.05 }; }), { today: TODAY });
+-  near(st.setAside.yearly, st.setAside.federal + 0.05 * se.net, 1e-6); near(st.setAside.rate, st.setAside.yearly / 7600);
++  // the state's rate on the profit less half the self-employment tax, as Small business works it (uy-y4, 2026-12-07; it was 0.05 x the whole profit)
++  near(st.setAside.stateBase, se.net - se.half, 1e-6); near(st.setAside.state, 0.05 * (se.net - se.half), 1e-6);
++  near(st.setAside.yearly, st.setAside.federal + 0.05 * (se.net - se.half), 1e-6); near(st.setAside.rate, st.setAside.yearly / 7600);
+   // expenses on the Self-employment page lower the share of each payment
+   const ex = compute(withMonths(VALS, (q) => { q.whatIfs.selfEmployment = { expenses: 3800 }; }), { today: TODAY });
+   assert.ok(ex.setAside.rate < d.setAside.rate * 0.6);
+diff --git a/tests/ua-a2-invariance.test.mjs b/tests/ua-a2-invariance.test.mjs
+index e024a92..e25fd5b 100644
+--- a/tests/ua-a2-invariance.test.mjs
++++ b/tests/ua-a2-invariance.test.mjs
+@@ -46,6 +46,8 @@ const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "u
+ // (usability batch ud, track d3, 2026-11-29: a goal on the Timeline reads "by <date>", never "due"; tests/ud-d3-words-back.mjs
+ // puts those words back before the digest, so the stored digests stand and every figure is still compared)
+ const { udWordsBack } = await import("./ud-d3-words-back.mjs");
++// (usability batch uy, track y4, 2026-12-07: Side income's state part is the rate on the profit less half the self-employment tax, as on Small business; tests/uy-y4-fields-back.mjs puts the old state part back)
++const { y4FieldsBack } = await import("./uy-y4-fields-back.mjs");
+ const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.message) }; } };
+ const mods = {};
+ for (const key of PAGES) mods[key] = await imp(`modules/${key}/compute.js`);
+@@ -68,7 +70,7 @@ if (process.env.PRINT) {
+     for (const { name, plan } of ALL) {
+       const now = figures(plan);
+       for (const key of PAGES) {
+-        assert.equal(digest(udWordsBack(key, now[key], T)), before.plans[name][key], `${name}: ${key} moved`);
++        assert.equal(digest(y4FieldsBack(key, udWordsBack(key, now[key], T), plan, T)), before.plans[name][key], `${name}: ${key} moved`);
+         checked++;
+         if (now[key] && !now[key].threw && (now[key].ready ?? now[key].hasData ?? true)) answered++;
+       }
+diff --git a/tests/uh-h4-side-income.test.mjs b/tests/uh-h4-side-income.test.mjs
+index 6c2bf93..9125fa6 100644
+--- a/tests/uh-h4-side-income.test.mjs
++++ b/tests/uh-h4-side-income.test.mjs
+@@ -58,7 +58,9 @@ const digest = (v) => crypto.createHash("sha256").update(JSON.stringify(v) ?? "u
+ const run = (fn) => { try { return fn(); } catch (e) { return { threw: String(e.message) }; } };
+ const mod = await import(pathToFileURL(path.join(ROOT, "modules/career/side-income/compute.js")).href);
+ const ALL = await plans();
+-const figures = (plan) => Object.fromEntries(Object.entries(variants(plan, mod)).map(([k, p]) => [k, run(() => mod.compute(structuredClone(p), { today: T }))]));
++// (usability batch uy, track y4, 2026-12-07: the state part is now the rate on the profit less half the self-employment tax; tests/uy-y4-fields-back.mjs puts the old state part back before the digest)
++const { y4FieldsBack } = await import("./uy-y4-fields-back.mjs");
++const figures = (plan) => Object.fromEntries(Object.entries(variants(plan, mod)).map(([k, p]) => [k, y4FieldsBack("career/side-income", run(() => mod.compute(structuredClone(p), { today: T })), p, T)]));
+ 
+ if (process.env.UH_H4_PRINT) {
+   const json = { note: "digests of career/side-income compute() before finding p5-side-income-open-12 (commit 94c4294); tests/uh-h4-side-income.test.mjs says how to write them again", today: T, plans: {} };
+diff --git a/tests/uy-y4-fields-back.mjs b/tests/uy-y4-fields-back.mjs
+new file mode 100644
+index 0000000..6f5292e
+--- /dev/null
++++ b/tests/uy-y4-fields-back.mjs
+@@ -0,0 +1,25 @@
++// tests/uy-y4-fields-back.mjs -- what usability job uy/y4 (2026-12-07, Side income and Small business said different tax
++// for the same money) changed on purpose in Side income's compute, which older invariance tests digest whole, put back the
++// way it was, so every other byte is still checked.
++//   - career/side-income: setAside.state was the state's rate on the whole profit (rate x se.net); it is now the rate on
++//     the profit less half the self-employment tax (setAside.stateBase, new). Here the old state part is worked again
++//     with the same operations the old code used (the same copy of the plan at the typed months' average, the same
++//     Self-employment, State and Income computes), yearly, quarter and rate follow from it, and stateBase is removed.
++import { compute as computeIncome } from "../modules/cashflow/income/compute.js";
++import { compute as computeSelfEmployment } from "../modules/taxes/self-employment/compute.js";
++import { compute as computeState } from "../modules/taxes/state/compute.js";
++
++export function y4FieldsBack(key, v, plan, today) {
++  if (key !== "career/side-income" || !v || typeof v !== "object" || !v.setAside || !("stateBase" in v.setAside)) return v;
++  const items = v.items ?? [];
++  const onAverage = items.some((it) => it.enough);
++  const p = structuredClone(plan);
++  const taxPlan = onAverage ? { ...p, income: (p.income ?? []).map((x) => { const it = items.find((y) => y.id === x.id && y.enough); return it ? { ...x, amount: it.stats.average, period: "monthly" } : x; }) } : p;
++  const se = computeSelfEmployment(taxPlan, { today });
++  const st = computeState(taxPlan, { today });
++  const gross = computeIncome(taxPlan, { today }).active.filter((x) => x.type === "business" && x.taxable !== false && x.period !== "once").reduce((t, x) => t + x.yearly, 0);
++  const state = (st.rate ?? 0) * se.net;
++  const yearly = se.businessTax + state;
++  const { stateBase, ...rest } = v.setAside;
++  return { ...v, setAside: { ...rest, rate: gross > 0 ? yearly / gross : 0, yearly, quarter: yearly / 4, state } };
++}
+diff --git a/tests/uy-y4-side-state.test.mjs b/tests/uy-y4-side-state.test.mjs
+new file mode 100644
+index 0000000..7f5a0a7
+--- /dev/null
++++ b/tests/uy-y4-side-state.test.mjs
+@@ -0,0 +1,46 @@
++// tests/uy-y4-side-state.test.mjs -- usability batch uy, track y4 (2026-12-07): Side income and Small business said
++// different tax for the same money. Side income's state part is now the state's rate on the profit less half the
++// self-employment tax (Schedule 1 (Form 1040) line 15, IRC 164(f)), as Small business works it, so with nothing extra
++// typed on Small business and no months typed on Side income the two pages say the same tax to the cent.
++// The invented family's $30 (2,225.01 against 2,255.01, no state income tax) is the Self-employment page's federal
++// figure, not this change: Side income's federal part is that page's businessTax, as before.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { migrate } from "../core/schema/migrate.js";
++import { freelancerPlan } from "../qa/fixtures/round8-households.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { compute as side } from "../modules/career/side-income/compute.js";
++import { compute as biz } from "../modules/career/business/compute.js";
++import { compute as selfEmployment } from "../modules/taxes/self-employment/compute.js";
++import { compute as stateTax } from "../modules/taxes/state/compute.js";
++
++const T = "2026-11-13";
++const cents = (x) => Math.round(x * 100) / 100;
++
++test("the freelancer: Side income's state part and year's tax are Small business's, to the cent", () => {
++  const p = migrate(freelancerPlan());
++  assert.equal(p.whatIfs?.sideIncome, undefined, "no months typed on Side income");
++  assert.equal(p.whatIfs?.business, undefined, "nothing typed on Small business (no health premiums, retirement money or costs of its own)");
++  assert.equal(p.whatIfs?.selfEmployment, undefined, "no expenses typed");
++  const s = side(p, { today: T }).setAside, b = biz(p, { today: T }).tax;
++  assert.equal(b.health, 0);
++  assert.equal(cents(s.state), 3189.54); assert.equal(cents(b.state), 3189.54);
++  assert.equal(cents(s.yearly), 19087.98); assert.equal(cents(b.total), 19087.98);
++  assert.equal(cents(s.federal), 15898.44);
++  const se = selfEmployment(p, { today: T }), st = stateTax(p, { today: T });
++  assert.equal(s.stateBase, se.net - se.half);
++  assert.equal(s.state, st.rate * (se.net - se.half));
++  assert.equal(s.quarter, s.yearly / 4);
++  assert.ok(Math.abs(s.rate - s.yearly / 78000) < 1e-12);
++});
++
++test("the family: no state income tax, so the state part stays 0; the federal part is still the Self-employment page's", () => {
++  const p = migrate(familyPlan(T));
++  const s = side(p, { today: T }).setAside, se = selfEmployment(p, { today: T });
++  assert.equal(s.state, 0);
++  assert.equal(s.federal, se.businessTax);
++  assert.equal(s.yearly, se.businessTax);
++  assert.equal(cents(s.yearly), 2225.01);
++  // the $30 is the Self-employment page's income-tax part, not the state part
++  assert.equal(cents(biz(p, { today: T }).tax.total), 2255.01);
++});
+-- 
+2.43.0
+

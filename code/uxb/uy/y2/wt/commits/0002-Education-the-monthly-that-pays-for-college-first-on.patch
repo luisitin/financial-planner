@@ -1,0 +1,507 @@
+From ff04206 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 18:34:21 +0000
+Subject: [PATCH 2/2] Education: the monthly that pays for college first, one
+ filled button, More on this
+
+Prompt: j124
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                            |   1 +
+ modules/goals/education/README.md       |  23 +++
+ modules/goals/education/compute.js      |  62 ++++++++
+ modules/goals/education/module.test.mjs |  37 +++++
+ modules/goals/education/view.js         |  56 +++++--
+ tests/first-view.known.json             |   2 +-
+ tests/uy-y2-house-education.test.mjs    | 190 ++++++++++++++++++++++++
+ 7 files changed, 357 insertions(+), 14 deletions(-)
+ create mode 100644 tests/uy-y2-house-education.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 2125e77..f0fec66 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Education opens on the answer (review p5-education-first-view): "To pay for all of Cy's college, put in about $750 a month" over "Today $250 a month goes in: with what is set aside, that covers about 37% of the $175,750 four years would cost."; Cy's card has one filled button `Update "Cy's college" to $118,000`; the prices paragraph is under "How fast prices rise"; the page ends with "More on this" (Children's money, Goals); with no children it reads "Saving for college", the prices in two short sentences and a filled "Add your children on People ›".
+ - [design:claude-b] House down payment leads an owner with the income's answer (review j8-house-hero, p5-fold-label-late): the invented family reads "Your next home" over "Your income supports a home of up to about $574,250, or $3,990 a month. Selling your house would leave about $92,200 after its loan and the costs of selling."; "When you get there" says "You have it: the sale covers the cash it takes." (what is left over is under "How the sale is counted"), and on an empty plan the hint is an outlined "Add what you can save a month" that opens that line with the cursor in its box.
+ - [design:claude-b] Allocation, Rebalance and Stocks by age tell one story (review p6-rebalance-contradict, p6-unknown-class-hidden, j89, j49): on the invented investor household Allocation's International stocks row reads "on track · Aiming for 20% · close enough, but a full rebalance sells about $40,100 · $216,000 held" while a rebalance is due, and Rebalance's trade reads "Sell VTIAX $40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for"; both "How this is worked out" parts end "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough."; the three pages say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an outlined "Pick a kind for ACME ›" to its form on Holdings; each ends with "More on this" (Rebalance and Risk; Allocation and Tax lots and harvesting; Allocation and Rebalance); and Rebalance with no holdings reads "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."
+ - [design:claude-b] Holdings names each holding it cannot count, with the button that fixes it (review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view): the invented family with only VTI, 10 shares, reads "VTI has no price yet" / "Type the price of one share (it is on your statement) so it counts." and one notice "VTI has no price yet, so it is not counted." whose "Add VTI's price" opens VTI's form with the cursor in the price box (it read "$0 invested", "0% In stocks" and "its cost stands in for its value" with no cost typed); a holding of no known kind is named with its worth, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME", and the In stocks tile says "not counting ACME"; adding a holding with no price and nothing paid is refused at the price box; the lede is "8 funds and stocks in 4 accounts." with an outlined "+ Add a holding" in the hero, and the empty page says "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+diff --git a/modules/goals/education/README.md b/modules/goals/education/README.md
+index 09380ff..3555afb 100644
+--- a/modules/goals/education/README.md
++++ b/modules/goals/education/README.md
+@@ -349,3 +349,26 @@ module.test.mjs "school before college", "critic q4 M4", "critic q4 P6".
+   120 and 12 now (116 before the two statuses); every row taps open and shut with 0 px moved, 44 px tall, the tallest open
+   row 713 px (Save or borrow),
+   nothing stored changes, nothing wider than 320 px.
++
++## The answer first (batch uy, track y2, 2026-12-07; review p5-education-first-view, S17, S18, S19)
++The first card is the answer, from `coverAnswer(d)` and `coverWords(a, money, pct, monthYear?)` in compute.js (pure;
++compute() is unchanged). coverAnswer sums compute()'s own children still to start (`neededMonthly` not null):
++- `monthly = Σ neededMonthly`, `putIn = Σ monthly` (what goes in now), `total = Σ total` (the years of college in the
++  dollars of those years), `covered = coveredShare` and `share` of one child (null for several).
++- case: `covered` when `putIn >= monthly - 0.5`, else `one` or `several`; with no child to start, `college` (the first child
++  in college: `stillToPay`, `nextYearCost`, `nextBill`) or `done`; `none` with no child.
++Words: one child "To pay for all of Cy's college, put in about $750 a month" (the share when under 100%), "Today $250 a
++month goes in: with what is set aside, that covers about 37% of the $175,750 four years would cost."; nothing going in
++never reads "$0" ("Nothing goes in each month yet.", then what is set aside covers when 1% or more); several "To pay for
++your children's college, put in about $X a month in all"; covered "Cy's college is on track"; in college "Ann: about
++$51,700 still to pay" and the next bill; "College is paid for".
++- With one child still to start, the child's card says only what is set aside (the share and the monthly are in the first
++  card, the share also in the bar's label); the growth rate of 529 money and the prices paragraph moved into "How fast
++  prices rise" (moved, never deleted; one row so the first view keeps five).
++- With no child: "Saving for college", the two prices in short, and one filled button "Add your children on People ›".
++- One filled button (S18): the first child card's "Update ..." or "Make it ...'s goal"; later cards stay outlined, and a
++  card with its filled "Use ... for ..." keeps the other outlined. When the goal's amount is 5% or more away from this
++  page's figure (goals/compute.js `plannerFigure`, `plannerDiffers`, as the Goals row tests it), the button names what it
++  writes: `Update "Cy's college" to $118,000` (`round(totalToday x share / 1000) x 1000`). The Goals page counts the goal
++  its own way, so its monthly need not match this page's.
++- "More on this" (S17): "What does each child have saved? / Children's money" and "Do our other goals still fit? / Goals".
+diff --git a/modules/goals/education/compute.js b/modules/goals/education/compute.js
+index 59ddfe0..978fe1e 100644
+--- a/modules/goals/education/compute.js
++++ b/modules/goals/education/compute.js
+@@ -360,3 +360,65 @@ export function schoolFirst(plan, { today = null, d = null, yearly } = {}) {
+   return { limit: SCHOOL.limit, before: SCHOOL.before, from: SCHOOL.from, yearly: A, picked, capped: picked !== null && picked > SCHOOL.limit, returnRate: R,
+     case: A === null ? "ask" : A === 0 ? "none" : children.length === 1 ? "one" : "several", children };
+ }
++
++// ---------------------------------------------------------------- the first card's answer (uy-y2, p5-education-first-view)
++/**
++ * coverAnswer(d) -> what the first card says, from compute()'s own children (nothing new is worked out; compute() is unchanged):
++ *   { case, names, monthly, putIn, covered, share, total, years, child }
++ *   case  "none" (no child), "one" / "several" (children still to start, not yet covered), "covered" (what goes in each month
++ *         already covers them: putIn >= monthly - 0.5), "college" (only children in college: the first one's next bill),
++ *         "done" (every child's college is behind them)
++ *   monthly  sum of neededMonthly over the children still to start (neededMonthly not null); putIn  sum of their monthly;
++ *   covered  that one child's coveredShare (null for several); share  that one child's share (null for several);
++ *   total  sum of their total (four years, in the dollars of those years); child  the child the "college" case is about.
++ */
++export function coverAnswer(d) {
++  const kids = d?.children ?? [];
++  if (!kids.length) return { case: "none", names: [], monthly: 0, putIn: 0, covered: null, share: null, total: 0, years: null, child: null };
++  const toStart = kids.filter((c) => !c.started && c.neededMonthly !== null && c.neededMonthly !== undefined);
++  if (toStart.length) {
++    const one = toStart.length === 1 ? toStart[0] : null;
++    const monthly = toStart.reduce((t, c) => t + c.neededMonthly, 0);
++    const putIn = toStart.reduce((t, c) => t + (Number(c.monthly) || 0), 0);
++    return { case: putIn >= monthly - 0.5 ? "covered" : one ? "one" : "several", names: toStart.map((c) => c.name), monthly, putIn,
++      covered: one ? one.coveredShare : null, share: one ? one.share : null, total: toStart.reduce((t, c) => t + (Number(c.total) || 0), 0), years: one ? one.years : null, child: null };
++  }
++  const inCollege = kids.find((c) => c.started && c.left && !c.finished);
++  if (inCollege) return { case: "college", names: [inCollege.name], monthly: 0, putIn: 0, covered: null, share: null, total: 0, years: null, child: inCollege };
++  return { case: "done", names: kids.map((c) => c.name), monthly: 0, putIn: 0, covered: null, share: null, total: 0, years: null, child: null };
++}
++
++const YEAR_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
++const monthYearOf = (iso) => { const m = /^(\d{4})-(\d{2})/.exec(String(iso ?? "")); return m ? `${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][Number(m[2]) - 1]} ${m[1]}` : String(iso ?? ""); };
++
++/**
++ * coverWords(a, money, pct, monthYear?) -> { title, lede } for the first card, one written out for each coverAnswer case.
++ * A lede never says "$0": with nothing going in it says so in words. Pure (money and pct are the page's formatters).
++ */
++export function coverWords(a, money, pct, monthYear = monthYearOf) {
++  const name = a.names[0];
++  const years = a.years ? `${YEAR_WORDS[a.years] ?? a.years} year${a.years === 1 ? "" : "s"}` : "four years";
++  const nothing = a.putIn < 0.5;
++  switch (a.case) {
++    case "one": {
++      const part = a.share !== null && a.share < 1 ? pct(a.share) : "all";
++      const lede = nothing
++        ? `Nothing goes in each month yet.${a.covered >= 0.01 ? ` What is set aside covers about ${pct(a.covered)} of the ${money(a.total)} ${years} would cost.` : ""}`
++        : `Today ${money(a.putIn)} a month goes in: with what is set aside, that covers about ${pct(a.covered)} of the ${money(a.total)} ${years} would cost.`;
++      return { title: `To pay for ${part} of ${name}'s college, put in about ${money(a.monthly)} a month`, lede };
++    }
++    case "several":
++      return { title: `To pay for your children's college, put in about ${money(a.monthly)} a month in all`, lede: nothing ? "Nothing goes in each month yet." : `Today ${money(a.putIn)} a month goes in.` };
++    case "covered": {
++      const who = a.names.length === 1 ? `${name}'s college is` : "Your children's college is";
++      const of = a.share !== null && a.share < 1 ? `${pct(a.share)} of the ${money(a.total)}` : `the ${money(a.total)}`;
++      return { title: `${who} on track`, lede: nothing ? `What is set aside already covers ${of} it would cost.` : `${money(a.putIn)} a month covers ${of} it would cost.` };
++    }
++    case "college": {
++      const c = a.child;
++      return { title: `${c.name}: about ${money(c.stillToPay)} still to pay`, lede: `The next bill, about ${money(c.nextYearCost)}, is due by ${monthYear(c.nextBill)}.` };
++    }
++    case "done": return { title: "College is paid for", lede: "" };
++    default: return { title: "Saving for college", lede: "" };
++  }
++}
+diff --git a/modules/goals/education/module.test.mjs b/modules/goals/education/module.test.mjs
+index 44e834f..27860e0 100644
+--- a/modules/goals/education/module.test.mjs
++++ b/modules/goals/education/module.test.mjs
+@@ -890,3 +890,40 @@ test("the three rows sit in one quiet card of their own, right under the childre
+   const c = await drawEdu(inCollege());
+   assert.equal(c.root.querySelectorAll("section").filter((x) => x.dataset.whatIfs !== undefined).length, 0);
+ });
++
++// ---- the first card's answer (uy-y2, p5-education-first-view): coverAnswer sums compute()'s own children; coverWords says it
++import { coverAnswer, coverWords } from "./compute.js";
++const cwMoney = (n) => `$${Math.round(n / 10) * 10 >= 1000 ? (Math.round(n / 10) * 10).toLocaleString("en-US") : Math.round(n / 10) * 10}`;
++const cwPct = (x) => `${Math.round(x * 100)}%`;
++const kid = (o) => ({ name: "Cy", started: false, neededMonthly: 750.23, monthly: 250, coveredShare: 0.367, share: 1, total: 175747, years: 4, ...o });
++test("coverAnswer: one child still to start: the sums are that child's; the family's figures from compute()", () => {
++  const d = compute(familyPlan(TODAY), { today: TODAY });
++  const a = coverAnswer(d), c = d.children[0];
++  assert.equal(a.case, "one");
++  assert.deepEqual([a.monthly, a.putIn, a.covered, a.total, a.share], [c.neededMonthly, c.monthly, c.coveredShare, c.total, c.share]);
++  assert.equal(coverAnswer({ children: [] }).case, "none");
++});
++test("coverWords: one child, short: the monthly in the title, what goes in and the share it covers in the lede", () => {
++  const w = coverWords(coverAnswer({ children: [kid()] }), cwMoney, cwPct);
++  assert.equal(w.title, "To pay for all of Cy's college, put in about $750 a month");
++  assert.equal(w.lede, "Today $250 a month goes in: with what is set aside, that covers about 37% of the $175,750 four years would cost.");
++  assert.match(coverWords(coverAnswer({ children: [kid({ share: 0.5 })] }), cwMoney, cwPct).title, /^To pay for 50% of Cy's college/);
++});
++test("coverWords: nothing going in never says $0; a share set aside is said when it is 1% or more", () => {
++  const w = coverWords(coverAnswer({ children: [kid({ monthly: 0, coveredShare: 0.12 })] }), cwMoney, cwPct);
++  assert.equal(w.lede, "Nothing goes in each month yet. What is set aside covers about 12% of the $175,750 four years would cost.");
++  assert.equal(coverWords(coverAnswer({ children: [kid({ monthly: 0, coveredShare: 0 })] }), cwMoney, cwPct).lede, "Nothing goes in each month yet.");
++});
++test("coverWords: several children: the sum in all; already covered; only in college; every child finished", () => {
++  const two = coverAnswer({ children: [kid(), kid({ name: "Bo", neededMonthly: 400, monthly: 0 })] });
++  assert.equal(two.case, "several"); assert.equal(two.covered, null);
++  assert.deepEqual(coverWords(two, cwMoney, cwPct), { title: "To pay for your children's college, put in about $1,150 a month in all", lede: "Today $250 a month goes in." });
++  assert.equal(coverWords(coverAnswer({ children: [kid({ monthly: 0 }), kid({ name: "Bo", monthly: 0 })] }), cwMoney, cwPct).lede, "Nothing goes in each month yet.");
++  const on = coverAnswer({ children: [kid({ neededMonthly: 200, monthly: 250 })] });
++  assert.equal(on.case, "covered");
++  assert.deepEqual(coverWords(on, cwMoney, cwPct), { title: "Cy's college is on track", lede: "$250 a month covers the $175,750 it would cost." });
++  assert.equal(coverWords(coverAnswer({ children: [kid({ neededMonthly: 0, monthly: 0 })] }), cwMoney, cwPct).lede, "What is set aside already covers the $175,750 it would cost.");
++  const inCollege = { name: "Ann", started: true, finished: false, left: [{}], stillToPay: 51700, nextYearCost: 13440, nextBill: "2027-01-15" };
++  assert.deepEqual(coverWords(coverAnswer({ children: [inCollege] }), cwMoney, cwPct), { title: "Ann: about $51,700 still to pay", lede: "The next bill, about $13,440, is due by January 2027." });
++  assert.deepEqual(coverWords(coverAnswer({ children: [{ name: "Eli", started: true, finished: true, left: [] }] }), cwMoney, cwPct), { title: "College is paid for", lede: "" });
++});
+diff --git a/modules/goals/education/view.js b/modules/goals/education/view.js
+index a267493..45e50e4 100644
+--- a/modules/goals/education/view.js
++++ b/modules/goals/education/view.js
+@@ -1,9 +1,10 @@
+ // modules/goals/education/view.js -- DOM only. Each child's college: what it would cost when they get
+ // there, what is set aside, the monthly saving that covers the share you choose, and how much today's
+ // saving covers; the kind of college and the share per child in a fold; a button to set the goal.
+-import { compute, COSTS, DEFAULTS, DEFAULT_GROWTH, shownAmount, previewsOf, stateBreak, STATE_EXAMPLE, saveOrBorrow, LOAN, schoolFirst, SCHOOL } from "./compute.js";
++import { compute, COSTS, DEFAULTS, DEFAULT_GROWTH, shownAmount, previewsOf, stateBreak, STATE_EXAMPLE, saveOrBorrow, LOAN, schoolFirst, SCHOOL, coverAnswer, coverWords } from "./compute.js";
+ import { previewText } from "../house/compute.js";
+-import { part, choice } from "../../../core/ui/more.js";
++import { plannerFigure, plannerDiffers } from "../goals/compute.js";
++import { part, choice, links } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render: { text, part } (the part just saved stays open, R17)
+ 
+@@ -178,14 +179,33 @@ export function render(page, ctx) {
+   // a row's own Save is outlined: two rows open at once would otherwise show two filled buttons on one screen (critic q4 P4)
+   const outlined = (f) => { f?.querySelector?.('[type="submit"]')?.classList?.add("secondary"); return f; };
+   const rises = `College prices have risen faster than prices in general; the plan assumes ${(d.growth * 100).toFixed(1)}% a year.`;
+-
+-  root.append(ui.h("section", { class: d.children.length ? "card" : "card accent hero" },
+-    d.children.length ? null : ui.h("h1", {}, "Saving for college"),
+-    ui.h("p", { class: d.children.length ? "" : "lede" }, `A year of a public college in your state costs about ${money(COSTS.public.yearly)} with room and board; a private one about ${money(COSTS.private.yearly)} (${d.costYear}-${String(d.costYear + 1).slice(2)} published prices). ${rises} Many families pay less after grants.`),
+-    d.children.length ? null : ui.h("p", { class: "muted small" }, "Add your children on People with their birth dates."),
+-    d.children.length ? null : ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "People"))));
+-
++  const prices = `A year of a public college in your state costs about ${money(COSTS.public.yearly)} with room and board; a private one about ${money(COSTS.private.yearly)} (${d.costYear}-${String(d.costYear + 1).slice(2)} published prices). ${rises} Many families pay less after grants.`;
+   const monthYear = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
++
++  // the first card is the answer (uy-y2, p5-education-first-view): the monthly that pays for college, and what goes in today
++  // (coverAnswer / coverWords in compute.js quote compute()'s own figures); the prices paragraph moved into "How this is
++  // worked out" under the children's cards. With no child: the prices in short, and the one way on, filled.
++  const answer = coverAnswer(d);
++  if (d.children.length) {
++    const cw = coverWords(answer, money, pct, monthYear);
++    root.append(ui.h("section", { class: "card accent hero", dataset: { cover: answer.case } }, ui.h("h1", {}, cw.title), cw.lede ? ui.h("p", { class: "lede" }, cw.lede) : null));
++  } else {
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Saving for college"),
++      ui.h("p", { class: "lede" }, `A year of public college in your state costs about ${money(COSTS.public.yearly)} with room and board, a private one about ${money(COSTS.private.yearly)} (${d.costYear}-${String(d.costYear + 1).slice(2)} prices). Prices rise about ${(d.growth * 100).toFixed(1)}% a year; many families pay less after grants.`),
++      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add your children on People \u203a"))));
++  }
++  // one filled button on the first view (S18): the first child card's goal button, unless that card already has its filled
++  // "Use ..." button; every later card's stays outlined
++  let filledYet = false;
++  // the goal button names the amount it writes when the goal holds another figure (the Goals page's own test, plannerDiffers)
++  const goalLabel = (c, amount) => {
++    const g = c.goal ? (plan.goals ?? []).find((y) => y.id === c.goal.id) : null;
++    const differs = g && plannerDiffers(g, plannerFigure(g, null, "goals/education", d, plan));
++    return c.goal ? `Update "${c.goal.name}"${differs ? ` to ${fmt.money(amount, cur)}` : ""}` : `Make it ${c.name}'s goal`;
++  };
++  // one child still to start: the hero says what goes in and the share it covers, so the card says what is set aside (the
++  // growth rate is in "How this is worked out")
++  const oneToStart = answer.case === "one" || (answer.case === "covered" && answer.names.length === 1);
+   for (const c of d.children) {
+     // already in college (round 8 item 18): what is still to pay leads, and the goal is the next school year's, dated at its
+     // next bill (it said "0% covered" and wrote a goal dated at the first bill, years ago)
+@@ -216,9 +236,11 @@ export function render(page, ctx) {
+           else p.goals.push({ id: ui.uid(), name, icon: "🎓", target, targetDate: c.nextBill, priority: 2, saved: 0, fundedBy: [], monthly: 0, rate: null, inflates: false });
+         });
+       };
++      const fillThis = !filledYet && !generic;
++      filledYet = true;
+       card.append(ui.h("div", { class: "row", style: { flexWrap: "wrap", gap: "8px" } },
+         generic ? ui.button(`Use "${generic.name}" for ${c.name}`, setGoal(generic.id)) : null,
+-        ui.button(c.goal ? `Update "${c.goal.name}"` : generic ? "Add a new goal instead" : `Make it ${c.name}'s goal`, setGoal(c.goal?.id ?? null), { class: "secondary" })),
++        ui.button(generic ? "Add a new goal instead" : goalLabel(c, target), setGoal(c.goal?.id ?? null), fillThis ? {} : { class: "secondary" })),
+         ui.h("p", { class: "muted small" }, generic ? `"${generic.name}" names no child: using it for ${c.name} keeps one goal for each child, with what is set aside for it.` : "The goal is the next bill, due by its date; update it each school year."));
+       root.append(card);
+       continue;
+@@ -229,12 +251,14 @@ export function render(page, ctx) {
+       ui.stat(c.started ? "Started" : "To cover " + pct(c.share), c.started ? "-" : money(c.neededMonthly), c.started ? "college has begun" : `a month for ${c.monthsLeft >= 24 ? `about ${Math.round(c.monthsLeft / 12)} years` : fmt.yearsMonthsWords(c.monthsLeft)}`),
+     ));
+     card.append(ui.h("div", { class: "ed2-bar", role: "img", "aria-label": `today's saving covers ${pct(c.coveredShare)}` }, ui.h("span", { style: { width: `${c.coveredShare * 100}%` } })),
+-      ui.h("p", { class: "ed2-d" }, `${money(c.saved)} set aside${c.goal ? ` ("${c.goal.name}")` : ""} and ${money(c.monthly)} a month would cover about ${pct(c.coveredShare)} of it, growing at ${(d.returnRate * 100).toFixed(1)}% a year in a 529 plan.`),
++      ui.h("p", { class: "ed2-d" }, oneToStart ? `${money(c.saved)} set aside${c.goal ? ` ("${c.goal.name}")` : ""}.` : `${money(c.saved)} set aside${c.goal ? ` ("${c.goal.name}")` : ""} and ${money(c.monthly)} a month would cover about ${pct(c.coveredShare)} of it, growing at ${(d.returnRate * 100).toFixed(1)}% a year in a 529 plan.`),
+ );
+     // a cost the person chose to enter and has not: our gray figure counts, and says so outside the fold (R9 #5)
+     if (c.previewed) card.append(ui.h("p", { class: "muted small" }, PREVIEW_LINE));
+     if (c.fafsa) card.append(ui.h("p", { class: "ed2-d" }, fafsaWords(c.fafsa)));
+-    card.append(ui.row(ui.button(c.goal ? `Update "${c.goal.name}"` : `Make it ${c.name}'s goal`, () => {
++    const fillThis = !filledYet;
++    filledYet = true;
++    card.append(ui.row(ui.button(goalLabel(c, Math.round(c.totalToday * c.share / 1000) * 1000), () => {
+       pending = { text: c.goal ? "Goal updated." : "Goal added on the Goals page." };
+       store.update((p) => {
+         p.goals = p.goals ?? [];
+@@ -243,7 +267,7 @@ export function render(page, ctx) {
+         if (g) Object.assign(g, { target, targetDate: `${c.startYear}-08-15` });
+         else p.goals.push({ id: ui.uid(), name: `${c.name}'s college`, icon: "🎓", target, targetDate: `${c.startYear}-08-15`, priority: 2, saved: 0, fundedBy: [], monthly: 0, rate: null, inflates: true });
+       });
+-    }, { class: "secondary" })));
++    }, fillThis ? {} : { class: "secondary" })));
+     // per child: the kind of college, the share, the years (one row of its own in the child's card: an item part)
+     const s = plan.whatIfs?.college?.[c.id] ?? {};
+     const pid = `college-${c.id}`;
+@@ -344,11 +368,17 @@ export function render(page, ctx) {
+     d.aotc ? ui.h("li", {}, `The American Opportunity tax credit takes up to ${money(d.aotc.perStudent)} a year off your tax for each student in the first four years of college (Form 8863)${d.aotc.status === "partial" ? "; at your income it is smaller, and it ends at " + money(d.aotc.range[1]) : ""}.`) : null),
+     // how fast prices rise: its box, with what the rate does to the first child's first year, one quiet row (its title as
+     // before; an item part with its own name: the page's one row about all the children, beside one row per child)
++    // the prices paragraph moved here from the first card (uy-y2; never deleted), with the growth the 529 money is counted at
++    // (moved from the child's card): in the page's one row about prices, so the first view keeps its five rows
+     ui.h("div", { class: "folds" }, part(ctx, { id: "growth", kind: "item", title: "How fast prices rise", says: `${(d.growth * 100).toFixed(1)}% a year`, set: growthSet, open: said?.part === "growth", holds: ["growth"], body: [
++      ui.h("p", { class: "ed2-d", dataset: { prices: "" } }, prices),
++      ui.h("p", { class: "ed2-d" }, `Money in a 529 plan is counted growing ${(d.returnRate * 100).toFixed(1)}% a year.`),
+       ui.h("p", { class: "ed2-d" }, growthExample(d, money)),
+       ui.form([{ key: "growth", label: "How much college prices rise each year", type: "percent", min: 0, max: 15, placeholder: "", help: `Left empty, we count ${(DEFAULT_GROWTH * 100).toFixed(0)}% a year.` }], { growth: plan.whatIfs?.college?.growth ?? null }, (v) => {
+         pending = { text: "Saved.", part: "growth" };
+         store.update((p) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.college = { ...(p.whatIfs.college ?? {}), growth: v.growth ?? null }; });
+       }, { submitLabel: "Save" })] })),
+     ui.row(ui.h("a", { class: "btn secondary", href: "#/estate/gifting" }, "Gifting"), ui.h("a", { class: "btn secondary", href: "#/goals/goals" }, "Goals"))));
++  // More on this (S17): each row a question and its page's name
++  if (d.children.length) root.append(links(ctx, [{ href: "#/household/kids-money", ask: "What does each child have saved?", says: "Children's money" }, { href: "#/goals/goals", ask: "Do our other goals still fit?", says: "Goals" }]));
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index d69cfe3..08041bc 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -36,7 +36,7 @@
+   "estate/estate-tax": {"checks":{"S17":4}},
+   "estate/inheritance": {"empty":{"words":110},"checks":{"S17":4}},
+   "estate/legacy": {"plan":{"boxes":3},"checks":{"S19":4},"hero":60},
+-  "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3},"checks":{"S17":1,"S18":1,"S19":3},"hero":60},
++  "goals/education": {"plan":{"words":180,"figs":13},"empty":{"figs":3}},
+   "goals/goals": {"plan":{"figs":21},"checks":{"S18":2,"S19":3},"hero":60},
+   "goals/house": {"plan":{"words":170,"figs":10},"empty":{"words":130,"figs":3}},
+   "goals/prioritizer": {"plan":{"figs":14},"checks":{"S17":2}},
+diff --git a/tests/uy-y2-house-education.test.mjs b/tests/uy-y2-house-education.test.mjs
+new file mode 100644
+index 0000000..c6b2fce
+--- /dev/null
++++ b/tests/uy-y2-house-education.test.mjs
+@@ -0,0 +1,190 @@
++// tests/uy-y2-house-education.test.mjs -- usability track uy/y2 (j8-house-hero, p5-house-two-buttons, p5-fold-label-late,
++// p5-education-first-view; S17, S18, S19): House down payment's first card names the home the income supports for an owner,
++// the save-a-month hint is a button that opens its line, a blank "Work it out" is held back with its words; Education opens
++// on the monthly that pays for college, has one filled button and a "More on this" card. Every qa/fixtures plan, every
++// ARCHETYPES base and the empty plan. Invented households only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import { FakeElement, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as ui from "../core/ui/dom.js";
++import * as fmt from "../core/format.js";
++import { validityWords } from "../core/ui/checks.js";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { compute as houseOf, mostHome } from "../modules/goals/house/compute.js";
++import { render as houseRender, movingFrom, heroWords } from "../modules/goals/house/view.js";
++import { compute as eduOf, coverAnswer, coverWords, shownAmount } from "../modules/goals/education/compute.js";
++import { render as eduRender } from "../modules/goals/education/view.js";
++
++const T = "2026-12-07";
++const squeeze = (s) => String(s).replace(/​/g, "").replace(/\s+/g, " ").trim();
++
++// every exported plan of qa/fixtures (a function named ...Plan or a household of phone-households), the archetypes, the empty plan
++const FIX = new URL("../qa/fixtures/", import.meta.url);
++const fixtures = [];
++for (const f of fs.readdirSync(FIX).filter((n) => /\.mjs$/.test(n) && !/^(fake-dom|bank-lines|cpu-ms|guess-walk|retiree-cases|setup-personas|retype-households)\.mjs$/.test(n))) {
++  const m = await import(new URL(f, FIX).href);
++  for (const [k, fn] of Object.entries(m)) {
++    if (typeof fn !== "function" || !(/Plan$/.test(k) || f === "phone-households.mjs" || k === "demoHousehold")) continue;
++    let p = null;
++    try { p = fn(T); } catch { p = null; }
++    if (p && typeof p === "object" && p.meta) fixtures.push({ name: `${f}:${k}`, plan: p });
++  }
++}
++const HOUSEHOLDS = [...fixtures, ...ARCHETYPES.map((a) => ({ name: a.id, plan: a.build() })), { name: "empty plan", plan: emptyPlan() }];
++
++function page(render, plan0, id) {
++  let cur = migrate(structuredClone(plan0));
++  const pg = { saves: [], root: null };
++  const store = { get: () => cur, update: (fn) => { const d = structuredClone(cur); fn(d); cur = d; pg.saves.push(d); pg.draw(); } };
++  pg.draw = () => {
++    pg.root = new FakeElement("main");
++    render(pg.root, { ui, fmt: { ...fmt, today: () => T }, plan: cur, route: { group: "goals", id, rest: [], query: {} }, module: { group: "goals", id }, computeOf: () => null, store, redraw: () => pg.draw() });
++    return pg;
++  };
++  pg.plan = () => cur;
++  pg.text = () => squeeze(textOf(pg.root));
++  pg.hero = () => pg.root.all().find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.getAttribute?.("class") ?? ""));
++  pg.button = (re) => pg.root.all().find((e) => e.tagName === "BUTTON" && re.test(squeeze(textOf(e))));
++  return pg.draw();
++}
++const shutAbove = (el) => { for (let a = el.parentNode; a; a = a.parentNode) if (a.tagName === "DETAILS" && !a.hasAttribute("open") && !a.open) return true; return false; };
++const cls = (e) => String(e.getAttribute?.("class") ?? "").split(/\s+/);
++// a filled button on the first view: a button or a.btn that is not outlined (secondary), not a chip, not behind a shut section
++const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && cls(e).includes("btn"))) && !cls(e).includes("secondary") && !cls(e).includes("chip") && !cls(e).includes("link") && !shutAbove(e)).map((e) => squeeze(textOf(e)));
++
++// ---- House down payment
++test("House: in state C with an income, the first card names mostHome's price and its payment, then the sale's sentence word for word", () => {
++  let seen = 0;
++  for (const { name, plan } of HOUSEHOLDS) {
++    const p = migrate(structuredClone(plan));
++    const P = page(houseRender, p, "house");
++    const hero = P.hero();
++    if (hero?.dataset.hero !== "C") continue;
++    const move = movingFrom(p, T);
++    const d = houseOf(p, { today: T, sale: move.net });
++    const says = squeeze(textOf(hero.querySelector("p")));
++    const money = (n) => fmt.money(Math.round(n / 10) * 10, p.meta.currency);
++    if (d.maxPrice === null) { assert.match(says, /^Selling .+ Type a price below to see what your next home would cost you\.$/, name); continue; }
++    const m = mostHome(d);
++    seen++;
++    assert.ok(says.startsWith(`Your income supports a home of up to about ${money(m.price)}, or ${money(m.monthly)} a month. Selling `), `${name}: ${says}`);
++    assert.ok(says.endsWith(`would leave about ${money(move.net)} after its loan and the costs of selling.`), name);
++    assert.equal(squeeze(textOf(hero.querySelector("h1"))), "Your next home", name);
++  }
++  assert.ok(seen >= 2, `state C with an income in ${seen} households`);
++});
++
++test("House: the family reads $574,250 and $3,990 a month in the first card; the tiles under it say the same home", () => {
++  const P = page(houseRender, familyPlan(T), "house");
++  assert.equal(squeeze(textOf(P.hero().querySelector("p"))), "Your income supports a home of up to about $574,250, or $3,990 a month. Selling your house would leave about $92,200 after its loan and the costs of selling.");
++  assert.match(P.text(), /What your income supports \$574,250 Up to about at a [\d.]+% mortgage rate \$3,990 Its payment a month/);
++  // what the sale leaves over the example home moved one tap away (the count of figures on the first view stays)
++  assert.match(P.text(), /When you get there You have it: the sale covers the cash it takes\./);
++  const how = P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "move");
++  assert.match(squeeze(textOf(how)), /Left over after buying this home \$[\d,]+/);
++});
++
++test("House: heroWords C without an income keeps today's sentence; B, A and E are as before", () => {
++  const w = { money: (n) => `$${Math.round(n).toLocaleString("en-US")}`, exact: (n) => `$${n}`, pct: (x) => `${Math.round(x * 100)}%`, monthYear: (s) => s, homeName: "your house" };
++  const d = { inputs: { price: 370000, downShare: 0.2, reserveMonths: 2 }, maxPrice: null, cash: { total: 1 } };
++  assert.equal(heroWords(d, { move: { net: 92200 } }, w).says, "Selling your house would leave about $92,200 after its loan and the costs of selling. Type a price below to see what your next home would cost you.");
++  assert.equal(heroWords(d, {}, w).state, "A");
++});
++
++test("House: the empty plan's When card is an outlined button that opens 'What you can save a month' and writes nothing", () => {
++  const P = page(houseRender, emptyPlan(), "house");
++  const b = P.button(/^Add what you can save a month$/);
++  assert.ok(b, "the hint is a button");
++  assert.ok(cls(b).includes("secondary"), "outlined, never a second filled button");
++  assert.deepEqual(filled(P.root), ["Work it out"]);
++  assert.doesNotMatch(P.text(), /Open “What you can save a month” above/);
++  const fold = P.root.all().find((e) => e.tagName === "DETAILS" && cls(e).includes("form-more"));
++  assert.ok(fold && !fold.open && !fold.hasAttribute("open"), "shut before the tap");
++  b.click();
++  assert.ok(fold.open, "the tap opens the line");
++  assert.equal(P.saves.length, 0, "opening it changes nothing in the plan");
++});
++
++test("House: a blank 'Work it out' is held back with 'Type the price of a home you have in mind.' (the box is required)", () => {
++  for (const plan of [emptyPlan(), familyPlan(T)]) {
++    const P = page(houseRender, plan, "house");
++    const box = P.root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "firstPrice");
++    assert.ok(box.hasAttribute("required"), "the browser holds an empty required box back before any submit");
++    assert.equal(box.dataset.missing, "Type the price of a home you have in mind.");
++    // the words the kit puts at the box when the browser holds it back (core/ui/checks.js validityWords)
++    assert.equal(validityWords({ valid: false, valueMissing: true, missing: box.dataset.missing, kind: box.dataset.kind, tag: "INPUT", type: "text" }), "Type the price of a home you have in mind.");
++    // the tap as a browser makes it: an empty required box means no submit event, so nothing is saved
++    const form = box.closest("form");
++    const blocked = form.all().some((e) => e.hasAttribute?.("required") && !e.value);
++    if (!blocked) form.dispatch("submit");
++    assert.equal(P.saves.length, 0, "nothing saved");
++  }
++});
++
++// ---- Education
++const money = (n) => fmt.money(shownAmount(n), "USD");
++const pct = (x) => `${Math.round(x * 100)}%`;
++
++test("Education: the first card's h1 is coverWords' title and its figures are compute()'s; no lede says $0; exactly one filled button; More on this names its pages", () => {
++  let kids = 0;
++  for (const { name, plan } of HOUSEHOLDS) {
++    const p = migrate(structuredClone(plan));
++    const P = page(eduRender, p, "education");
++    const d = eduOf(p, { today: T });
++    const hero = P.hero();
++    const h1 = squeeze(textOf(hero.querySelector("h1")));
++    const lede = squeeze(textOf(hero.querySelector("p") ?? new FakeElement("p")));
++    assert.doesNotMatch(lede, /\$0\b/, `${name}: ${lede}`);
++    // every child's college behind them ("College is paid for"): nothing to do, so no filled button; otherwise exactly one
++    assert.equal(filled(P.root).length, coverAnswer(d).case === "done" ? 0 : 1, `${name}: ${filled(P.root)}`);
++    if (!d.children.length) {
++      assert.equal(h1, "Saving for college", name);
++      assert.deepEqual(filled(P.root), ["Add your children on People ›"], name);
++      assert.ok(lede.split(" ").length + 2 <= 40, `${name}: the card at most 40 words`);
++      continue;
++    }
++    kids++;
++    const a = coverAnswer(d);
++    const cw = coverWords(a, money, pct);
++    assert.equal(h1, cw.title, name);
++    if (a.case === "one") {
++      assert.ok(h1.includes(money(a.monthly)), name);
++      if (a.putIn >= 0.5) assert.equal(lede, `Today ${money(a.putIn)} a month goes in: with what is set aside, that covers about ${pct(a.covered)} of the ${money(a.total)} four years would cost.`, name);
++    }
++    const linksCard = P.root.all().find((e) => e.dataset && "links" in e.dataset);
++    assert.ok(linksCard, `${name}: More on this`);
++    assert.match(squeeze(textOf(linksCard)), /What does each child have saved\? Children's money › Do our other goals still fit\? Goals ›/, name);
++  }
++  assert.ok(kids >= 2, `children in ${kids} households`);
++});
++
++test("Education: the family reads Cy's answer first; the prices moved into 'How fast prices rise'; the button names the amount it writes", () => {
++  const p = migrate(familyPlan(T));
++  const P = page(eduRender, p, "education");
++  const d = eduOf(p, { today: T });
++  const c = d.children[0];
++  assert.equal(squeeze(textOf(P.hero().querySelector("h1"))), `To pay for all of Cy's college, put in about ${money(c.neededMonthly)} a month`);
++  assert.equal(squeeze(textOf(P.hero().querySelector("p"))), `Today ${money(c.monthly)} a month goes in: with what is set aside, that covers about ${pct(c.coveredShare)} of the ${money(c.total)} four years would cost.`);
++  const amount = Math.round(c.totalToday * c.share / 1000) * 1000;
++  assert.deepEqual(filled(P.root), [`Update "Cy's college" to ${fmt.money(amount, "USD")}`]);
++  const growth = P.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "growth");
++  assert.match(squeeze(textOf(growth)), /A year of a public college in your state costs about \$[\d,]+ with room and board; a private one about \$[\d,]+ \(2025-26 published prices\)\. College prices have risen faster than prices in general; the plan assumes 4\.0% a year\. Many families pay less after grants\./);
++  assert.match(squeeze(textOf(growth)), /Money in a 529 plan is counted growing [\d.]+% a year\./);
++  P.button(/^Update "Cy's college" to/).click();
++  assert.equal(P.saves.length, 1);
++  assert.equal(P.saves[0].goals.find((g) => g.id === c.goal.id).target, amount, "the amount on the button is the amount written");
++  assert.match(P.text(), /Goal updated\./);
++});
++
++test("Education: two children's later cards stay outlined; the no-children card is short", () => {
++  const p = migrate(familyPlan(T));
++  p.household.people.push({ id: "kid2", name: "Bo", role: "dependent", birthDate: "2019-04-02" });
++  const P = page(eduRender, p, "education");
++  assert.equal(filled(P.root).length, 1, String(filled(P.root)));
++  assert.match(squeeze(textOf(P.hero().querySelector("h1"))), /^To pay for your children's college, put in about \$[\d,]+ a month in all$/);
++  const E = page(eduRender, emptyPlan(), "education");
++  assert.equal(squeeze(textOf(E.hero().querySelector("p"))), "A year of public college in your state costs about $25,850 with room and board, a private one about $60,920 (2025-26 prices). Prices rise about 4.0% a year; many families pay less after grants.");
++});
+-- 
+2.43.0
+

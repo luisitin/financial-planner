@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uy/y6/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 0028866
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: b326-897d-14ec-f429-b01d-cd81-fd8a-d8fe-8fd1-3dc6
+  0028866 Stock from work asks first; Future pay opens short and leads to life insurance

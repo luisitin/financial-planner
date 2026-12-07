@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uy/y3/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 272209e
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: 9861-65bd-13b3-96cb-5d15-38cf-bc66-5dba-4e6f-0e3e
+  272209e Irregular expenses, Cash-flow forecast, Bills: plain rows, the day that matters, ways on

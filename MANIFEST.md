@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 17:34 UTC)
+# Manifest (2026-12-07 19:48 UTC)
 
-Shared branch tip when this was made: b3326ba; main: b3326ba
+Shared branch tip when this was made: 9c485a5; main: 9c485a5
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -268,37 +268,46 @@ tree: 9733-4fec-2f85-91d1-893b-d6f2-c624-9ffc-50eb-56bd
 ### code/uxb/ux/x1/wt
 worktree: $SP/uxb/ux/x1/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: 2e648e4
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
-tree: 8cee-2b75-5a0b-3a3f-6dca-eadb-7354-7d85-92e9-10a5
+head when packaged: 8a94488
+commits above base: 4 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: f1c9-1d05-ef43-c465-56bf-9aba-42d4-ade4-ad55-36d7
+  8a94488 Cash-value model: its stored first-view counts are gone, the first card is short now
+  d344aff Auto, home, umbrella: a check the list leaves out is never the main button
+  5df47df Cash-value model: the answer in words, the workings one tap away
   2e648e4 Auto, home, umbrella: the lawsuit gap as the headline, the arithmetic one tap away
 
 ### code/uxb/ux/x2/wt
 worktree: $SP/uxb/ux/x2/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: 2e648e4
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
-tree: 8cee-2b75-5a0b-3a3f-6dca-eadb-7354-7d85-92e9-10a5
+head when packaged: 8a94488
+commits above base: 4 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: f1c9-1d05-ef43-c465-56bf-9aba-42d4-ade4-ad55-36d7
+  8a94488 Cash-value model: its stored first-view counts are gone, the first card is short now
+  d344aff Auto, home, umbrella: a check the list leaves out is never the main button
+  5df47df Cash-value model: the answer in words, the workings one tap away
   2e648e4 Auto, home, umbrella: the lawsuit gap as the headline, the arithmetic one tap away
 
 ### code/uxb/ux/x3/wt
 worktree: $SP/uxb/ux/x3/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: 678ca8d
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: 8337a95
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: af69-4288-8d89-17be-fd2c-76d9-1ffa-b4c5-db75-9b75
+tree: db89-6d0f-22ba-9eff-1bf1-8d72-108b-fcba-c60c-7dcf
+  8337a95 Health plan compare: the stored first-view counts come down to what the page draws now
   678ca8d Health plan compare: the add form starts at four boxes, More on this names its pages
 
 ### code/uxb/ux/x4/wt
 worktree: $SP/uxb/ux/x4/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 13 (uncommitted.diff, on top, git apply --index)
+head when packaged: 4d217ac
+commits above base: 2 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: ac59-79ad-3668-5b6b-7091-ad95-70eb-4eeb-2c68-2c18
+  4d217ac Beneficiary audit: retirement accounts apart, the checked date left empty
+  c191351 Digital assets and Legacy goals: the answer first, one filled step
 
 ### code/uxb/ux/x5/wt
 worktree: $SP/uxb/ux/x5/wt
@@ -322,58 +331,67 @@ tree: 0f95-4260-ee00-364c-c0af-773e-b983-5c41-95ca-b3e0
 ### code/uxb/ux/x7/wt
 worktree: $SP/uxb/ux/x7/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 0c66d78
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+tree: 0358-859c-3ceb-1e6e-cbb8-6343-1414-ab05-3954-d970
+  0c66d78 Bucket strategy: the heading is the answer, one filled step, the years said in words
+  9d217c0 Money before 59½: an empty 401(k) is said to be there; the three ways one tap away; every answer ends on More on this
 
 ### code/uxb/uy/y1/wt
 worktree: $SP/uxb/uy/y1/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 6bd9e0a
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: b15d-9183-ad0e-b2c1-49f5-5f14-514b-8caf-e487-5c9e
+  6bd9e0a Goals and Goal prioritizer give one answer: on track by one test, "short" only when the money is short
 
 ### code/uxb/uy/y2/wt
 worktree: $SP/uxb/uy/y2/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: ff04206
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: bac8-e640-a69a-c2a5-550c-c61b-c5c5-d509-b4a1-fd5a
+  ff04206 Education: the monthly that pays for college first, one filled button, More on this
+  548461b House down payment: the owner's first card names the home the income supports; the save-a-month hint is a button
 
 ### code/uxb/uy/y3/wt
 worktree: $SP/uxb/uy/y3/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 272209e
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: 9861-65bd-13b3-96cb-5d15-38cf-bc66-5dba-4e6f-0e3e
+  272209e Irregular expenses, Cash-flow forecast, Bills: plain rows, the day that matters, ways on
 
 ### code/uxb/uy/y4/wt
 worktree: $SP/uxb/uy/y4/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 08cef05
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: 47d5-c1df-fc17-012d-fde3-3484-69fa-63f5-5fdd-080c
+  08cef05 Side income works its state part as Small business does
 
 ### code/uxb/uy/y5/wt
 worktree: $SP/uxb/uy/y5/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 27b0eb3
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: 0efa-015c-a847-dc8c-9421-ed54-d54a-60ba-9a2d-fb32
+  27b0eb3 Dividends, Employer stock and Fees: a short start, and what is left out said
 
 ### code/uxb/uy/y6/wt
 worktree: $SP/uxb/uy/y6/wt
 base (a commit on the shared branch): b3326ba
-head when packaged: b3326ba
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 0028866
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+tree: b326-897d-14ec-f429-b01d-cd81-fd8a-d8fe-8fd1-3dc6
+  0028866 Stock from work asks first; Future pay opens short and leads to life insurance
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -498,26 +516,41 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uw/w6/wt/commits/0001-Expenses-opens-on-its-answer-what-goes-out-and-what-.patch
 - code/uxb/ux/x1/wt/BASE.txt
 - code/uxb/ux/x1/wt/commits/0001-Auto-home-umbrella-the-lawsuit-gap-as-the-headline-t.patch
-- code/uxb/ux/x1/wt/uncommitted.diff
+- code/uxb/ux/x1/wt/commits/0002-Cash-value-model-the-answer-in-words-the-workings-on.patch
+- code/uxb/ux/x1/wt/commits/0003-Auto-home-umbrella-a-check-the-list-leaves-out-is-ne.patch
+- code/uxb/ux/x1/wt/commits/0004-Cash-value-model-its-stored-first-view-counts-are-go.patch
 - code/uxb/ux/x2/wt/BASE.txt
 - code/uxb/ux/x2/wt/commits/0001-Auto-home-umbrella-the-lawsuit-gap-as-the-headline-t.patch
-- code/uxb/ux/x2/wt/uncommitted.diff
+- code/uxb/ux/x2/wt/commits/0002-Cash-value-model-the-answer-in-words-the-workings-on.patch
+- code/uxb/ux/x2/wt/commits/0003-Auto-home-umbrella-a-check-the-list-leaves-out-is-ne.patch
+- code/uxb/ux/x2/wt/commits/0004-Cash-value-model-its-stored-first-view-counts-are-go.patch
 - code/uxb/ux/x3/wt/BASE.txt
 - code/uxb/ux/x3/wt/commits/0001-Health-plan-compare-the-add-form-starts-at-four-boxe.patch
+- code/uxb/ux/x3/wt/commits/0002-Health-plan-compare-the-stored-first-view-counts-com.patch
 - code/uxb/ux/x4/wt/BASE.txt
-- code/uxb/ux/x4/wt/uncommitted.diff
+- code/uxb/ux/x4/wt/commits/0001-Digital-assets-and-Legacy-goals-the-answer-first-one.patch
+- code/uxb/ux/x4/wt/commits/0002-Beneficiary-audit-retirement-accounts-apart-the-chec.patch
 - code/uxb/ux/x5/wt/BASE.txt
 - code/uxb/ux/x5/wt/commits/0001-Refinance-compares-like-with-like-first-Mortgage-s-w.patch
 - code/uxb/ux/x6/wt/BASE.txt
 - code/uxb/ux/x6/wt/commits/0001-Financial-independence-one-honest-line-while-the-age.patch
 - code/uxb/ux/x6/wt/commits/0002-Year-by-year-the-ledger-behind-one-tap-when-nothing-.patch
 - code/uxb/ux/x7/wt/BASE.txt
+- code/uxb/ux/x7/wt/commits/0001-Money-before-59-an-empty-401-k-is-said-to-be-there-t.patch
+- code/uxb/ux/x7/wt/commits/0002-Bucket-strategy-the-heading-is-the-answer-one-filled.patch
 - code/uxb/uy/y1/wt/BASE.txt
+- code/uxb/uy/y1/wt/commits/0001-Goals-and-Goal-prioritizer-give-one-answer-on-track-.patch
 - code/uxb/uy/y2/wt/BASE.txt
+- code/uxb/uy/y2/wt/commits/0001-House-down-payment-the-owner-s-first-card-names-the-.patch
+- code/uxb/uy/y2/wt/commits/0002-Education-the-monthly-that-pays-for-college-first-on.patch
 - code/uxb/uy/y3/wt/BASE.txt
+- code/uxb/uy/y3/wt/commits/0001-Irregular-expenses-Cash-flow-forecast-Bills-plain-ro.patch
 - code/uxb/uy/y4/wt/BASE.txt
+- code/uxb/uy/y4/wt/commits/0001-Side-income-works-its-state-part-as-Small-business-d.patch
 - code/uxb/uy/y5/wt/BASE.txt
+- code/uxb/uy/y5/wt/commits/0001-Dividends-Employer-stock-and-Fees-a-short-start-and-.patch
 - code/uxb/uy/y6/wt/BASE.txt
+- code/uxb/uy/y6/wt/commits/0001-Stock-from-work-asks-first-Future-pay-opens-short-an.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -690,6 +723,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-uu-note.py
 - sp/land-uv-note.py
 - sp/land-uw-note.py
+- sp/land-ux-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -1287,18 +1321,38 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux/x1/build.md
 - sp/uxb/ux/x1/check.md
 - sp/uxb/ux/x1/design-log.md
+- sp/uxb/ux/x2/build.md
+- sp/uxb/ux/x2/check.md
+- sp/uxb/ux/x2/design-log.md
 - sp/uxb/ux/x3/build.md
 - sp/uxb/ux/x3/check.md
 - sp/uxb/ux/x3/design-log.md
+- sp/uxb/ux/x4/check.md
+- sp/uxb/ux/x4/cl-full.md
 - sp/uxb/ux/x4/design-log.md
 - sp/uxb/ux/x5/check.md
 - sp/uxb/ux/x5/design-log.md
 - sp/uxb/ux/x6/build.md
 - sp/uxb/ux/x6/check.md
 - sp/uxb/ux/x6/design-log.md
+- sp/uxb/ux/x7/check.md
+- sp/uxb/ux/x7/design-log.md
 - sp/uxb/uy-args.json
 - sp/uxb/uy-claim.txt
 - sp/uxb/uy-tracks.json
+- sp/uxb/uy/y1/build.md
+- sp/uxb/uy/y1/design-log.md
+- sp/uxb/uy/y2/check.md
+- sp/uxb/uy/y2/design-log.md
+- sp/uxb/uy/y3/build.md
+- sp/uxb/uy/y3/design-log.md
+- sp/uxb/uy/y4/build.md
+- sp/uxb/uy/y4/check.md
+- sp/uxb/uy/y4/design-log.md
+- sp/uxb/uy/y5/build.md
+- sp/uxb/uy/y5/design-log.md
+- sp/uxb/uy/y6/build.md
+- sp/uxb/uy/y6/design-log.md
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md
