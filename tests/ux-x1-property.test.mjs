@@ -149,3 +149,14 @@ test("(f) every household in qa/fixtures and the base plans of qa/households dra
     }
   }
 });
+
+test("(g) a policy on a plan with no account and no person: the renters check the list leaves out is never the filled button", async () => {
+  const p = emptyPlan(); p.insurance = { policies: [CAR] };
+  // compute leads with the renters gap for this plan; the view shows neither the row nor a button for it
+  assert.ok(compute(p, { today: T }).checks.some((c) => c.id === "renters" && c.ok === false));
+  const r = await renderPage(URL_, p, T);
+  assert.doesNotMatch(textOf(r.root), /renters/i);
+  const f = filled(r.root);
+  assert.equal(f.length, 1);
+  assert.doesNotMatch(f[0], /renters/i);
+});

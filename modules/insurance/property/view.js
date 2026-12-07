@@ -60,7 +60,9 @@ export function render(page, ctx) {
   };
   // with policies on file, one filled button: the first gap's own step (its link in the list is then not drawn twice), else
   // Policies, where the limits are changed (p10-15: no filled button on the first view)
-  const lead = d.hasAny ? d.checks.find((c) => c.go && c.ok === false && !suggestion(c)) ?? null : null;
+  // (a check the list below leaves out, the renters check of a plan with no account and no person, is never the button either)
+  const blankPlan = (plan.accounts ?? []).length === 0 && (plan.household?.people ?? []).length === 0;
+  const lead = d.hasAny ? d.checks.find((c) => c.go && c.ok === false && !suggestion(c) && !(c.id === "renters" && blankPlan)) ?? null : null;
 
   if (!d.hasAny) root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, "Your home, your car, a lawsuit"),
@@ -91,7 +93,6 @@ export function render(page, ctx) {
 
   // the checks from what the plan knows (p10-03): with no account and no person, nothing says where anyone lives, so no
   // renters check; the liability check is the headline, its arithmetic in "How this is worked out" below
-  const blankPlan = (plan.accounts ?? []).length === 0 && (plan.household?.people ?? []).length === 0;
   const shown = d.checks.filter((c) => !(c.id === "renters" && blankPlan) && !(c.id === "liability" && d.hasAny));
   if (shown.length) {
     const list = ui.h("ul", { class: "pr-checks" }, shown.map((c) => ui.h("li", {}, dot(c), ui.h("div", {},
