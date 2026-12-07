@@ -31,16 +31,17 @@ person's own tap on it is kept for 90 days. The page saves nothing (S11 in `modu
 
 ## Periods, your own benchmark, the gain on each holding (2026-11-15, gap list next 60, item 48)
 
-**What a person sees.** The first view is the page as before (hero, tiles, each account, "Reading the two numbers"),
-except that "How this is worked out" is now the last row of ONE parts card right under the tiles, with three new quiet
-rows above it, all shut (`core/ui/more.js`, the helper's order more, own, own, how):
+**What a person sees** (as of usability batch up/p5, below). The hero (the answer and one sentence), at most four tiles,
+then ONE parts card right under the tiles, all rows shut (`core/ui/more.js`, the helper's order more, more, own, own, how),
+then "Each account" when two or more accounts are measured, then "More on this":
 
 | row | kind | status | inside |
 |---|---|---|---|
 | "Gain on each holding since you bought it" (pinned title, `qa/first-view-lib.mjs`; was "Which holdings drove it", which read as what drove the stretch measured: critic P2) | `more` | "5 holdings" | each holding's gain since bought, best first, worst last; also on the page before any saved point (the one real figure it has then); not drawn until a holding has a price and a cost (a row with only a hint in it was left out: critic P6) |
+| "N more stretches" (id `stretches`; "2 more stretches") | `more` | | "Each stretch runs from one saved balance to the next." then each stretch between two saved balances (dates, rate; start to end, with the money added); grouped under each account's name when several are measured; drawn only when a measured account has two or more stretches (one stretch is the span the hero says) |
 | "Pick the period" | `own` | "every saved point", "1 year", "your own dates" | chips: This year so far, 1 year, 3 years, 5 years, Since the first saved point (on by default), My own dates (two date boxes) |
 | "Compare with" | `own` | "plan's 70% stocks" / "set by you" | chips: Your plan's mix, 40%, 60%, 80% stocks, All stocks, Yours, Type my own (stocks, bonds, cash) |
-| "How this is worked out" | `how` | | as before |
+| "How this is worked out" | `how` | | the two returns in plain words, then their names (below) |
 
 **Pick the period** changes only what this page measures, for this visit: the chosen stretch lives in the view's module
 memory (never in the plan, never on the phone; a reload goes back to every saved point, Back keeps it). A pick redraws
@@ -81,9 +82,10 @@ percents gave 99, refused: critic M4), and take a tenth. The green line after Un
 (`ui.reveal`), so the shell never repeats it at the bottom of the screen (critic P5);
 the plan's chip removes the field ("Saved. You compare with your plan's mix again: 70% stocks and 30% bonds, ...");
 Undo says "Back to comparing with 70% stocks and 30% bonds, as before.". The three boxes must come to 100 ("These add up
-to 90%. Make them come to 100%."). A ready-made chip equal to the plan's share is not drawn twice. The hero's clause, one
-per case: none / "a plain 70/30 index mix made ..." (as before, `benchmarkOver` untouched) / "your own mix of 80% stocks
-and 20% bonds made ...".
+to 90%. Make them come to 100%."). A ready-made chip equal to the plan's share is not drawn twice. The figure to compare
+with is a tile (up/p5; it was a clause of the lede, `heroClause`, kept exported and tested but no longer drawn): "A plain
+mix made +7.1% / a year over 2022-2025: 70% stocks and 30% bonds in index funds" / "Your own mix made ... / a year over
+2022-2025: 80% stocks and 20% bonds" (`benchTile`), none without a figure.
 
 **Gain on each holding since you bought it** reads Holdings (`drivers()`): each holding with a price and a cost; the others are named in
 one line ("Left out: X (no price typed in), Y (no cost typed in)."). Above ten holdings the best five and the worst five
@@ -135,3 +137,45 @@ saved balance.") with "Save today's totals on Net worth" inside it, and the noti
 drawn (`ONE_BALANCE`). The first tile names what it measures ("Brokerage earned", `earnedLabel`), "You earned" stands
 beside it only when the two differ by a point or more (`showOwn`), and the button, when it stands alone, keeps a gap to
 the card below. Test: tests/uf-f3-round2.test.mjs (every invented household).
+
+## One answer, each account once, plain return words, a way on (2026-12-07, usability batch up/p5)
+Findings p6-perf-headline, p6-jargon, p6-empty-hops, p6-hero-walls. Every sentence is in `words.js`, one per case, each
+read by `tests/up-p5-performance-one-answer.test.mjs`; compute.js is unchanged.
+
+**Not ready** (no account with two saved balances): the title, one sentence and one filled button; compute's notes are not
+drawn. No investment account (`hasAccounts` false): "Add the account you invest in, then save its balance now and again
+later: this page shows how it grew." with "Add an investment account ›" to `#/balance/net-worth?add=investment` (the
+address `holdings/first.js` uses). Accounts, none with two saved balances: "This page needs at least two saved balances of
+an account. Save today's totals on Net worth now, and again next month." with "Save today's totals on Net worth ›"
+(`firstStep`). "Gain on each holding since you bought it" stays under it when a holding has a price and a cost.
+
+**The hero** is the title (unchanged: `heroTitle`, the measured part named) and the lede: `heroPart` when only some are
+measured, then one growth sentence (`growthSentence`), one per case:
+- "From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000 with $11,992 added."
+- nothing added (within half a dollar): "... grew to $151,000, with nothing added."; money taken out: "... with $5,000 taken out."
+- end below start: "$120,000 fell to $110,000 ..." with the same endings.
+- the money in or out turns the change the other way from what the investments did (end at or above start with a loss,
+  or below start with a gain): ", so the investments themselves made −$6,992." is kept, so the lede never says "grew"
+  beside a falling title.
+The plan's assumption and the figure to compare with left the lede for tiles (a fact is said once).
+
+**Tiles**, at most four: "<Brokerage> earned" (`earnedLabel`), "You earned" only a point or more apart (`showOwn`), "Plan
+counts on 6.1% / a year, for a mix of stocks and bonds" (`PLAN_TILE`), and with a figure "A plain mix made" / "Your own mix
+made" (`benchTile`). The "Growth" tile is gone: the lede says it.
+
+**Each account once.** With one measured account there is no account card (it repeated the tiles). With two or more, one
+card "Each account", a record each: name, its yearly rate, and "$X to $Y, $Z added, 9/16/2025 to 9/16/2026" with "; you
+earned +A%" only when a point or more apart (`accountSub`). The stretches between saved balances are the shut row "N more
+stretches" (above).
+
+**"Reading the two numbers"** is gone; its ideas are in "How this is worked out" (`howWords`), plain first, the term after,
+with the labels the page shows: what the funds did (time-weighted return, Modified Dietz, "a standard shortcut"), "You
+earned" (money-weighted return, internal rate of return; when that tile is not shown, a sentence says it appears only a
+point or more apart), where deposits come from, and that a balance saved every month or quarter makes the figures better.
+
+**A short stretch** (a measured account with under half a year): the notice "Less than half a year between saved
+balances: the yearly figures are worked out from a short time and jump around. They settle with time." (`SHORT_STRETCH`);
+compute's own note (`SHORT_NOTE`) is left out, as `ONE_BALANCE` is.
+
+**The way on** (ready page only): "More on this" (`links`, `WAY_ON`): Fees, Allocation, Backtest. Not Dividends: the
+shell's own next row goes there.

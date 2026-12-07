@@ -38,7 +38,8 @@ test("S11: picking a period saves nothing and keeps its row open; How this is wo
   const states = (r) => r.all().filter((e) => e.tagName === "DETAILS").map((e) => [e.dataset.part, e.dataset.kind, e.hasAttribute("open")]);
   root = draw();
   const b = draw();
-  assert.deepEqual(states(root), [["drivers", "more", false], ["period", "own", false], ["compare", "own", false], ["how", "how", false]], "four parts, in the helper's order, shut on the first view");
+  // (up/p5: the stretches between saved balances moved from an account card into a "more" row of their own)
+  assert.deepEqual(states(root), [["drivers", "more", false], ["stretches", "more", false], ["period", "own", false], ["compare", "own", false], ["how", "how", false]], "five parts, in the helper's order, shut on the first view");
   assert.deepEqual(states(b), states(root), "drawn again, nothing opens or shuts");
   const how = root.all().find((e) => e.dataset.part === "how");
   assert.equal(how.querySelector(".fold-title").textContent, "How this is worked out", "the title is unchanged");
@@ -46,6 +47,7 @@ test("S11: picking a period saves nothing and keeps its row open; How this is wo
   // a chip: the page measures the stretch, "Pick the period" stays open, nothing else opens, nothing is saved
   const chip = (r, part, label) => r.all().find((e) => e.dataset.part === part).querySelectorAll("button").find((x) => x.textContent === label);
   chip(root, "period", "This year so far").click();
+  // (up/p5: this year so far is one stretch, the span the hero says: no stretches row)
   assert.deepEqual(states(root), [["drivers", "more", false], ["period", "own", true], ["compare", "own", false], ["how", "how", false]]);
   assert.equal(_test.period, "ytd");
   assert.match(textOf(root.all().find((e) => e.dataset.part === "period")), /From 3\/16\/2026 to 9\/16\/2026: your first saved point this year and the one nearest to today\./);
@@ -349,6 +351,9 @@ test("a stray entry in a holding's purchases never breaks the page, and a purcha
   assert.equal(f.since, null); assert.equal(f.yearly, null); assert.equal(W.sinceWords(f), "");
 });
 
+/** A tile's whole text (value, label, sub), found by its label. */
+const tile = (root, label) => { const s = root.querySelectorAll(".stat").find((x) => x.querySelector(".stat-label")?.textContent === label); return s ? s.querySelectorAll("div").map((x) => x.textContent).join("") : ""; };
+
 /** The page as the shell runs it: a store that keeps each update, and the redraw after it (the shell's comes 50 ms later, after the tap's own code). */
 async function harness(plan, today = T) {
   const { FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
@@ -390,13 +395,15 @@ test("the page: Gain on each holding since you bought it also before any saved p
   assert.equal(JSON.stringify({ ...h.plan, investments: null, meta: null }), JSON.stringify({ ...JSON.parse(before), investments: null, meta: null }));
   // the shell's redraw: the row open, the green line naming the new answer, with Undo; only that row opened (R17)
   h.draw();
-  assert.deepEqual(h.root.querySelectorAll("details").map((x) => [x.dataset.part, x.hasAttribute("open")]), [["period", false], ["compare", true], ["how", false]], "no holdings: no gain on each holding");
+  assert.deepEqual(h.root.querySelectorAll("details").map((x) => [x.dataset.part, x.hasAttribute("open")]), [["stretches", false], ["period", false], ["compare", true], ["how", false]], "no holdings: no gain on each holding");   // (up/p5: the stretches row)
   const ok = h.partOf("compare").querySelector(".notice.ok");
   const want = W.compareSaved(benchmarkMix(h.plan), compute(h.plan, { today: T }).benchmark);
   assert.match(want, /^Saved\. You now compare with 80% stocks and 20% bonds, which made \+\d+\.\d% a year over 2022-2025\.$/);
   assert.ok(textOf(ok).startsWith(want), textOf(ok));
   assert.equal(h.partOf("compare").querySelector(".fold-status").textContent, "set by you");
-  assert.match(h.root.querySelector(".lede").textContent, /your own mix of 80% stocks and 20% bonds made \+\d+\.\d% a year over 2022-2025\.$/);
+  // (up/p5: the figure to compare with is a tile now, not a clause of the lede)
+  assert.match(tile(h.root, "Your own mix made"), /^\+\d+\.\d%Your own mix madea year over 2022-2025: 80% stocks and 20% bonds$/);
+  assert.doesNotMatch(h.root.querySelector(".lede").textContent, /mix/);
   assert.deepEqual(h.partOf("compare").querySelectorAll(".chip").filter((x) => x.getAttribute("aria-pressed") === "true").map((x) => x.textContent), ["80% stocks"]);
   // Undo: the one change taken back, and the next draw says so in the open row
   ok.querySelectorAll("button").find((x) => x.textContent === "Undo").click();
@@ -405,7 +412,7 @@ test("the page: Gain on each holding since you bought it also before any saved p
   h.draw();
   assert.equal(h.partOf("compare").hasAttribute("open"), true);
   assert.equal(textOf(h.partOf("compare").querySelector(".notice.ok")), "Back to comparing with 70% stocks and 30% bonds, as before.");
-  assert.match(h.root.querySelector(".lede").textContent, /a plain 70\/30 index mix made/);
+  assert.match(tile(h.root, "A plain mix made"), /a year over 2022-2025: 70% stocks and 30% bonds in index funds$/);   // (up/p5: a tile, not the lede)
   // Type my own: three boxes that must come to 100
   h.chip("compare", "Type my own").click();
   const form = h.partOf("compare").querySelector("form");

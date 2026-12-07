@@ -1,11 +1,11 @@
-// modules/investments/performance/view.js -- DOM only. The true return first, then each
-// account with its two returns and the periods between balance points. Four quiet rows under the tiles, one card, all
+// modules/investments/performance/view.js -- DOM only. The answer and one sentence first, then at most four tiles, then
+// the quiet rows; each account once ("Each account" only with two or more measured), and the way on. Quiet rows, one card, all
 // shut (core/ui/more.js; docs/OPTIONAL.md): "Gain on each holding since you bought it" (once a cost is typed), "Pick the period"
-// (a shorter stretch or your own dates, for this visit only: nothing is saved), "Compare with" (the plan's index mix or
-// your own, kept in the plan with a green line and Undo) and "How this is worked out" (Settings' "Show how answers are
+// (a shorter stretch or your own dates, for this visit only: nothing is saved), "N more stretches" (between saved balances), "Compare with"
+// (the plan's index mix or your own, kept in the plan with a green line and Undo) and "How this is worked out" (Settings' "Show how answers are
 // worked out" opens it). Gap list, next 60, item 48.
 import { compute, PERIODS, COMPARE_PRESETS } from "./compute.js";
-import { part, parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
 import * as W from "./words.js";
 
 let period = null;    // the stretch picked on this visit: a PERIODS key or { from, to }; never saved, never on the phone
@@ -27,7 +27,10 @@ export function render(root, ctx) {
   const again = () => (typeof ctx.redraw === "function" ? ctx.redraw() : (root.replaceChildren?.(), render(root, ctx)));
   const drivers = driversPart(ctx, d, cur, said);
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How your investments have done"), ui.h("p", { class: "lede" }, "How much your investments grew each year, leaving out the money you added (the figure to compare with an index fund), and what you earned counting when your money went in. Both come from the balances you save on the Net worth page."), ui.h("ul", {}, d.notes.map((n) => ui.h("li", {}, n))), ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, d.notes.some((n) => /No investment accounts/.test(n)) ? "Add an investment account" : "Save today's totals on Net worth"))));
+    // one sentence and one filled button, by what is missing (design log 2026-11-26 "Investment pages: the first step by
+    // what is missing"); compute's notes are not drawn here: the sentence says them
+    const step = W.firstStep(d);
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How your investments have done"), ui.h("p", { class: "lede" }, step.text), ui.row(ui.h("a", { class: "btn", href: step.href }, step.label))));
     // the holdings' own gains need no saved points: the one real figure this page can give before they exist
     root.append(ui.h("div", {}, parts(ctx, drivers)));
     return;
@@ -39,39 +42,53 @@ export function render(root, ctx) {
   // notice under it (uf-f3 fix P13); with every account measured, the notice and button stand as before
   const oneNote = d.notes.some((n) => W.ONE_BALANCE.test(n));
   const inHero = !!measured && oneNote;
+  const ready = d.accounts.filter((a) => a.ready);
   const saveTotals = () => ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Save today's totals on Net worth"));
+  // the answer and one sentence: what grew to what (the plan's figure and the one to compare with are tiles, said once)
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, W.heroTitle(measured, o.twrAnnual, o.years < 0.9)),
-    ui.h("p", { class: "lede" }, `${W.heroPart(measured, inHero ? d.accounts.length - d.accounts.filter((a) => a.ready).length : 0)}From ${fmt.date(o.from)} to ${fmt.date(o.to)}: ${money(o.start)} grew to ${money(o.end)} with ${money(o.deposits)} added, so the investments themselves made ${signed(o.gain)}. The plan assumes ${fmt.pct(d.expected, 1)} a year${W.heroClause(d.stockShare, d.compare.mix, d.benchmark)}.`),
+    ui.h("p", { class: "lede" }, `${W.heroPart(measured, inHero ? d.accounts.length - ready.length : 0)}${W.growthSentence(o, cur)}`),
     inHero ? saveTotals() : null,
   ));
-  for (const n of d.notes) if (!(inHero && W.ONE_BALANCE.test(n))) root.append(ui.notice("info", n));
+  for (const n of d.notes) if (!(inHero && W.ONE_BALANCE.test(n)) && !W.SHORT_NOTE.test(n)) root.append(ui.notice("info", n));
+  if (ready.some((a) => a.years < 0.5)) root.append(ui.notice("info", W.SHORT_STRETCH));
   // a note about accounts left out says what to do: a button to Net worth, where balances are saved (in a row of its own,
   // with the card gap under it: it touched the card below)
   if (oneNote && !inHero) root.append(ui.h("div", { style: { marginBottom: "1em" } }, saveTotals()));
+  const bench = W.benchTile(d.compare.mix, d.benchmark);
   root.append(ui.card(null, ui.row(
     ui.stat(W.earnedLabel(measured), pc(o.twrAnnual), "a year, leaving out what you added"),
     W.showOwn(o) ? ui.stat("You earned", pc(o.mwr), "a year, counting when your money went in") : null,
-    ui.stat("Growth", signed(o.gain), `on ${money(o.start)} plus ${money(o.deposits)} added`),
-    ui.stat("Plan assumes", fmt.pct(d.expected, 1), "blended stocks and bonds"),
+    ui.stat(W.PLAN_TILE.label, fmt.pct(d.expected, 1), W.PLAN_TILE.sub),
+    bench ? ui.stat(bench.label, bench.value, bench.sub) : null,
   )));
   root.append(ui.h("div", {}, parts(ctx,
     drivers,
+    stretchesPart(ctx, ready, cur),
     periodPart(ctx, d, said, again),
     comparePart(ctx, d, said),
-    { id: "how", kind: "how",
-      body: ui.h("p", { class: "muted small" }, "\"Investments earned\" is the time-weighted return: money added between two saved balances is counted as arriving halfway through (the Modified Dietz method) and the periods are chained together. \"You earned\" is the money-weighted return: the yearly rate that makes every deposit, with its real date, grow to the end value (the internal rate of return). Deposits come from the account's own records when it has them, else from the Retirement contributions page.") })));
-  for (const a of d.accounts.filter((x) => x.ready)) root.append(ui.card(a.name,
-    ui.row(ui.stat("The investments", pc(a.twrAnnual), `a year over ${a.years.toFixed(1)} years`), ui.stat("What you earned", pc(a.mwr), "a year, counting when money went in"), ui.stat("Added", money(a.deposits), `${fmt.date(a.from)} to ${fmt.date(a.to)}`)),
-    ui.h("ul", { class: "records" }, a.periods.map((p) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${fmt.date(p.from)} to ${fmt.date(p.to)}`), ui.h("span", { class: "rec-value" }, pc(p.rate))), ui.h("div", { class: "rec-sub" }, `${money(p.start)} to ${money(p.end)}${Math.abs(p.flow) > 0.5 ? ` with ${signed(p.flow)} added` : ""}`)))),
-  ));
-  root.append(ui.card("Reading the two numbers",
-    ui.h("ul", { class: "records" }, [
-      ["\"Investments earned\" is the funds' report card", "It leaves out how much you had invested when. Compare it with an index fund's return for the same stretch; if yours is lower every year, the fees or the picks are the reason."],
-      ["\"You earned\" is your own report card", "Big deposits before a good run raise it, before a bad run lower it. Over a long stretch the two come together; over a short one they can differ a lot, and neither is wrong."],
-      ["More points, better numbers", "A balance saved every month or quarter on the Net worth page turns this into a real record."],
-    ].map(([t, s]) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, t)), ui.h("div", { class: "rec-sub" }, s)))),
-  ));
+    { id: "how", kind: "how", body: ui.h("p", { class: "muted small" }, W.howWords(W.earnedLabel(measured), W.showOwn(o))) })));
+  // each account once: with one measured, the hero and the tiles are its figures; with two or more, one record each
+  if (ready.length > 1) root.append(ui.card(W.EACH_TITLE,
+    ui.h("ul", { class: "records" }, ready.map((a) => ui.h("li", {},
+      ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, a.name), ui.h("span", { class: "rec-value" }, `${pc(a.twrAnnual)} a year`)),
+      ui.h("div", { class: "rec-sub" }, W.accountSub(a, cur)))))));
+  // the way on through the topic (design log 2026-11-26 "The way on leads through the topic")
+  root.append(links(ctx, W.WAY_ON));
+}
+
+/** "N more stretches": each stretch between two saved balances, drawn only when an account has two or more (one stretch is
+ *  the whole span the hero already says); with several accounts, grouped under each name. */
+function stretchesPart(ctx, ready, cur) {
+  const { ui, fmt } = ctx;
+  const many = ready.filter((a) => (a.periods?.length ?? 0) >= 2);
+  if (!many.length) return null;
+  const n = many.reduce((s, a) => s + a.periods.length, 0);
+  const list = (a) => ui.h("ul", { class: "records" }, a.periods.map((p) => ui.h("li", {},
+    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${fmt.date(p.from)} to ${fmt.date(p.to)}`), ui.h("span", { class: "rec-value" }, W.pc(p.rate))),
+    ui.h("div", { class: "rec-sub" }, W.stretchSub(p, cur)))));
+  return { id: "stretches", kind: "more", n, noun: "stretches", one: "stretch",
+    body: [ui.h("p", { class: "muted small" }, W.STRETCHES_INTRO), ...(ready.length > 1 ? many.map((a) => [ui.h("h3", {}, a.name), list(a)]) : [list(many[0])])] };
 }
 
 /** The green line after an Undo, brought wholly into view once drawn: half under the top bar, the shell would repeat it

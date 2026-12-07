@@ -126,6 +126,68 @@ export const earnedLabel = (part) => (!part ? "Investments earned" : part.names.
 /** "You earned" is shown beside it only when it differs by a point or more (fix P13: +15.0% beside +15.1%). */
 export const showOwn = (o) => o?.mwr !== null && o?.mwr !== undefined && Math.abs(o.mwr - o.twrAnnual) >= 0.01;
 
+// ---------------------------------------------------------------- one answer, each account once (usability batch up, p5)
+/** The first step with no investment account yet: one sentence and the filled button (holdings/first.js's address). */
+export const NO_ACCOUNT = "Add the account you invest in, then save its balance now and again later: this page shows how it grew.";
+export const NO_ACCOUNT_ACT = { label: "Add an investment account ›", href: "#/balance/net-worth?add=investment" };
+/** The first step with accounts but none with two saved balances (compute's rule: two of any one account). */
+export const ONE_POINT = "This page needs at least two saved balances of an account. Save today's totals on Net worth now, and again next month.";
+export const ONE_POINT_ACT = { label: "Save today's totals on Net worth ›", href: "#/balance/net-worth" };
+/** The not-ready page's sentence and button, one per case (compute's hasAccounts). */
+export const firstStep = (d) => (d?.hasAccounts ? { text: ONE_POINT, ...ONE_POINT_ACT } : { text: NO_ACCOUNT, ...NO_ACCOUNT_ACT });
+
+/** " with $11,992 added" / ", with nothing added" / " with $5,000 taken out": the money that went in or came out. */
+export function flowWords(deposits, cur) {
+  if (Math.abs(deposits) <= 0.5) return ", with nothing added";
+  return deposits < 0 ? ` with ${money(-deposits, cur)} taken out` : ` with ${money(deposits, cur)} added`;
+}
+/**
+ * The hero's growth sentence, one per case: "From 9/16/2025 to 9/16/2026: $120,000 grew to $151,000 with $11,992 added."
+ * ("fell to" when the end is below the start). When the money added or taken out turns the change the other way from what
+ * the investments themselves did (more added than a loss, or a gain under a withdrawal), the gain is said too, so the lede
+ * never says "grew" beside a falling title: "..., so the investments themselves made −$2,000."
+ */
+export function growthSentence(o, cur) {
+  const fell = o.end < o.start;
+  const gain = fell !== (o.gain < 0) ? `, so the investments themselves made ${signed(o.gain, cur)}` : "";
+  return `From ${date(o.from)} to ${date(o.to)}: ${money(o.start, cur)} ${fell ? "fell" : "grew"} to ${money(o.end, cur)}${flowWords(o.deposits, cur)}${gain}.`;
+}
+/** The tile of the plan's own assumption. */
+export const PLAN_TILE = { label: "Plan counts on", sub: "a year, for a mix of stocks and bonds" };
+/** The tile of the figure to set beside yours, or null with none: { label, value, sub }. */
+export function benchTile(mix, benchmark) {
+  if (!benchmark) return null;
+  const own = mix?.source === "own";
+  return { label: own ? "Your own mix made" : "A plain mix made", value: pc(benchmark.annual), sub: `a year over ${span(benchmark)}: ${mixWords(mix)}${own ? "" : " in index funds"}` };
+}
+/** One measured account's line in "Each account": "$120,000 to $151,000, $11,992 added, 9/16/2025 to 9/16/2026". */
+export function accountSub(a, cur) {
+  const flow = Math.abs(a.deposits) <= 0.5 ? "nothing added" : a.deposits < 0 ? `${money(-a.deposits, cur)} taken out` : `${money(a.deposits, cur)} added`;
+  const own = a.mwr !== null && a.mwr !== undefined && Math.abs(a.mwr - a.twrAnnual) >= 0.01 ? `; you earned ${pc(a.mwr)}` : "";
+  return `${money(a.start, cur)} to ${money(a.end, cur)}, ${flow}, ${date(a.from)} to ${date(a.to)}${own}`;
+}
+/** The card that lists each measured account once, when two or more are measured. */
+export const EACH_TITLE = "Each account";
+/** The first line inside "N more stretches". */
+export const STRETCHES_INTRO = "Each stretch runs from one saved balance to the next.";
+/** A stretch's second line: "$120,000 to $135,000 with +$6,000 added". */
+export const stretchSub = (p, cur) => `${money(p.start, cur)} to ${money(p.end, cur)}${Math.abs(p.flow) > 0.5 ? ` with ${signed(p.flow, cur)} added` : ""}`;
+/** compute's own note about a short stretch (said by the page in plain words instead, SHORT_STRETCH). */
+export const SHORT_NOTE = /^Less than half a year of points/;
+export const SHORT_STRETCH = "Less than half a year between saved balances: the yearly figures are worked out from a short time and jump around. They settle with time.";
+/** "How this is worked out": plain first, the term after, with the labels the page shows ("You earned" only when drawn). */
+export function howWords(label, own) {
+  const twr = `"${label}" is what the funds themselves did, leaving out when you added money: the figure to set beside an index fund (a fund that holds a whole market list, such as the S&P 500). This is called the time-weighted return; money added between two saved balances counts as arriving halfway (the Modified Dietz method, a standard shortcut), and the stretches are chained together.`;
+  const mwr = own ? " \"You earned\" counts when your money went in: the one yearly rate that grows each deposit from its date to today's value (the money-weighted return, or internal rate of return). Deposits just before a good run raise it; over a long stretch the two come together." : " What you earned counting when your money went in (the money-weighted return, or internal rate of return) is shown beside it only when the two are a point or more apart.";
+  return `${twr}${mwr} Deposits come from the account's own records when it has them, else from the Retirement contributions page. A balance saved every month or quarter on Net worth makes ${own ? "both" : "it"} better.`;
+}
+/** The way on from a ready page: the topic's next questions (Dividends is the shell's own next row). */
+export const WAY_ON = [
+  { href: "#/investments/fees", ask: "What do your funds cost each year?", says: "Fees" },
+  { href: "#/investments/allocation", ask: "Is your mix of stocks and bonds right?", says: "Allocation" },
+  { href: "#/investments/backtest", ask: "What would your mix have done in past markets?", says: "Backtest" },
+];
+
 // ---------------------------------------------------------------- Gain on each holding since you bought it
 /** The row's title: what it lists, so it is never read as what drove the stretch the page measures (critic P2). */
 export const DRIVERS_TITLE = "Gain on each holding since you bought it";
