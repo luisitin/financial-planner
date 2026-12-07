@@ -1,6 +1,6 @@
 // modules/insurance/health/view.js -- DOM only. The answer first (which plan costs you least, and by how much), then the
 // plans you can choose between, each with what it costs in a quiet year, your usual year and a bad year; one form to add
-// or change a plan (behind "+ Add another plan" once there is one); the coverage and a usual year's bills in a shut part
+// or change a plan (four boxes and a tick open, the share and the employer's HSA money folded: p10-10) (behind "+ Add another plan" once there is one); the coverage and a usual year's bills in a shut part
 // (core/ui/more.js) whose boxes save as they are left (p10-03).
 import { compute, QUIET, BAD } from "./compute.js";
 import { parts, links } from "../../../core/ui/more.js";
@@ -22,14 +22,16 @@ const STYLE = `
 .hp-root .hp-three span { color: var(--muted); font-size: var(--fs-xs); }
 `;
 
+// Simple first (p10-10): the four boxes compute() needs and the HSA tick open; the share after the deductible and the
+// employer's HSA money wait under "More details (optional)" (a required box never folds; Save writes the same either way)
 const FIELDS = [
   { key: "name", label: "Plan name", type: "text", required: true, placeholder: "e.g. Gold PPO" },
   { key: "premium", label: "Your premium a month", type: "money", required: true, min: 0, max: 100000, help: "what comes out of your pay, not the employer's share; type 0 if you pay none" },
-  { key: "deductible", label: "Deductible a year", type: "money", required: true, min: 0, max: 1000000, help: "the family deductible if you chose family coverage under The figures; type 0 if there is none" },
-  { key: "coinsurance", label: "Your share after the deductible", type: "percent", min: 0, max: 100, help: "e.g. 20 for 20%; 0 if it pays everything after the deductible" },
+  { key: "deductible", label: "Deductible a year", type: "money", required: true, min: 0, max: 1000000, help: "the family deductible if the plan covers your family; type 0 if there is none" },
   { key: "oopMax", label: "Out-of-pocket maximum a year", type: "money", required: true, min: 1, max: 1000000, help: "the most you could pay for care in a year" },
   { key: "hsa", label: "Can have a health savings account (HSA)", type: "checkbox" },
-  { key: "employerHsa", label: "Employer's HSA money a year", type: "money", min: 0, help: "HSA plans only" },
+  { key: "coinsurance", label: "Your share after the deductible", type: "percent", min: 0, max: 100, more: true, help: "e.g. 20 for 20%; 0 if it pays everything after the deductible" },
+  { key: "employerHsa", label: "Employer's HSA money a year", type: "money", min: 0, more: true, help: "HSA plans only" },
 ];
 
 // The out-of-pocket maximum caps the year's bills, deductible included, so it cannot be below the deductible: the form
@@ -126,7 +128,7 @@ export function render(page, ctx) {
         else p.insurance.health.plans.push({ id: ui.uid(), ...clean });
       });
       editing = null;
-    }, { submitLabel: editing ? "Save changes" : "Add plan", resetAfter: !editing, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null });
+    }, { submitLabel: editing ? "Save changes" : "Add plan", resetAfter: !editing, moreHeld: editing ? undefined : false, onCancel: (editing || d.count) ? () => { editing = null; drawForm(false); } : null });
     oopOk = oopRule(f, ui.moneyValue) ?? oopOk;
     formHost.append(...[ui.h("h2", {}, editing ? `Change ${editing.name}` : "Add a plan"), f,
     editing ? ui.h("p", { style: { marginTop: "12px" } }, ui.button(`Remove ${editing.name}`, () => {
@@ -174,7 +176,7 @@ export function render(page, ctx) {
       ui.h("p", { class: "muted small" }, `An HSA needs a deductible of at least ${money(d.hdhp.minDeductible)} and an out-of-pocket maximum of at most ${money(d.hdhp.maxOop)} (${d.tier === "family" ? "family" : "self-only"} coverage, ${d.year}).`),
     ] }));
   root.append(links(ctx, [
-    { href: "#/taxes/hsa-fsa", ask: "What does a health savings account save?" },
-    { href: "#/insurance/policies", ask: "What insurance do you have?" },
+    { href: "#/taxes/hsa-fsa", ask: "What does a health savings account save?", says: "HSA and FSA" },
+    { href: "#/insurance/policies", ask: "What insurance do you have?", says: "Policies" },
   ]));
 }
