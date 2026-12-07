@@ -30,7 +30,6 @@
   "debt/payoff": {"checks":{"S17":4,"S18":1}},
   "debt/ratios": {"checks":{"S18":3}},
   "debt/refinance": {"plan":{"boxes":4},"checks":{"S18":1}},
-  "estate/beneficiaries": {"checks":{"S17":3,"S19":1},"hero":60},
   "estate/digital": {"empty":{"words":130}},
   "estate/documents": {"plan":{"words":370},"empty":{"words":270},"checks":{"S19":4},"hero":50},
   "estate/estate-tax": {"checks":{"S17":4}},

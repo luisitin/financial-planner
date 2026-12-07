@@ -17,14 +17,30 @@ export function headlineOf(d) {
 }
 /** The line under it, one per case; `money` formats the money with no one named. "could": the sum counts every account
  * with no one named, and a joint account may still pass straight to the other owner. */
-export function ledeOf(d, money) {
+export function ledeOf(d, money, retirement = 0) {
   const look = d.items.filter((x) => x.primary.length && !x.ok).length, missing = d.count - d.named;
+  // retirement accounts with no one named (retirementUnnamed): their part follows each plan's own rule, not the courts
+  // (usability review 2026-11-26, p10-13); left out or 0, the sentence is the one it always was
+  if (missing > 0 && d.missingValue > 0 && retirement > 0) {
+    const other = d.missingValue - retirement;
+    return other > 0 ? `${money(other)} could go through the courts before anyone gets it; ${money(retirement)} in retirement accounts follows each plan's own rule.`
+      : `${money(retirement)} in retirement accounts would follow each plan's own rule, often to a spouse or the estate.`;
+  }
   if (missing > 0 && d.missingValue > 0) return `${money(d.missingValue)} could go through the courts before anyone gets it.`;
   if (missing === 1) return "Name someone on it now, so it goes straight to the people you choose.";
   if (missing > 1) return "Name someone on each now, so they go straight to the people you choose.";
   if (look === 1) return "Tap the one marked “needs a look” to see what to fix.";
   if (look > 1) return "Tap the ones marked “needs a look” to see what to fix.";
   return "Check them again every few years, and after a birth, a death, a marriage or a divorce.";
+}
+/** The account kinds whose own plan document (or custodian agreement) says who gets the money when no one is named: a
+ * workplace plan and the two kinds of individual retirement account. The same list as compute.js keeps (not exported there). */
+const RETIREMENT_KINDS = ["401k", "ira", "roth"];
+/** retirementUnnamed(d, plan) -> the money in retirement accounts with no one named (d from compute, plan the same plan): the
+ * items with no main beneficiary that are accounts of a retirement kind on plan.accounts. Pure. */
+export function retirementUnnamed(d, plan) {
+  const types = new Map((plan?.accounts ?? []).map((a) => [a.id, a.type]));
+  return (d?.items ?? []).filter((x) => !x.primary.length && x.source === "account" && RETIREMENT_KINDS.includes(types.get(x.id))).reduce((s, x) => s + (Number(x.value) || 0), 0);
 }
 /** Each row's mark, in words a person and a screen reader can read (usability review 2026-11-26, p10-12: an empty square
  * said nothing; it never was a tick box, tapping the row opens its form): [words, pill tone]. */
@@ -59,6 +75,7 @@ const STYLE = `
 .eb-root .eb-line { display: grid; grid-template-columns: 1fr 84px 44px; gap: 8px; align-items: end; margin: 6px 0; }
 .eb-root .eb-line input { width: 100%; }
 .eb-root .eb-x { min-width: 44px; min-height: 44px; }
+.eb-root .eb-edit .form-actions { margin-top: 16px; }
 .eb-root h4 { margin: 12px 0 2px; font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 `;
 
@@ -75,8 +92,7 @@ export function render(page, ctx) {
   if (!d.count) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Who gets each account"),
-      ui.h("p", { class: "lede" }, "Retirement accounts, life insurance and accounts with a payable-on-death form go to the people named on them, whatever your will says. An old form can send money to an ex, or to a child too young to take it."),
-      ui.h("p", { class: "muted small" }, "Add your accounts and life insurance first; then list who is named on each."),
+      ui.h("p", { class: "lede" }, "Retirement accounts, life insurance and payable-on-death accounts go to whoever is named on them, whatever your will says; an old form can name an ex or a child too young to take it."),
       ui.row(ui.h("a", { class: "btn", href: "#/balance/accounts" }, "Add accounts"), ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Add policies"))));
     return;
   }
@@ -85,7 +101,7 @@ export function render(page, ctx) {
   const next = openKey ? null : nextOf(d);
   // opening or shutting a row's form draws the page again (the one filled button is the open form's Save, else the way on)
   const redraw = () => (ctx.redraw ? ctx.redraw() : (page.replaceChildren(), render(page, ctx)));
-  root.append(ui.h("section", { class: "card hero" }, ui.h("h1", {}, headlineOf(d)), ui.h("p", { class: "lede" }, ledeOf(d, money)),
+  root.append(ui.h("section", { class: "card hero" }, ui.h("h1", {}, headlineOf(d)), ui.h("p", { class: "lede" }, ledeOf(d, money, retirementUnnamed(d, plan))),
     next ? ui.row(ui.button(next.primary.length ? `See what to fix: ${next.name}` : `Name someone on ${next.name}`, () => { openKey = next.key; redraw(); })) : null));
 
   const people = (plan.household?.people ?? []).map((p) => ({ name: p.name, personId: p.id }));
@@ -118,13 +134,15 @@ export function render(page, ctx) {
   root.append(links(ctx, [
     { href: "#/estate/documents", ask: "Are the will and the other papers signed?", says: "Estate documents" },
     { href: "#/estate/legacy", ask: "Who should get what you leave?", says: "Legacy goals" },
-    { href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "One packet to print" },
+    { href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "If something happens to us" },
   ]));
 
   // the people on one account: primary and backup, each with a share; quick picks from the household
   function editor(x, close) {
     const draft = { primary: x.primary.map((b) => ({ ...b })), contingent: x.contingent.map((b) => ({ ...b })) };
-    let reviewed = x.reviewedAt || today;
+    // a row never checked starts empty (usability review 2026-11-26, p10-13): a date of today said it was checked when it was
+    // not; the chip fills today in, nothing is saved until Save
+    let reviewed = x.reviewedAt || "";
     const host = ui.h("div", { class: "eb-edit" });
     const drawEd = () => {
       host.replaceChildren(ui.h("p", { class: "muted small" }, `Copy each name from this ${x.source === "policy" ? "policy" : "account"}'s own beneficiary form, on the provider's site under beneficiaries.`));
@@ -138,7 +156,8 @@ export function render(page, ctx) {
         host.append(ui.h("div", { class: "chips" }, [...people.filter((p) => p.personId !== x.ownerId), { name: "A trust", personId: "" }, { name: "Estate", personId: "" }].filter((p) => !draft[level].some((b) => b.name === p.name)).map((p) => ui.h("button", { type: "button", class: "chip", onClick: () => { draft[level].push({ name: p.name, personId: p.personId, share: null }); spread(draft[level]); drawEd(); } }, `+ ${p.name}`)).concat(ui.h("button", { type: "button", class: "chip", onClick: () => { draft[level].push({ name: "", personId: "", share: null }); drawEd(); } }, "+ Someone else"))));
       }
       const dateBox = ui.input({ type: "date", value: reviewed, "aria-label": "Checked on", onChange: (e) => { reviewed = e.target.value; } });
-      host.append(ui.field("Checked against the provider's form on", dateBox),
+      const todayChip = ui.h("button", { type: "button", class: "chip", onClick: () => { reviewed = today; dateBox.value = today; } }, "I checked today");
+      host.append(ui.field("Checked against the provider's form on", dateBox), ui.h("div", { class: "chips eb-when" }, todayChip),
         ui.h("div", { class: "form-actions" }, ui.button("Save", () => {
           openKey = null;
           const clean = (l) => l.filter((b) => b.name.trim()).map((b) => ({ name: b.name.trim(), share: b.share, personId: b.personId ?? "" }));

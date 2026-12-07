@@ -147,13 +147,15 @@ test("simple first: the sentence, one filled way on (the next one to fill in), t
   const t = said(s.root);
   // no busier than the two tiles it replaced (critic F3): the sentence, the way on, then straight to the list; how to
   // copy the names waits in the form, where it is used
-  assert.match(t, /^4 of 6 accounts and policies have no one named \$75,700 could go through the courts before anyone gets it\. Name someone on Chase checking Accounts and policies Chase checking no one named yet/);   // (uo-o3, p10-12: the mark in words after the name)
+  // (ux-x4, p10-13: the old 401(k)'s $42,000 follows the plan's own rule; the rest could go through the courts)
+  assert.match(t, /^4 of 6 accounts and policies have no one named \$33,700 could go through the courts before anyone gets it; \$42,000 in retirement accounts follows each plan's own rule\. Name someone on Chase checking Accounts and policies Chase checking no one named yet/);   // (uo-o3, p10-12: the mark in words after the name)
   assert.ok(!t.includes("Copy each name"), "the copying hint is in the form, not on the first view");
   const words = (x) => x.split(" ").filter((w) => /[A-Za-z0-9$]/.test(w)).length;
   // the family with nothing named: 97 words before this page opened simple first, 141 with the long lede, the hint and
   // the questions; now the hint is in the form and the lede is short (the rest is the packet's row in More on this)
   // (uo-o3, p10-12: each row's mark is now words, "no one named yet", where an emoji said nothing: 6 rows, 24 words)
-  assert.ok(words(said(draw(withRows([])).root)) <= 135, `${words(said(draw(withRows([])).root))} words on the first view`);
+  // (ux-x4, p10-13: the lede splits the retirement accounts' part out, 9 more words: 143)
+  assert.ok(words(said(draw(withRows([])).root)) <= 145, `${words(said(draw(withRows([])).root))} words on the first view`);
   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Name someone on Chase checking"], "one filled button");
   assert.ok(!all(s.root).some((e) => /\bstat\b/.test(e.className)), "the two tiles became the sentence");
   // the filled button opens that row's form, which starts with where to copy the names from; while a form is open its
@@ -165,7 +167,7 @@ test("simple first: the sentence, one filled way on (the next one to fill in), t
   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Name someone on Chase checking"], "Cancel: the way on is back");
   const card = all(s.root).find((e) => e.tagName === "SECTION" && e.dataset.links !== undefined);
   assert.deepEqual(all(card).filter((e) => e.tagName === "A").map((x) => x.getAttribute("href")), ["#/estate/documents", "#/estate/legacy", "#/reports/if-something-happens"]);
-  assert.match(textOf(card), /^More on this Are the will and the other papers signed\? Estate documents › Who should get what you leave\? Legacy goals › What would your family need if something happened to you\? One packet to print ›$/);
+  assert.match(textOf(card), /^More on this Are the will and the other papers signed\? Estate documents › Who should get what you leave\? Legacy goals › What would your family need if something happened to you\? If something happens to us ›$/);   // (ux-x4, S17: the page's menu name)
   // all named and clean: no filled button at all (nothing to do)
   assert.deepEqual(filled(draw(everyone()).root).map((b) => textOf(b)), []);
 });

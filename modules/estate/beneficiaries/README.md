@@ -61,3 +61,21 @@ right" (green), "needs a look" (amber), from `markOf(x)` in view.js. The row but
 (`rowLabel(x)`: "Chase checking: no one named yet, add who"), then the names, the flags and the value. It never was a tick
 box: tapping the row still opens its form, and there is no "checked" state (lead's decision). Tests: module.test.mjs,
 tests/uo-o3-estate.test.mjs.
+
+## Retirement accounts apart, and the date left to you (usability review 2026-11-26, job ux-x4: p10-13, j52, S17)
+The line under the headline (`ledeOf(d, money, retirement)`) splits out the money in retirement accounts with no one named
+(`retirementUnnamed(d, plan)` in view.js: the items with no main beneficiary whose `plan.accounts` entry is a 401(k)/403(b),
+an IRA or a Roth, a local copy of compute's list, tested account by account against compute's own retirement flag):
+"$33,700 could go through the courts before anyone gets it; $42,000 in retirement accounts follows each plan's own rule."
+(the two figures add up to compute's `missingValue`), or, with only retirement accounts unnamed, "$159,000 in retirement
+accounts would follow each plan's own rule, often to a spouse or the estate." The rule: with no beneficiary on file, the
+plan document (a workplace plan) or the custodian agreement (an IRA) sets the default, often the spouse, else the estate;
+and by federal law (ERISA) a married person's 401(k) goes to the spouse unless the spouse signed a waiver. The page claims
+neither: it says only "each plan's own rule". The rows' flags (compute's) still say "it would go through the will or the
+courts"; they stay. Left out or 0, `ledeOf` says the sentence it always did.
+The empty hero says it in one sentence ("Retirement accounts, life insurance and payable-on-death accounts go to whoever is
+named on them, whatever your will says; an old form can name an ex or a child too young to take it.", 33 words) and drops
+the muted line (the two buttons say it). In a row's form, "Checked against the provider's form on" starts empty for a row
+never checked (it said today), with an "I checked today" chip under it that fills today in (nothing saved until Save; Save
+with it empty writes `reviewedAt: ""`, read as never checked); 16 px above Save and Cancel. "More on this", row 3: "If
+something happens to us". Tests: tests/ux-x4-estate-beneficiaries.test.mjs; module.test.mjs.
