@@ -82,7 +82,9 @@ test("hero, all of it: the retired couple's spending this year is paid by Social
   assert.ok(isNow);
   assert.equal(r.h1, `All your spending this year is paid by ${listOf(d.floorFrom)}`);
   assert.equal(r.h1, "All your spending this year is paid by Social Security, pensions and rent");
-  assert.equal(r.lede, `That is ${pct(d.floorNow, 0)} of it. Got a quote anyway? Type its two numbers below.`);
+  // income well over the spending is said in words first, the percent after: "That is 201% of it" read as a mistake
+  assert.ok(d.floorNow >= 1.005);
+  assert.equal(r.lede, `They bring in more than you spend (${pct(d.floorNow, 0)} of it). Got a quote anyway? Type its two numbers below.`);
 });
 
 test("hero, none of it: the renter's first retired year is paid by savings only, and the year is named", async () => {
