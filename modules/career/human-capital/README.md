@@ -95,3 +95,26 @@ and no figure to type, so "Set my own numbers" would be untrue (docs/OPTIONAL.md
   or "Add birth dates" when only those are missing) and a quiet link ("Birth dates go on People ›"); a household on a pension
   or Social Security with no pay from work reads "No pay from work is left to value" with a quiet "Still working? Add your pay ›".
 - Tests: tests/un-n5-answer-first.test.mjs; module.test.mjs S11 (the how part sits shut beside the steady part).
+
+## The short heading and the way on (usability batch uy, y6, 2026-12-07; p5-human-capital-words, p5-pay-to-come-two-numbers)
+- The first card now comes from `headlineShort(d, { money })` (compute.js, an addition; `headline()` stays exported and
+  unchanged, `compute()` calls neither): title "Your future pay is worth $3,157,155 today" (the exact figure, as the owner
+  chose on 2026-11-26), then the line "That is 95% of everything you both have, and no life insurance covers it yet." for
+  the sample family. "you have" / "you both have" / "you all have" by the number of earners with years left. The ending
+  reads each earner's cover as `compute()` gives it, no new sum: ", and no life insurance covers it yet." when every earner
+  with years left has `cover` 0; ", and life insurance covers less than half of it." when any `coverShare` < 0.5; else ".".
+  Nothing saved: "Nothing is saved yet, so for now this pay is everything you both have" with the same ending. Three years
+  or less to retirement keeps `headline()`'s line; every earner retired is `headline()`'s case "retired".
+- The tile "Saved now" reads "in savings and investments today" (was "the rest of what you have").
+- Each row ends "for a job about as steady as most" (`risk` "average"), "for a steady job" or "for a job with uneven pay"
+  (it said "as an average job": "average" is the job's steadiness, `RISK`, never its pay).
+- One filled "Check your life insurance ›" (to Life insurance needs) in the first card; both retired heroes are marked
+  `data-no-filled="does-not-apply"`. The two outlined buttons left "What it means"; its first bullet says "see More on this
+  below", and "Invest around it" and "Grow it" moved (unchanged) into a "2 more ideas" part under it. "More on this" at the
+  foot: "Would disability insurance replace my pay?" (Disability) and "How much stock should we hold, given our pay?"
+  (Allocation); Life insurance needs is left out because the filled button goes there.
+- Two figures for the pay to come: "How this is worked out" opens with "Added up, the pay still to come is about
+  $4,376,560 in today's dollars (Salary and raises shows it); counted down for time and job risk it is worth $3,157,155
+  today." The first figure is `career/salary` compute's `total.lifetimeReal` read through `ctx.computeOf` (left out when
+  Salary is not ready); if Salary changes what it counts, this line follows it.
+- Tests: tests/uy-y6-equity-future-pay.test.mjs; tests/un-n5-answer-first.test.mjs (three pins changed on purpose).

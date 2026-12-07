@@ -120,10 +120,10 @@ test("hb1 fix: the status, the choices and the page's sentences use the same wor
   }
   assert.equal(RISK.volatile.label, "Uneven (commission, a start-up, your own business)");
   const view = fs.readFileSync(fileURLToPath(new URL("./view.js", import.meta.url)), "utf8");
-  assert.ok(view.includes('volatile: "an uneven" }[p.risk]'), "each earner's line: an uneven job");
+  assert.ok(view.includes('"a job with uneven pay"'), "each earner's line: a job with uneven pay");   // uy-y6: the row's words, plainer
   assert.ok(view.includes('"Uneven pay behaves like a stock:'), "What it means: uneven pay");
   // "volatile" is left only as the stored key the code reads, never in words on screen
-  assert.ok(!/volatile/i.test(view.replace('volatile: "an uneven" }[p.risk]', "").replace('p.risk !== "volatile"', "")), "no other word for it on screen");
+  assert.ok(!/volatile/i.test(view.replace('p.risk !== "volatile"', "")), "no other word for it on screen");
   // the choice saved is still the stored key, and still counts as before
   const p = familyPlan(TODAY); const d0 = compute(p, { today: TODAY }); const bo = d0.people.find((x) => x.name === "Bo");
   p.whatIfs = { humanCapital: { [bo.id]: "volatile" } };
@@ -193,7 +193,7 @@ test("S11: after a save only the saved part changes: 'How steady is each job?' s
   const page = await livePage(familyPlan(TODAY));
   // one quiet row, drawn by the helper: shut, its line beside the title, and no fold written by hand on the page
   // (un-n5: "How this is worked out", the discount rate and its reason, shares one parts card with it)
-  assert.deepEqual(page.open(), { steady: false, how: false });
+  assert.deepEqual(page.open(), { ideas: false, steady: false, how: false });   // uy-y6: the two ideas under "2 more ideas"
   const row = page.part("steady");
   assert.equal(row.className, "fold"); assert.ok(page.root.all().some((e) => e.dataset?.parts !== undefined && e.all().includes(row))); assert.equal(row.dataset.kind, "own");
   assert.equal(page.text(row.querySelector("summary")), "How steady is each job? both average ›");
@@ -211,18 +211,18 @@ test("S11: after a save only the saved part changes: 'How steady is each job?' s
   const after = compute(page.plan(), { today: TODAY });
   assert.ok(after.total < before.total, "uneven pay is worth less today");
   const fmt = await import("../../../core/format.js");
-  assert.deepEqual(page.open(), { steady: true, how: false }, "the saved part stays open (R17)");   // (un-n5: the how part beside it)
+  assert.deepEqual(page.open(), { ideas: false, steady: true, how: false }, "the saved part stays open (R17)");   // uy-y6: ideas part   // (un-n5: the how part beside it)
   assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), `Saved. Your future pay is now worth ${fmt.money(Math.round(after.total), "USD")} in today's dollars.`, "the green line names the new answer (R7)");
   assert.equal(page.text(page.part("steady").querySelector("summary")), "How steady is each job? Bo: uneven ›");
   assert.ok(page.text().includes(`${fmt.money(Math.round(after.total), "USD")}`), "and the tile above says the same figure");
   // the next draw without a save: shut again, the line gone
   page.draw();
-  assert.deepEqual(page.open(), { steady: false, how: false });   // (un-n5: the how part beside it)
+  assert.deepEqual(page.open(), { ideas: false, steady: false, how: false });   // uy-y6: the two ideas under "2 more ideas"   // (un-n5: the how part beside it)
   assert.ok(!page.text().includes("Saved."));
   // a Save that changes nothing says only "Saved."
   save(page, bo.id); page.draw();
   assert.equal(page.text(page.part("steady").querySelector(".notice.ok")), "Saved.");
-  assert.deepEqual(page.open(), { steady: true, how: false });   // (un-n5: the how part beside it)
+  assert.deepEqual(page.open(), { ideas: false, steady: true, how: false });   // uy-y6: ideas part; (un-n5: the how part beside it)
   // a plan with nothing to value: the hero, no part, and a line left over from another draw is not shown
   const empty = await livePage(emptyPlan());
   assert.deepEqual(empty.open(), {});

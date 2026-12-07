@@ -2,8 +2,8 @@
 // everything you have (headline() in compute.js), per earner what it is worth; the pay still to come against your savings over
 // the years (the two lines cross); what it means for insurance and investing; how steady each job is and how the figure is
 // worked out one quiet tap away (parts drawn by core/ui/more.js).
-import { compute, RISK, steadinessStatus, earnerNames, whyNotReady, headline, RATE_WORDS, STEADY_WORDS } from "./compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { compute, RISK, steadinessStatus, earnerNames, whyNotReady, headline, headlineShort, RATE_WORDS, STEADY_WORDS } from "./compute.js";
+import { part, parts, links } from "../../../core/ui/more.js";
 import { lineChart } from "../../retirement/charts.js";
 import { nameIn, NameIn, verbFor } from "../../../core/words.js";
 
@@ -35,7 +35,7 @@ export function render(page, ctx) {
     const why = whyNotReady(plan, { today: fmt.today() });
     const quiet = (href, words) => ui.h("a", { class: "hc-quiet small", href }, words);
     if (why === "retired") {
-      root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No pay from work is left to value"),
+      root.append(ui.h("section", { class: "card accent hero", dataset: { noFilled: "does-not-apply" } }, ui.h("h1", {}, "No pay from work is left to value"),
         ui.h("p", { class: "lede" }, "Your income now is a pension, Social Security or savings, not pay from a job, so there is no future pay to count."),
         quiet("#/cashflow/income", "Still working? Add your pay ›")));
       return;
@@ -47,21 +47,23 @@ export function render(page, ctx) {
     return;
   }
 
-  // The answer first (un-n5): one sentence a person can repeat, then two tiles that each finish a thought.
-  const A = headline(d, { money });
+  // The answer first (un-n5; short since uy-y6): what the pay is worth today, then its share and what life insurance does
+  // about it, two tiles that each finish a thought, and the one step on: life insurance.
+  const A = headlineShort(d, { money });
   if (A.case === "retired") {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, A.title), ui.h("p", { class: "lede" }, A.line)));
+    root.append(ui.h("section", { class: "card accent hero", dataset: { noFilled: "does-not-apply" } }, ui.h("h1", {}, A.title), ui.h("p", { class: "lede" }, A.line)));
     return;
   }
   root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, A.title), A.line ? ui.h("p", { class: "lede" }, A.line) : null,
     ui.row(ui.stat("After tax", money(d.totalAfterTax), "what the household would keep of it"),
-      d.financial > 0 ? ui.stat("Saved now", money(d.financial), "the rest of what you have") : null)));
+      d.financial > 0 ? ui.stat("Saved now", money(d.financial), "in savings and investments today") : null),
+    ui.row(ui.h("a", { class: "btn", href: "#/insurance/life-needs" }, "Check your life insurance ›"))));
 
   // Each earner: the result on the row ("is worth $X today"); the rate and its reason are in "How this is worked out".
-  const kindOf = (p) => ({ steady: "a steady", average: "an average", volatile: "an uneven" }[p.risk]);
+  const kindOf = (p) => (p.risk === "average" ? "a job about as steady as most" : p.risk === "steady" ? "a steady job" : "a job with uneven pay");
   root.append(ui.card("Each earner", ui.h("ul", { class: "records" }, d.people.map((p) => ui.h("li", {},
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${p.name}, ${p.age}`), ui.h("span", { class: "rec-value" }, p.years > 0 ? money(p.value) : "none left")),
-    ui.h("div", { class: "rec-sub" }, p.years > 0 ? `${money(p.pay)} a year for ${p.years} more year${p.years === 1 ? "" : "s"} (to ${p.retireAge}) is worth ${money(p.value)} today, as ${kindOf(p)} job.`
+    ui.h("div", { class: "rec-sub" }, p.years > 0 ? `${money(p.pay)} a year for ${p.years} more year${p.years === 1 ? "" : "s"} (to ${p.retireAge}) is worth ${money(p.value)} today, for ${kindOf(p)}.`
       : `${NameIn(p.name)} ${verbFor(p.name, "has", "have")} reached the retirement age on People (${p.retireAge}), so no pay is still to come.`),
     p.years > 0 ? ui.h("div", { class: `rec-sub${p.coverShare !== null && p.coverShare < 0.5 ? " hc-warn" : ""}` }, p.cover > 0 ? `Life insurance on ${nameIn(p.name)}: ${money(p.cover)}, ${pct(p.coverShare)} of it.` : `No life insurance on ${nameIn(p.name)}: the household would lose this pay if ${nameIn(p.name)} died.`) : null)))));
 
@@ -74,17 +76,21 @@ export function render(page, ctx) {
 
   const steady = d.people.every((p) => p.risk !== "volatile");
   root.append(ui.card("What it means", ui.h("ul", {},
-    ui.h("li", {}, ui.h("b", {}, "Protect it. "), "Insurance on your life and your ability to work is how this value reaches your family if you cannot earn it: see Life insurance and Disability insurance below."),
-    ui.h("li", {}, ui.h("b", {}, "Invest around it. "), steady ? "Steady pay behaves like a bond: it lets your savings take more stock risk while you work." : "Uneven pay behaves like a stock: keep more of your savings steady, and avoid piling into your own employer's shares."),
-    ui.h("li", {}, ui.h("b", {}, "Grow it. "), `Raises one percentage point bigger every year would add about ${money(d.raiseGain)} of pay over your careers, in today's dollars: skills and job moves are often your best investment.`)),
-    ui.row(ui.h("a", { class: "btn secondary", href: "#/insurance/life-needs" }, "Life insurance"), ui.h("a", { class: "btn secondary", href: "#/insurance/disability" }, "Disability insurance"))));
+    ui.h("li", {}, ui.h("b", {}, "Protect it. "), "Life and disability insurance carry this value to your family if you cannot earn it: see More on this below.")),
+    ui.h("div", { class: "folds" }, part(ctx, { id: "ideas", kind: "more", n: 2, noun: "ideas", body: [ui.h("ul", {},
+      ui.h("li", {}, ui.h("b", {}, "Invest around it. "), steady ? "Steady pay behaves like a bond: it lets your savings take more stock risk while you work." : "Uneven pay behaves like a stock: keep more of your savings steady, and avoid piling into your own employer's shares."),
+      ui.h("li", {}, ui.h("b", {}, "Grow it. "), `Raises one percentage point bigger every year would add about ${money(d.raiseGain)} of pay over your careers, in today's dollars: skills and job moves are often your best investment.`))] }))));
 
   // One quiet row: only picks from a list, no figure to type, so its title is its own question (pinned in the check's list).
   // After its Save it stays open and the green line names the new answer when the answer moved.
   const s = plan.whatIfs?.humanCapital ?? {};
   const put = (p, v) => { p.whatIfs = p.whatIfs ?? {}; p.whatIfs.humanCapital = { ...(p.whatIfs.humanCapital ?? {}), ...v }; };
   const names = earnerNames(d.people);
+  // Salary and raises adds the same pay up without counting it down: say how the two figures differ (p5-pay-to-come)
+  let sal = null;
+  try { sal = ctx.computeOf?.("career/salary", { today: fmt.today() }) ?? null; } catch { sal = null; }
   const how = { id: "how", kind: "how", body: () => [
+    sal?.ready ? ui.h("p", {}, `Added up, the pay still to come is about ${money(sal.total.lifetimeReal)} in today's dollars (Salary and raises shows it); counted down for time and job risk it is worth ${money(d.total)} today.`) : null,
     ui.h("p", {}, "Pay further away counts for less today: a dollar years from now buys less than one in hand, and a job may not last. So each year of pay is counted down by a rate that fits how steady the job is."),
     ui.h("ul", { class: "records" }, d.people.filter((p) => p.years > 0).map((p) => ui.h("li", {},
       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${names[d.people.indexOf(p)]}: ${STEADY_WORDS[p.risk]} job`), ui.h("span", { class: "rec-value" }, `${(p.rate * 100).toFixed(1)}% a year`)),
@@ -101,4 +107,8 @@ export function render(page, ctx) {
     }, { submitLabel: "Save" }),
     ui.h("p", { class: "muted small" }, "The steadier the pay, the more it is worth today: steady pay is reduced at the plan's bond return, average pay at 2 percentage points more, pay that swings a lot at the stock return."),
   ] }, how));
+  root.append(links(ctx, [
+    { href: "#/insurance/disability", ask: "Would disability insurance replace my pay?", says: "Disability" },
+    { href: "#/investments/allocation", ask: "How much stock should we hold, given our pay?", says: "Allocation" },
+  ]));
 }

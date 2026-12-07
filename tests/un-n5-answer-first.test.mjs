@@ -72,11 +72,11 @@ test("Human capital: whyNotReady names the missing step, and a retired household
 test("Human capital page: the answer, tiles that finish a thought, 'is worth $X today' on each row, the rate one tap away", async () => {
   const r = await renderPage(url("career/human-capital"), fam(), T);
   const d = HC.compute(fam(), { today: T });
-  assert.equal(h1(r.root), HC.headline(d, { money: hcMoney }).title);
+  assert.equal(h1(r.root), HC.headlineShort(d, { money: hcMoney }).title);   // uy-y6: the short heading
   const tiles = r.root.all().filter(isStat).map(tileText);
-  assert.deepEqual(tiles, ["After tax what the household would keep of it", "Saved now the rest of what you have"]);
+  assert.deepEqual(tiles, ["After tax what the household would keep of it", "Saved now in savings and investments today"]);   // uy-y6: the caption says what it is
   const text = seen(r.root);
-  for (const p of d.people) assert.ok(text.includes(`${hcMoney(p.pay)} a year for ${p.years} more years (to ${p.retireAge}) is worth ${hcMoney(p.value)} today, as an average job.`), p.name);
+  for (const p of d.people) assert.ok(text.includes(`${hcMoney(p.pay)} a year for ${p.years} more years (to ${p.retireAge}) is worth ${hcMoney(p.value)} today, for a job about as steady as most.`), p.name);   // uy-y6: the steadiness in plain words
   assert.ok(!/reduced by|6\.0%|for each year away/.test(text), "the rate is not in the first view");
   const how = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "how");
   assert.ok(how && !how.open, "How this is worked out, shut");

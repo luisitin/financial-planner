@@ -50,9 +50,10 @@ export function render(page, ctx) {
   // an error shown next to its form, replacing any earlier one
   const formError = (form, text) => { form.querySelector(".notice.error")?.remove(); form.prepend(ui.notice("error", text)); form.scrollIntoView({ block: "start" }); };
 
-  if (!d.ready) root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Stock from work"),
-    ui.h("p", { class: "lede" }, "Units, options and purchase-plan shares from your employer: when they vest, the tax on each, what to set aside, and when selling costs less."),
-    ui.h("p", { class: "muted small" }, "Add each grant from your stock plan's website below; the share price comes next.")));
+  // Nothing added yet: the page asks first, says what adding a grant shows, and a person with no stock can skip it (uy-y6)
+  if (!d.ready) root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Do you get stock from your employer?"),
+    ui.h("p", { class: "lede" }, "If you do, add each grant from your stock plan's website to see when the shares become yours and their tax."),
+    ui.h("a", { class: "small", href: "#/career/side-income", style: { display: "inline-flex", alignItems: "center", flexWrap: "wrap", columnGap: "0.3em", minHeight: "44px" } }, "No stock from work? ", ui.h("span", { style: { whiteSpace: "nowrap" } }, "Skip to Side income ›"))));
   for (const n of d.notes ?? []) root.append(ui.notice("info", n));
   if (d.ready && d.needsPrice) root.append(ui.notice("warn", "Type today's share price under \"The company\" below to see what your grants and shares are worth and the tax they bring."));
   if (d.esppSkipped) root.append(ui.notice("warn", `${d.esppSkipped} purchase${d.esppSkipped === 1 ? " is" : "s are"} missing a price (paid, at the offering's start or on the day bought) and ${d.esppSkipped === 1 ? "is" : "are"} left out: add ${d.esppSkipped === 1 ? "it" : "them"} under "Purchase-plan shares".`));
@@ -144,12 +145,14 @@ export function render(page, ctx) {
   // button; with grants, each row's Edit opens its form in place and "+ Add another grant" folds the add form
   const grants = eq.grants ?? [];
   const kindOf = (g) => (g.kind === "option" ? (g.optionType === "iso" ? "iso" : "nso") : "rsu");
-  const KIND = [{ value: "rsu", label: "Restricted stock units" }, { value: "nso", label: "Nonqualified options" }, { value: "iso", label: "Incentive options" }];
+  // a grant with no name of its own is titled by its kind, short (the list's long words are for choosing)
+  const ROW_TITLE = { rsu: "Restricted stock units", nso: "Nonqualified options", iso: "Incentive options" };
+  const KIND = [{ value: "rsu", label: "Shares you get over time (restricted stock units, RSUs)" }, { value: "nso", label: "The right to buy shares at a set price (nonqualified options)" }, { value: "iso", label: "The right to buy shares at a set price, with special tax rules (incentive options)" }];
   // the boxes most grants need first; the name and the vesting pattern (usually the plan's usual one, prefilled) under
   // "More details (optional)" (R21)
   const grantFields = [
-    { key: "kind", label: "Kind", type: "select", options: KIND, help: "Units become shares as they vest; options are the right to buy at a set price." },
-    { key: "shares", label: "Units or options granted", type: "number", min: 1, step: "1", required: true },
+    { key: "kind", label: "Kind", type: "select", options: KIND, help: "Units become your shares on set dates (they vest); options are the right to buy at a set price." },
+    { key: "shares", label: "Units or options granted", type: "number", min: 1, step: "1", required: true, placeholder: "e.g. 400" },
     { key: "strike", label: "Options: the price you pay per share", type: "money", min: 0 },
     { key: "granted", label: "Grant date", type: "date", required: true, help: "A lower-tax sale counts its two years from this date." },
     { key: "name", label: "Name", type: "text", placeholder: "e.g. 2026 new-hire grant", more: true },
@@ -184,7 +187,7 @@ export function render(page, ctx) {
     return box;
   };
   const drawGrants = () => grantBody.replaceChildren(...[noteAt("grants"), grants.length ? ui.h("ul", { class: "records" }, grants.map((g) => ui.h("li", {},
-    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, g.name || KIND.find((k) => k.value === kindOf(g)).label), ui.h("span", { class: "rec-value" }, n0(g.shares))),
+    ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, g.name || ROW_TITLE[kindOf(g)]), ui.h("span", { class: "rec-value" }, n0(g.shares))),
     ui.h("div", { class: "rec-sub" }, `${kindOf(g) === "rsu" ? "Units" : `${kindOf(g) === "iso" ? "Incentive" : "Nonqualified"} options at ${price2(g.strike ?? 0)}`}, vesting from ${g.vestStart ? shortDate(g.vestStart) : "?"} over ${g.vestMonths ?? DEFAULT_GRANT.vestMonths} months`),
     editing === g.id ? grantForm(g) : ui.h("div", { class: "rec-foot" }, ui.button("Edit", () => { editing = g.id; drawGrants(); }, { class: "secondary small" }), ui.button("Remove", () => { removeEq(`${g.name ? `The grant “${g.name}”` : "The grant"} removed.`, "grants", `${g.name ? `The grant “${g.name}”` : "The grant"} is back.`, (q) => { q.grants = (q.grants ?? []).filter((x) => x.id !== g.id); }); }, { class: "secondary small" }))))) : null, addGrant()].filter(Boolean));
   drawGrants();
@@ -336,8 +339,8 @@ export function render(page, ctx) {
     (ui.reveal ?? ((x) => x.scrollIntoView?.({ block: "start" })))(el, { block: "start" });
   }
   root.append(links(ctx, [
-    { href: "#/investments/employer-stock", ask: "How much rides on one company?" },
-    { href: "#/career/benefits", ask: "What else does work give you?" },
-    { href: "#/taxes/capital-gains", ask: "What is the tax when you sell?" },
+    { href: "#/investments/employer-stock", ask: "How much rides on one company?", says: "Employer stock" },
+    { href: "#/career/benefits", ask: "What else does work give you?", says: "Work benefits" },
+    { href: "#/taxes/capital-gains", ask: "What is the tax on a sale?", says: "Capital gains" },
   ]));
 }

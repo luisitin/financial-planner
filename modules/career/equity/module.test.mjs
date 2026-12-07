@@ -271,7 +271,8 @@ test("the page drawn: no fold by hand; the grant form first with three boxes and
   assert.equal(root.querySelectorAll("details").filter((x) => !x.dataset.part && !String(x.className).includes("form-more")).length, 0, "no fold by hand (R10)");
   assert.deepEqual(partsOpen(root), { company: false, espp: false, deferred: false }, "nothing to price yet: the company row is shut");
   const t = a.textOf(root);
-  assert.match(t, /Add each grant from your stock plan's website below; the share price comes next\./);
+  // uy-y6: the muted line became the lede under the question
+  assert.match(t, /If you do, add each grant from your stock plan.s website to see when the shares become yours and their tax\./);
   const grantForm = btnOf(root, "Add the grant").closest("form");
   const shown = () => grantForm.all().filter((b) => (b.tagName === "INPUT" || b.tagName === "SELECT") && !shut(b) && !hid(b)).map((b) => b.getAttribute("name"));
   assert.deepEqual(shown(), ["kind", "shares", "granted"], "three boxes first (units ask no price); the name and the vesting under More details (optional)");
@@ -288,7 +289,8 @@ test("the page drawn: no fold by hand; the grant form first with three boxes and
   assert.equal(a.textOf(partEl(root, "company").querySelector(".fold-status")).trim(), "not set yet");
   assert.equal(a.saved.length, 0, "drawing writes nothing");
   // More on this: the deeper pages as questions
-  for (const q of ["How much rides on one company?", "What else does work give you?", "What is the tax when you sell?"]) assert.ok(t.includes(q), q);
+  // uy-y6: the third question shortened, and each row names its page
+  for (const q of ["How much rides on one company?", "What else does work give you?", "What is the tax on a sale?", "Employer stock", "Work benefits", "Capital gains"]) assert.ok(t.includes(q), q);
 });
 
 test("a grant with no price opens the company row (the box the answer needs is in sight); with a price it is shut and says it", async () => {

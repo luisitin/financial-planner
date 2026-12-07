@@ -190,5 +190,27 @@ export function headline(d, { money = (n) => String(Math.round(n)) } = {}) {
   return { case: near ? "near" : n >= 3 ? "many" : n === 2 ? "two" : "one", title: `${who} is worth ${money(d.total)} today${share}`, line };
 }
 
+/**
+ * headlineShort(d, { money }) -> { case, title, line } for a ready compute() result: the page's first card in two short
+ * sentences (usability batch uy, y6). title "Your future pay is worth $X today" (the exact figure, owner 2026-11-26); line
+ * its share of everything the household has ("you have" / "you both have" / "you all have"), then what life insurance does
+ * about it: ", and no life insurance covers it yet." when every earner with years left has no cover, ", and life insurance
+ * covers less than half of it." when any earner's cover is under half their after-tax value, else ".". Nothing saved yet:
+ * "Nothing is saved yet, so for now this pay is everything you have" with the same ending. The near-retirement case keeps
+ * headline()'s line; the retired case is headline()'s. Reads each earner's cover as compute() gives it, no new sum. Pure.
+ */
+export function headlineShort(d, { money = (n) => String(Math.round(n)) } = {}) {
+  const long = headline(d, { money });
+  if (!long || long.case === "retired") return long;
+  const title = `Your future pay is worth ${money(d.total)} today`;
+  if (long.case === "near") return { case: "near", title, line: long.line };
+  const earners = d.people.filter((p) => p.years > 0);
+  const who = long.case === "one" ? "you have" : long.case === "two" ? "you both have" : "you all have";
+  const end = earners.every((p) => !(p.cover > 0)) ? ", and no life insurance covers it yet."
+    : earners.some((p) => p.coverShare !== null && p.coverShare < 0.5) ? ", and life insurance covers less than half of it." : ".";
+  const first = !(d.financial > 0) || d.share === null ? `Nothing is saved yet, so for now this pay is everything ${who}` : `That is ${Math.round(d.share * 100)}% of everything ${who}`;
+  return { case: long.case, title, line: first + end };
+}
+
 /** The words for how each kind of job's pay is counted down (the "How this is worked out" part). */
 export const RATE_WORDS = { steady: "the plan's bond return", average: "the plan's bond return plus 2 percentage points", volatile: "the plan's stock return" };
