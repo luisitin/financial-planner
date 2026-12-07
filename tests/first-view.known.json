@@ -72,7 +72,7 @@
   "overview/next-best-action": {"checks":{"S17":1,"S18":1}},
   "overview/pages": {"empty":{"words":3970,"figs":4},"checks":{"S18":4}},
   "overview/plan": {"plan":{"words":230}},
-  "overview/quick": {"plan":{"words":340},"empty":{"words":340}},
+  "overview/quick": {"plan":{"words":340},"empty":{"words":330}},
   "overview/timeline": {"checks":{"S18":3,"S19":1},"hero":50},
   "property/home": {"plan":{"words":290,"figs":26,"boxes":4},"checks":{"S17":4,"S19":2},"hero":50},
   "property/purchase": {"plan":{"words":200,"figs":11,"boxes":5},"empty":{"words":170,"figs":7,"tiles":1},"checks":{"S17":8,"S19":4},"hero":50},

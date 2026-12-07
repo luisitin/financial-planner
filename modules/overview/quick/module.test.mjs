@@ -350,7 +350,8 @@ test("gap #2, test 8: empty boxes show the form and no answer; the first view is
   // the opt conversion: one sentence under the title, six questions, then "5 more questions"; the steps' own retirement
   // row goes (the line under the boxes links the same steps); every question is still on the page
   const all6 = seen(s.root);
-  assert.match(all6, /^Get a quick answer Pick a question and type your own numbers: nothing to set up first\. Will my savings last\?/);
+  // (uu/u2, p1-quick-pick-order: with no answer yet the list comes first, the calculator after it)
+  assert.match(all6, /^Get a quick answer Pick a question below: nothing to set up first\. Other quick questions .* 5 more questions › Will my savings last\?/);
   const qs = [...MOST_ASKED, ...MORE];
   for (const q of qs.slice(0, 6)) assert.ok(all6.includes(q.title), q.title);
   for (const q of qs.slice(6)) { assert.ok(!all6.includes(q.title), `${q.title} waits under 5 more questions`); assert.ok(textOf(s.root).includes(q.title), q.title); }
@@ -462,7 +463,8 @@ test("gap #2: a plan that answers retirement keeps its answers first and points 
   const s = page(familyPlan("2026-11-13"));
   const t = seen(s.root);
   assert.ok(t.indexOf("Your plan already answers") < t.indexOf("Will my savings last?"), "the plan's own answers come first");
-  assert.match(t, /^Get a quick answer Your plan already answers the questions below; for any other, type your own numbers\./);
+  // (uu/u2: the list of other questions now follows the answers, so the lede points to it, two words shorter)
+  assert.match(t, /^Get a quick answer Your plan already answers these; for any other, pick a question below\./);
   const link = all(lastCard(s.root)).find((e) => e.tagName === "A");
   assert.deepEqual([link.getAttribute("href"), link.textContent], ["#/retirement/projection?from=quick", "See your plan's answer ›"]);
   assert.ok(!t.includes("Questions that need your numbers first"), "the family's plan answers all five");
@@ -554,7 +556,8 @@ test("z1: Will my money last? gives the answer that stands without the Social Se
   assert.deepEqual(adds.map((a) => textOf(a)), ["Add it ›"]);
   // (ud/d3 p1-14: the row is the question and the answer; whose Social Security is left out is said under it, with the way to add it)
   const li = adds[0].parentNode.parentNode;
-  assert.match(textOf(li), /Will my money last\?\s*The money lasts\s*›\s*Sam's Social Security is not counted yet\.\s*Add it ›$/);
+  // (uu/u2: the row names the stopping age it assumes, in the Dashboard's words)
+  assert.match(textOf(li), /Will my money last\?\s*The money lasts if Sam stops at 70\s*›\s*Sam's Social Security is not counted yet\.\s*Add it ›$/);
   assert.equal(li.childNodes[0].getAttribute("href"), "#/retirement/projection?from=quick", "the row itself still opens the answer's page");
   assert.deepEqual(toSs(page(typed, { today: T }).root), []);
 });

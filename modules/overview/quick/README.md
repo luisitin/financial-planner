@@ -107,12 +107,12 @@ for retirement/projection is wave 1's file.
 
 ## Simple first (gap commit 1.2 with opt C19, 2026-11-13)
 What a person sees with nothing opened, top to bottom:
-1. "Get a quick answer" and one sentence: "Pick a question and type your own numbers: nothing to set up first.", or, when
-   the plan already answers some, "Your plan already answers the questions below; for any other, type your own numbers."
-   followed by those answers (never folded: they are answers).
-2. "Will my savings last?" in three boxes (below).
-3. "Other quick questions": the first six rows, then one quiet row "5 more questions" (`rest()`, kind `more`); the old
+1. "Get a quick answer" and one sentence (words as of uu/u2, below), followed by the plan's own answers when it has some
+   (never folded: they are answers).
+2. "Other quick questions": the first six rows, then one quiet row "5 more questions" (`rest()`, kind `more`); the old
    "More questions" card joined it.
+3. "Will my savings last?" in three boxes (below). (Before uu/u2 this came second; a saved answer still comes back before
+   the other questions.)
 4. "Questions that need your numbers first" (the guides), "Not here? Search by a word" (outlined) and the line
    "Everything stays on your own devices. Nothing goes to the cloud." (moved here from under the title, not deleted).
 
@@ -126,6 +126,27 @@ the family's plan 2,291 to 2,399 at 390 (3,062 to 3,019 at 320). Builder chose:
 - "Will my money last?" (the retirement guide's row) is left out of the guides card while the line under the three boxes
   links the same steps ("Set up my plan ›"), so the page does not ask the same question twice. Its question comes back when
   the guide is switched off.
+
+## Questions first, and the age on the retirement answer (uu/u2, 2026-11-26)
+Owner's usability review, findings p1-quick-pick-order, p1-hero-buttons-width and design log j3-01:
+- **Order.** With no answer of the person's own yet (`whatIfs.quickLast` empty), the page reads: the intro card (and "Your
+  plan already answers" when there are answers), "Other quick questions", then "Will my savings last?" (still open: its
+  "See the answer" is the page's one filled button), then "Questions that need your numbers first". Once there is a saved
+  answer, it comes back first, above the other questions, as before. The empty lede is "Pick a question below: nothing to
+  set up first."; with answers, "Your plan already answers these; for any other, pick a question below." (two words
+  shorter, so the retired couple's first view stays at 340 words with the age added; the empty plan went from 331 to 327).
+- **The stopping age.** The retirement answer row says the age it assumes in the Dashboard's own words: the view maps
+  `d.answers` through `retireHeadline(a, plan, today)` (exported from view.js), which reads
+  `overview/dashboard/compute.js` `withRetireAge` and `retireAgeWords` (read only). "The money lasts" goes through
+  `withRetireAge` ("The money lasts if you stop at 65 and Bo at 62" for the family, the Dashboard's row word for word);
+  "It lasts, just" and "Runs out in <year>" take the clause before them, capitalised, a colon and the headline in lower
+  case ("If you stop at 65: runs out in 2051"), the pattern `withRetireAge` uses for "Check the numbers first"; "We don't
+  know yet", or nobody still working (`retireAgeWords` gives ""), stays as it is. compute.js (`answerFor`) is unchanged,
+  so Your plan, the Dashboard and Needs attention read the same headline as before.
+- **The button.** "See the answer" is full width below 520 px, scoped in the page's own style
+  (`.qk-root .qk-last .form-actions button[type=submit]`), like the full-width filled buttons of the pages around it.
+Not taken: opening the calculator in place from a row (with it shut the first view would have no filled button, S18); a
+shared full-width class in core/ui/base.css (global CSS). Tests: tests/uu-u2-quick.test.mjs.
 
 ## Will my savings last? (gap #2, 2026-11-13)
 **By default.** Three boxes: "Saved for retirement" ($), "To take out each month" ($, in today's dollars), "For how many

@@ -1,9 +1,11 @@
-// modules/overview/quick/view.js -- DOM only. "Will my savings last?" answered here in three boxes (gap #2), then the other
-// questions as rows, each opening the page that answers it with ?from=quick so the page shows a way back. Simple first
-// (docs/OPTIONAL.md): one sentence, the plan's own answers, the three boxes, six questions, then "N more questions"; the
-// answer's depth one quiet tap away ("3 more numbers", "The figures", "How this is worked out").
+// modules/overview/quick/view.js -- DOM only. The other questions as rows, each opening the page that answers it with
+// ?from=quick so the page shows a way back, then "Will my savings last?" answered here in three boxes (gap #2; a saved answer
+// comes back above the rows instead). Simple first (docs/OPTIONAL.md): one sentence, the plan's own answers, six questions,
+// then "N more questions", the three boxes; the answer's depth one quiet tap away ("3 more numbers", "The figures", "How this
+// is worked out").
 import { compute, LAST_DEFAULTS, LAST_YEARS, LAST_STOCKS, LAST_FEES } from "./compute.js";
 import { part, parts, rest, choice, detail } from "../../../core/ui/more.js";
+import { withRetireAge, retireAgeWords } from "../dashboard/compute.js";
 
 const STYLE = `
 .qk-root .qk-lede { color: var(--text-2); margin: 6px 0 4px; }
@@ -30,6 +32,7 @@ const STYLE = `
 .qk-root .qk-note a { display: inline-block; min-height: 44px; line-height: 44px; font-weight: 600; }
 .qk-root .qk-lines { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .qk-root .qk-how p { margin: 0; }
+@media (max-width: 520px) { .qk-root .qk-last .form-actions button[type=submit] { width: 100%; } }
 @media (min-width: 720px) {
   .qk-root .qk-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
   .qk-root .qk-two li:nth-last-child(2) { border-bottom: 0; }   /* the last row of each column */
@@ -51,7 +54,11 @@ export function render(root, ctx) {
   const h = ui.h;
   const usable = (key) => { const m = modules.get(key); return !!m && isReady(m) && features.enabled(m) && (ctx.shown ? ctx.shown(m) : true); };
   const off = [...modules.keys()].filter((k) => !usable(k));
-  const d = compute(ctx.plan, { off, today: ctx.fmt.today() });
+  const today = ctx.fmt.today();
+  const d = compute(ctx.plan, { off, today });
+  // the retirement answer names the stopping age it assumes, in the Dashboard's own words (j3-01; uu/u2): "The money lasts if
+  // you stop at 65 and Bo at 62"; "If you stop at 65: it lasts, just"; nobody still working, or "We don't know yet": as it is
+  const answers = d.answers.map((a) => (a.guide !== "retire" ? a : { ...a, headline: retireHeadline(a, ctx.plan, today) }));
   const wrap = h("div", { class: "qk-root" }, h("style", {}, STYLE));
   root.append(wrap);
   const again = () => (typeof ctx.redraw === "function" ? ctx.redraw() : (root.replaceChildren?.(), render(root, ctx)));
@@ -64,15 +71,15 @@ export function render(root, ctx) {
   // 1. what the page is, in one sentence, and the answers the plan already gives (answers are never folded)
   wrap.append(h("section", { class: "card" },
     h("h1", {}, "Get a quick answer"),
-    h("p", { class: "qk-lede" }, d.answers.length ? "Your plan already answers the questions below; for any other, type your own numbers." : "Pick a question and type your own numbers: nothing to set up first."),
-    d.answers.length ? [
+    h("p", { class: "qk-lede" }, answers.length ? "Your plan already answers these; for any other, pick a question below." : "Pick a question below: nothing to set up first."),
+    answers.length ? [
       h("h2", {}, "Your plan already answers"),
       // a row is the question as its title and the answer as one bold line under it; the detail is on the page it opens
       // (p1-14: the answer stood above its question, with three to six lines under it); a long list keeps its first rows (five
       // show all five: the kit folds no fewer than three, and a fold of its own here would be a third part outside the parts
       // card, docs/OPTIONAL.md S2; ud/d3 P13, recorded in the track's design log). The question reads as the other list's
       // titles do, the answer bold under it: one emphasis for both lists
-      ...rest(ctx, { id: "answers", items: d.answers, first: 3, noun: "answers", one: "answer", list: "page-list qk-answers", keep: (a) => !!a.withoutSs, row: (a) => h("li", {}, h("a", { href: a.href, class: "row-link" },
+      ...rest(ctx, { id: "answers", items: answers, first: 3, noun: "answers", one: "answer", list: "page-list qk-answers", keep: (a) => !!a.withoutSs, row: (a) => h("li", {}, h("a", { href: a.href, class: "row-link" },
         h("span", { class: "ic", "aria-hidden": "true" }, a.icon),
         h("span", { class: "body" }, h("div", { class: "t" }, a.title), h("div", { class: "d" }, h("span", { class: "qk-a" }, a.headline))),
         h("span", { class: "qk-chev", "aria-hidden": "true" }, "›")),
@@ -83,16 +90,21 @@ export function render(root, ctx) {
 
   // 2. "Will my savings last?": three boxes, answered here. The line under it says what it leaves out and where the plan
   // counts it: the plan's own answer when it has one, else the steps that set it up (that question's row then goes).
-  const retire = d.answers.find((a) => a.guide === "retire");
+  const retire = answers.find((a) => a.guide === "retire");
   const steps = d.needsFirst.find((n) => n.guide === "retire" && usable("overview/guide"));
   // ("We don't know yet": the plan still needs its savings, so the way on is still to set it up)
   const way = retire ? { href: retire.href, words: retire.verdict === "unknown" ? "Set up my plan" : "See your plan's answer" } : steps ? { href: steps.href, words: "Set up my plan" }
     : usable("retirement/projection") ? { href: "#/retirement/projection", words: "Set up my plan" } : null;
-  wrap.append(...lastPart(ctx, d.last ?? null, way, again));
+  const calc = lastPart(ctx, d.last ?? null, way, again);
 
-  // 3. the other questions with nothing to set up: six, then "N more questions"
-  wrap.append(h("section", { class: "card" }, h("h2", { class: "qk-first" }, "Other quick questions"),
-    ...rest(ctx, { id: "questions", items: [...d.mostAsked, ...d.more], row: (q) => row(q), noun: "questions", one: "question", list: "page-list qk-two" })));
+  // 3. the other questions with nothing to set up: six, then "N more questions". With no answer of the person's own yet they
+  // come before the calculator, so "Pick a question" finds its list first (uu/u2, p1-quick-pick-order); a saved answer
+  // (whatIfs.quickLast) comes back first, above them. The calculator stays open either way: its "See the answer" is the
+  // page's one filled button.
+  const others = h("section", { class: "card" }, h("h2", { class: "qk-first" }, "Other quick questions"),
+    ...rest(ctx, { id: "questions", items: [...d.mostAsked, ...d.more], row: (q) => row(q), noun: "questions", one: "question", list: "page-list qk-two" }));
+  if (d.last) wrap.append(...calc, others);
+  else wrap.append(others, ...calc);
 
   // 4. the questions that need the plan's numbers first, each opening its step-by-step guide
   const needs = d.needsFirst.filter((n) => usable("overview/guide") && !(way && n.href === way.href));
@@ -104,6 +116,19 @@ export function render(root, ctx) {
     ] : null,
     h("button", { type: "button", class: "secondary qk-search", onClick: () => ctx.openSearch?.() }, "Not here? Search by a word"),
     h("p", { class: "qk-foot" }, "Everything stays on your own devices. Nothing goes to the cloud.")));
+}
+
+/** The retirement answer's bold line with the stopping age it assumes (dashboard/compute.js withRetireAge and retireAgeWords,
+ * read only): "The money lasts" as the Dashboard says it; "It lasts, just" and "Runs out in <year>" after the clause, as
+ * withRetireAge puts it before a verdict that is not good ("If you stop at 65: runs out in 2051"); "We don't know yet", or
+ * nobody still working (no clause), unchanged. */
+export function retireHeadline(a, plan, today) {
+  const s = a.headline;
+  if (typeof s !== "string" || !s) return s;
+  if (a.verdict === "on track") return withRetireAge(s, plan, today);
+  if (a.verdict !== "tight" && a.verdict !== "short") return s;
+  const w = retireAgeWords(plan, today).trim();
+  return w ? `${w[0].toUpperCase()}${w.slice(1)}: ${s[0].toLowerCase()}${s.slice(1)}` : s;
 }
 
 /**
