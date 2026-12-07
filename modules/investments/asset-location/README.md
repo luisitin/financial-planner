@@ -16,7 +16,7 @@ Yearly tax drag of a taxable holding = income x (ordinary share x marginal rate 
 One kind of account only: nothing to place, a note says so. The tax on selling in a taxable account to make a swap is not in the saving; the page says to use new money and dividends there.
 
 ## Tests
-`tests/investments.test.mjs`, `module.test.mjs`.
+`tests/investments.test.mjs`, `module.test.mjs`, `tests/uo-o5-plain-tax-words.test.mjs`.
 
 ## Ideas / not yet
 - The foreign tax credit as a bonus for international funds in taxable; state tax; growth-adjusted (Roth) placement.
@@ -32,3 +32,15 @@ The button is chosen by what is missing, as on Allocation (`modules/investments/
 investment account, "Add an investment account ›" straight to Net worth's add form; an account but no fund, "Type your
 first fund ›" to Holdings. The sentence says which: "Start with the account you invest in; then the funds inside it." or
 "Your accounts are in. Now the funds inside them."
+
+## Plain words, names kept (usability review 2026-11-26, p6-jargon and p6-us-lowercase)
+- The first card is a headline and one sentence of about 25 words, from `heroFor` (view.js): "Two swaps could save about
+  $155 a year in tax" / "Today you pay about $461 a year in tax on what your taxable accounts pay out; placed better, the
+  same mix would cost $306." (Sam and Lee). Cases: one kind of account ("Nothing to move between accounts"), no swap or a
+  tie, swaps saving under $50, and swaps worth doing. The one-kind-of-account note is not drawn twice.
+- The rates and the rules of thumb wait in one shut part, "How this is worked out" (core/ui/more.js, status "12% and
+  15%"). Each tax word is said plainly first; the tax form's word ("qualified") once, where the rates are.
+- Kinds keep their names as written inside sentences: `inSentence` (compute.js) lowers only an ordinary first word
+  ("bonds", "real estate (REITs)") and keeps "US stocks".
+- An account whose holdings have no kind on file shows no "Ideal" line for them: `noKind` (compute.js) names the holding
+  ("ACME has no kind yet ..."), with an outlined "Pick a kind for ACME ›" to Holdings' edit form (`?edit=<id>`).

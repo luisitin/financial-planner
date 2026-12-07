@@ -75,3 +75,26 @@ export function compute(plan, params = {}) {
   if (buckets.filter((b) => b.value > 0).length < 2) notes.push("All the holdings sit in one kind of account, so there is nothing to place; the question only arises with both taxable and retirement accounts.");
   return { ready: h.hasData, marginal, floored, gainsRate, buckets, byClass, dragNow, dragIdeal, saving, ideal, now, swaps: swaps.filter((s) => s.amount >= 100), score, notes, total: h.total };
 }
+
+// ---------------------------------------------------------------- words kept as written (usability review 2026-11-26, p6-us-lowercase)
+/**
+ * inSentence(label) -> a kind's name as written, inside a sentence: the first letter lowered only when the first word is
+ * an ordinary word ("Bonds" -> "bonds", "Real estate (REITs)" -> "real estate (REITs)"); a first word in capitals stays
+ * as it is ("US stocks" stays "US stocks"; it read "us stocks").
+ */
+export function inSentence(label) {
+  const s = String(label ?? "");
+  const first = s.split(/\s/)[0] ?? "";
+  if (first.length > 1 && first === first.toUpperCase() && /[A-Z]/.test(first)) return s;
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+/**
+ * noKind(plan, params) -> [{ bucket, id, symbol, name }]: the holdings with no kind on file (all or part of their mix is
+ * "unknown"), each with the kind of account it sits in, so the page names them and taps to Holdings instead of an
+ * "ideal" mix of "Not classified yet". Reads Holdings' compute only; no figure of this page changes.
+ */
+export function noKind(plan, params = {}) {
+  return computeHoldings(plan, params).items
+    .filter((x) => Object.keys(BUCKETS).includes(x.bucket) && x.value > 0 && (x.mix?.unknown ?? 0) > 0)
+    .map((x) => ({ bucket: x.bucket, id: x.id, symbol: x.symbol || x.name || "a holding", name: x.name || "" }));
+}
