@@ -32,6 +32,7 @@ const STYLE = `
 .mr-root .mr-doneword { font-size: var(--fs-xs); font-weight: 600; color: var(--ok); margin-top: 2px; }
 .mr-root .mr-opt { font-weight: 400; color: var(--muted); }
 .mr-root .mr-months { margin-top: 0; }
+.mr-root .mr-count { margin: 6px 0 0; }
 .mr-root .mr-months .field-label { display: block; font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; margin-bottom: 6px; }
 `;
 
@@ -69,7 +70,8 @@ export function render(page, ctx) {
   // ("check-in" never breaks at its hyphen, in the lede as in the heading: ud/d3 P4)
   const ci = () => ui.h("span", { class: "mr-nowrap" }, "check-in");
   const worth = (n) => (n === 1 ? "One thing is" : `${n} things are`);
-  const heroLine = left > 0 ? `${things(left)} left to do${firstWords ? (left === 1 ? `: ${firstWords}` : "") : ""}.${looks} About ten minutes, once a month; it keeps every page in the app up to date.`
+  // (uv/v6: "once a month; it keeps every page in the app" made shorter, so the bar's count line fits the first view's words)
+  const heroLine = left > 0 ? `${things(left)} left to do${firstWords ? (left === 1 ? `: ${firstWords}` : "") : ""}.${looks} About ten minutes; it keeps the whole app up to date.`
     : d.lookLeft ? (d.ended ? [`Everything to do is done. ${worth(d.lookLeft)} worth a look, then finish the `, ci(), " below."] : `Everything to do is done. ${worth(d.lookLeft)} worth a look.`)
     : d.ended ? ["Everything is done. Finish the ", ci(), " below."] : `Everything so far is done. ${monthWord(d.month)} is still going: finish it in early ${d.finishIn}.`;
   const hrefOf = (s) => `#/${s.go[0]}/${s.go[1]}?${new URLSearchParams({ ...(s.query ?? {}), from: "review", review: d.month })}`;
@@ -96,6 +98,8 @@ export function render(page, ctx) {
     d.reviewed ? ui.h("p", { class: "lede" }, d.summary.length ? `${cap(d.summary.join(" · "))}.` : `Checked in on ${long(d.reviewed.at)}.`) : null,
     ui.h("p", { class: d.reviewed ? "muted small" : "lede" }, d.reviewed ? `${d.summary.length ? `Checked in on ${long(d.reviewed.at)}. ` : ""}${d.streak > 1 ? `${d.streak} months in a row. ` : ""}Next check-in: early ${d.nextCheck.when}, for ${monthWord(d.nextCheck.month)}.` : heroLine),
     barAll && !d.reviewed ? ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round((barDone / barAll) * 100)}%` } })) : null,
+    // the bar says what it counts (uv/v6, p1-monthly-month-and-bar): the same two counts it draws
+    barAll && !d.reviewed ? ui.h("p", { class: "muted small mr-count" }, `${barDone} of ${barAll} done`) : null,
     // the first thing left to do, as the line above names it, is the filled button on the first screen: for the month still
     // running (OV-3) and for the month to close (review 2026-11-11 N7), whose Finish button waits outlined until it is done
     // the month's net worth is saved here, in place (p1-12: the step sent the person to the foot of Net worth to find a button)
@@ -134,21 +138,28 @@ export function render(page, ctx) {
   const linksRow = (s) => (s.status !== "todo" || !(s.links ?? []).length ? null : ui.h("div", { class: "mr-quiet" }, ...s.links.map((l) => ui.h("a", { class: "btn secondary small", href: linkHref(l) }, l.label))));
   // the month's net worth, while it is to do, is saved from its own row too (ud/d3 P3: the row opened Net worth with its button
   // 1,900 px down); every other row opens its page
-  const savesHere = (s) => s.id === "net-worth" && s.status === "todo";
+  // while the balances are still to do, the month's net worth is not saved from old balances (uv/v6, j7-nw-before-balances):
+  // the row says it is saved along with them and opens Update my balances, whose own save writes today's totals
+  const balancesOpen = d.steps.some((x) => x.id === "balances" && x.status === "todo");
+  const afterBalances = (s) => s.id === "net-worth" && s.status === "todo" && balancesOpen;
+  const savesHere = (s) => s.id === "net-worth" && s.status === "todo" && !balancesOpen;
   const list = ui.h("ol", { class: "mr-steps" }, d.steps.map((s, i) => {
     const inner = [
       ui.h("span", { class: "mr-num", "aria-hidden": "true" }, s.status === "done" ? "✓" : String(i + 1)),
       // "(optional)" in the line where it is true, no pill (p1-13); a done step: the green tick and the small word "Done" (p1-24)
       ui.h("span", { class: "mr-body" }, ui.h("div", { class: "mr-t" }, s.title, s.status === "skip" && !/^Waits/.test(s.detail) ? ui.h("span", { class: "mr-opt" }, " (optional)") : null),
-        s.status === "done" ? ui.h("div", { class: "mr-doneword" }, "Done") : null, ui.h("div", { class: "mr-d" }, savesHere(s) ? `${s.detail} Tap to save them.` : s.detail)),
+        s.status === "done" ? ui.h("div", { class: "mr-doneword" }, "Done") : null, ui.h("div", { class: "mr-d" }, savesHere(s) ? `${s.detail} Tap to save them.` : afterBalances(s) ? "Saved along with the balances in the step above." : s.detail)),
       ui.h("span", { class: "mr-chev", "aria-hidden": "true" }, "›")];
     return ui.h("li", { class: `mr-step ${s.status}${s.state === "todo" ? " look-todo" : ""}` },
-      savesHere(s) ? ui.h("button", { type: "button", class: "mr-row", onClick: saveNow }, ...inner) : ui.h("a", { href: hrefOf(s) }, ...inner), linksRow(s), quietRow(s));
+      savesHere(s) ? ui.h("button", { type: "button", class: "mr-row", onClick: saveNow }, ...inner) : ui.h("a", { href: hrefOf(afterBalances(s) ? { ...s, go: ["balance", "update"] } : s) }, ...inner), linksRow(s), quietRow(s));
   }));
   const stepsCard = d.reviewed
     ? ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, `Everything in this check-in (${d.steps.length})`), list)
     : ui.h("section", { class: "card" }, ui.h("h2", {}, "The steps"), list);
   if (!finishFirst) root.append(stepsCard);
+  // finishing with steps still to do says so on the button and in its green line (uv/v6, j7-finish-unchecked): true when said
+  const openLeft = !d.reviewed && d.ended && (firstStep || firstLook) && left > 0;
+  const openTitles = d.steps.filter((s) => s.status === "todo").map((s) => `${s.title.charAt(0).toLowerCase()}${s.title.slice(1)}`).join(", ");
   const note = ui.h("textarea", { rows: 3, placeholder: "What happened this month, what to change next month (optional)", "aria-label": "Note" }, d.reviewed?.note ?? d.draftNote ?? "");
   // the month still running: its steps can be done now, the marking waits until it is over
   if (!d.reviewed && !d.ended) root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, `${monthWord(d.month)} is still going`),
@@ -156,8 +167,8 @@ export function render(page, ctx) {
     d.choices[1] && d.choices[1] !== d.month ? ui.row(ui.button((plan.reviews ?? []).some((r) => r.month === d.choices[1]) ? `Open ${monthWord(d.choices[1])}` : `Do the ${monthWord(d.choices[1])} check-in instead`, () => { month = d.choices[1]; store.update(() => {}); }, { class: "secondary" })) : null));
   else root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, d.reviewed ? `${monthWord(d.month)}: checked in` : `Done with ${monthWord(d.month)}?`),
     ui.field("A note for the month", note),
-    ui.row(ui.button(d.reviewed ? "Save the note" : `Finish the ${monthWord(d.month)} check-in`, () => {
-      try { pending = d.reviewed ? ["ok", "Note saved."] : ["ok", `${monthWord(d.month)} check-in finished.`, "finished", d.month]; month = d.month; store.update((draft) => markReviewed(draft, d.month, today, note.value)); }
+    ui.row(ui.button(d.reviewed ? "Save the note" : openLeft ? `Finish with ${left} step${left === 1 ? "" : "s"} left` : `Finish the ${monthWord(d.month)} check-in`, () => {
+      try { pending = d.reviewed ? ["ok", "Note saved."] : ["ok", openLeft ? `${monthWord(d.month)} check-in finished, with ${left === 1 ? "one step" : `${left} steps`} not done: ${openTitles}.` : `${monthWord(d.month)} check-in finished.`, "finished", d.month]; month = d.month; store.update((draft) => markReviewed(draft, d.month, today, note.value)); }
       catch (e) { pending = ["error", `Could not save: ${e.message}. Try again; if it keeps failing, check the connection in Settings.`]; store.update(() => {}); }
     }, { class: d.reviewed || firstStep || firstLook ? "secondary" : null }),
     d.reviewed ? ui.button("Open this month again", () => reopen(d.month, `${monthWord(d.month)} is open again. Finish it when you are ready.`), { class: "secondary" }) : null)));

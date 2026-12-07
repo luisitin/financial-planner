@@ -22,6 +22,25 @@ const STYLE = `
 /** "today", "yesterday", "12 days ago", "about 3 months ago", "not dated" */
 const age = (days) => days === null ? "not dated" : days === 0 ? "today" : days === 1 ? "yesterday" : days < 45 ? `${days} days ago` : days < 365 ? `about ${Math.round(days / 30.4)} months ago` : "over a year ago";
 
+/**
+ * ageHeadline(rows) -> the page's headline: how old the balances are, from compute's own rows (r.days) in the rows' own
+ * age() words, so it never says "from the last month" beside a check-in that calls the same balances three weeks old
+ * (uv/v6: both pages say the age, each keeps its own rule). "All 10 balances were last updated 24 days ago."
+ */
+export function ageHeadline(rows) {
+  const n = rows.length;
+  const dated = rows.filter((r) => r.days !== null && r.days !== undefined);
+  const undated = n - dated.length;
+  if (!dated.length) return n === 1 ? "Your balance has no date yet." : "Your balances have no date yet.";
+  if (undated) return `${undated} of your balances ${undated === 1 ? "has" : "have"} no date yet.`;
+  const days = dated.map((r) => r.days);
+  const lo = age(Math.min(...days)), hi = age(Math.max(...days));
+  const when = (w) => (w === "today" ? "updated today" : `last updated ${w}`);
+  if (n === 1) return `Your balance was ${when(lo)}.`;
+  if (lo === hi) return `All ${n} balances were ${when(lo)}.`;
+  return `Your balances were last updated between ${lo} and ${hi}.`;
+}
+
 export function render(root, ctx) {
   const { ui, fmt, store, plan } = ctx;
   const cur = plan.meta.currency;
@@ -32,17 +51,16 @@ export function render(root, ctx) {
 
   if (!d.count) {
     wrap.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, "Update my balances"),
-      ui.h("p", { class: "lede" }, "Once your accounts are in the plan, this page brings every balance up to date in one go: type today's amounts, save once."),
-      ui.h("p", { class: "muted small" }, "Start by adding your accounts: checking, savings, retirement, the mortgage and cards."),
+      ui.h("h1", {}, "No accounts to update yet."),
+      ui.h("p", { class: "lede" }, "Add your accounts first: checking, savings, retirement, the mortgage and cards; then this page updates every balance in one go."),
       ui.row(ui.h("a", { href: "#/overview/setup", class: "btn" }, "Set up my plan"), ui.h("a", { href: "#/balance/net-worth", class: "btn secondary" }, "Add accounts on Net worth"))));
     return;
   }
 
   const head = ui.h("section", { class: "card" },
-    ui.h("h1", {}, "Update my balances"),
-    ui.h("p", { class: "lede" }, d.stale ? `${d.stale} of your ${d.count} balances ${d.stale === 1 ? "is" : "are"} more than a month old.` : (d.count === 1 ? "Your balance is from the last month." : `All ${d.count} balances are from the last month.`)),
-    ui.h("p", { class: "muted small" }, "Open each account's app or statement and type today's balance. If you leave a box as it is, the app counts that balance as still right today. Save once at the bottom."));
+    // the answer is how old the balances are (the top bar names the page); one sentence says what to do
+    ui.h("h1", {}, ageHeadline(d.rows)),
+    ui.h("p", { class: "lede" }, "Type each balance from its app or statement; a box left as it is counts as still right today."));
   if (pending) {
     const n = ui.notice(pending.kind, pending.text);
     if (pending.kind === "ok") n.append(" ", ui.h("a", { href: "#/balance/net-worth" }, "See net worth ›"));
@@ -101,7 +119,10 @@ export function render(root, ctx) {
     if (!r || !r.saved) { pending = { kind: "error", text: noRate ? `Nothing was saved. ${noRate}` : "Nothing was saved: every box was empty. Type at least one balance, then save." }; return; }
     const kept = r.saved - r.changed - r.corrected;
     const move = r.before && r.netWorth !== null ? (Math.abs(r.netWorth - r.before.netWorth) < 0.5 ? `, the same as on ${fmt.date(r.before.date)}` : `, ${r.netWorth >= r.before.netWorth ? "up" : "down"} ${fmt.money(Math.abs(r.netWorth - r.before.netWorth), cur)} since ${fmt.date(r.before.date)}`) : "";
-    const parts = [r.changed || (!r.corrected && !kept) ? `${r.changed} changed` : null, r.corrected ? `${r.corrected} typing mistake${r.corrected === 1 ? "" : "s"} fixed in the history` : null, kept ? `${kept} still right` : null].filter(Boolean);
+    // every box is counted: an emptied one is not saved, and is said (uv/v6; one passed over for a rate is said below)
+    const emptied = boxes.filter((b) => typed[b.id] === null || typed[b.id] === undefined).length;
+    const parts = [r.changed || (!r.corrected && !kept) ? `${r.changed} changed` : null, r.corrected ? `${r.corrected} typing mistake${r.corrected === 1 ? "" : "s"} fixed in the history` : null, kept ? `${kept} still right` : null,
+      emptied ? `${emptied} left empty and kept as ${emptied === 1 ? "it was" : "they were"}` : null].filter(Boolean);
     const rateSaid = (r.rated ?? []).map((x) => ` The ${currencyName(x.code, 1)} rate is now ${rateMoney(x.to, plan)} (was ${rateMoney(x.from, plan)}).`).join("");
     pending = { kind: "ok", text: `Balances saved for today: ${parts.join(", ")}. Net worth is ${fmt.money(r.netWorth, cur)}${move}.${rateSaid}${noRate ? ` Left as it was: ${noRate}` : ""}`, undo: before };
   };

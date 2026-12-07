@@ -154,3 +154,19 @@ The heading is "Your October check-in" (the year only when the month is not in t
 spending with your budget", with "(optional)" in the line while they are optional (no pill). The month chips sit in their own
 card under the hero with the label "Which month", the older month first. A done step is the green tick and the small word
 "Done" under its title, never gray or struck through.
+
+## Step 2 waits for the balances; the bar's words; finishing with steps open (uv/v6, 2026-12-07; walk j7)
+- **Step 2 while step 1 is to do** (j7-nw-before-balances): the month's net worth is never saved from balances step 1 calls
+  old. While the "balances" step's status is `todo`, the view draws the net-worth step (still `todo` in compute, with its
+  figure) as a plain row: "Saved along with the balances in the step above.", opening Update my balances
+  (`#/balance/update?from=review&review=<month>`, the view's `hrefOf({ ...s, go: ["balance", "update"] })`). That page's
+  `saveAll` writes today's `netWorthHistory` point, so one save finishes steps 1 and 2. Once the balances are fresh, the row
+  saves in place as before ("Tap to save them.", the green line and Undo unchanged). `compute.js` is untouched: its whole
+  output is digested by four invariance tests.
+- **The bar** has a muted line under it, `${barDone} of ${barAll} done`, the two counts the bar draws (p1-monthly-month-and-bar).
+  The hero's sentence is "About ten minutes; it keeps the whole app up to date." (shorter, so the first view keeps its words).
+- **Finishing with steps open** (j7-finish-unchecked): in a month that has ended, with `left = todo - done > 0`, the outlined
+  button reads "Finish with 2 steps left" and its green line "November check-in finished, with 2 steps not done: update the
+  balances, save the month's net worth." (the titles of the `todo` steps, first letters lower-case). With nothing to do
+  left, the button and line are as before ("Finish the October check-in", "October check-in finished."). No pop-up.
+- Tests: `tests/uv-v6-checkin-agree.test.mjs`.

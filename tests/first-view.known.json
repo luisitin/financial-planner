@@ -8,7 +8,7 @@
   "balance/liabilities": {"plan":{"figs":24}},
   "balance/liquidity": {"plan":{"words":200,"figs":7,"boxes":2},"checks":{"S17":1,"S18":1}},
   "balance/net-worth": {"checks":{"S19":1},"hero":50},
-  "balance/update": {"plan":{"boxes":10},"checks":{"S19":1},"hero":50},
+  "balance/update": {"plan":{"boxes":10}},
   "career/benefits": {"plan":{"words":470,"figs":27},"checks":{"S17":6,"S19":3},"hero":60},
   "career/equity": {"empty":{"words":120},"checks":{"S17":12}},
   "career/human-capital": {"plan":{"words":280,"figs":11},"checks":{"S17":1,"S18":3}},

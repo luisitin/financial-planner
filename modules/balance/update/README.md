@@ -99,3 +99,19 @@ F2).
 ## One list of type names (batch ue, track e3, 2026-11-30; p3-realestate-word)
 Each row's type is Net worth's plain name (`typeName`): "A home or land", "Roth (tax-free later)", not "Real estate",
 "Roth IRA / 401(k)"; compute's `typeLabel` is unchanged and still used for a row with no account behind it.
+
+## The headline is the balances' age (uv/v6, 2026-12-07; walk j7)
+The check-in called balances 24 days old "more than three weeks old" (`FRESH_DAYS` 20) while this page said "All 10 balances
+are from the last month." (`STALE_DAYS` 31). Both rules stay; the page now says the age, from compute's own `r.days` in the
+rows' own `age()` words (`ageHeadline(rows)`, exported from view.js):
+- all dated, the same age: "All 10 balances were last updated 24 days ago." ("... were updated today."; one account: "Your
+  balance was last updated 24 days ago.");
+- different ages: "Your balances were last updated between today and 24 days ago.";
+- some undated: "2 of your balances have no date yet."; all undated: "Your balances have no date yet.".
+The h1 "Update my balances" is gone (the top bar names the page); one lede: "Type each balance from its app or statement; a
+box left as it is counts as still right today." The rows' "updated ..." words and amber pills stay.
+The save notice counts every box: an emptied box is not saved and is said ("..., 1 left empty and kept as it was"), so the
+parts add up to the number of balances. With no account: "No accounts to update yet." over "Add your accounts first:
+checking, savings, retirement, the mortgage and cards; then this page updates every balance in one go." and the same two
+buttons. Saving here also finishes the check-in's step 2 (today's totals). Tests: `tests/uv-v6-checkin-agree.test.mjs`;
+`tests/uv-v6-words-back.mjs` puts the old first-card words back for tests/worked-balance-invariance.test.mjs.
