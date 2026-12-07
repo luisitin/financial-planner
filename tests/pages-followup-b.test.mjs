@@ -21,8 +21,8 @@ test("liquidity: a goal named Emergency fund is explained without going in a cir
   const computeOf = await computeOfAll(["overview/next-best-action", "overview/setup"]);
   const r = await renderPage(URL_OF("balance/liquidity"), p, T, { computeOf });
   const t = r.text();
-  assert.match(t, /The money in Ally savings is kept for your "Emergency fund" goal, so it is not counted in the months above\. If you keep that money for emergencies, count it here too\./);
-  assert.match(t, /Yes, count it as my emergency fund If not, leave it as it is\./);
+  assert.match(t, /The money in Ally savings is kept for your "Emergency fund" goal, so it is not counted here\. Counting it, your cash would cover 3 months\./); // uz-z3: the question moved into the first card, with the months it would give
+  assert.match(t, /Yes, count it as my emergency fund/); // uz-z3: "If not, leave it as it is." is gone (no answer writes nothing)
   assert.ok(!t.includes("so that money counts as set aside for the goal, not as your emergency fund"));
   const btn = r.root.all().find((e) => e.tagName === "BUTTON" && /count it as my emergency fund/.test(e.textContent));
   assert.ok(btn, "the button does not name a goal, so it reads right for any goal name");

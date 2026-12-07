@@ -76,6 +76,21 @@ export function compute(plan, params = {}) {
   return { now, nowAll, earmarked, taxOwed, tax, week, later, accounts, expenses, oneOffs, nowAfterOneOffs, runwayMonths, runwayAfterOneOffs, fullRunwayMonths, targetMonths, target, gap, fundedShare, status, warnings, ...waits, ...(range ? { range } : {}) };
 }
 
+/**
+ * ifCounted(plan, params, goalId) -> { now, runwayMonths, status, added }: the answer if that one goal's money were counted as
+ * the emergency fund (its isEmergencyFund set true, as "Yes, count it as my emergency fund" does), worked out by compute() on a
+ * copy of the plan. added = the money the goal was claiming: compute(plan).earmarked less the copy's earmarked (not now less
+ * now, which also moves when this year's tax binds). Pure: the plan is not changed.
+ */
+export function ifCounted(plan, params = {}, goalId) {
+  const base = compute(plan, { ...params, ranges: false });
+  const copy = structuredClone(plan);
+  const g = (copy.goals ?? []).find((x) => x.id === goalId);
+  if (g) g.isEmergencyFund = true;
+  const c = compute(copy, { ...params, ranges: false });
+  return { now: c.now, runwayMonths: c.runwayMonths, status: c.status, added: base.earmarked - c.earmarked };
+}
+
 /** A guess the months rest on: the balance of a cash account, a must-pay bill, a debt's payment (what a month must pay). */
 const CASH_TYPES = new Set(TIERS.now.types);
 export function cushionKeep(e, plan) {

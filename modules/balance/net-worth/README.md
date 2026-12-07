@@ -681,3 +681,14 @@ cent, over every pairing of balance, rate and share tried; Edit saved untouched;
 HSA; "Whose account" hidden while a trust is named and given back when it is cleared; the trust on its own line). The
 writers' tests are in balance/accounts, balance/update and transactions/import; the invariance test is
 tests/worked-balance-invariance.test.mjs.
+
+## One cash figure said one way (batch uz, track z3, 2026-11-26; p3-cash-figures-differ, p3-nw-first-action, j60 item 7)
+- `cashLine()` (same fields) says after the months the same clauses as Emergency fund's "Usable today" tile, all from
+  balance/liquidity `compute()`: "$X more is set aside for goals" (`earmarked`), "$X more is this year's tax, not paid yet"
+  (`taxOwed`, when over $0.50), "$X in all" (`nowAll`, when it differs from `now`). The parts add up: `nowAll = now +
+  earmarked + taxOwed`, the cash total the Balance sheet shows. Family: "covers 0.9 months of the bills you have to pay;
+  $11,500 more is set aside for goals; $15,700 in all".
+- The "2 more numbers" fold says what it holds: "cash and invested".
+- Empty page: h1 "No accounts yet", "Net worth is what you own minus what you owe; add each account with today's balance and
+  this page tracks it over time." and "Start with the big ones; you can add the rest later." (34 words; the kinds are the
+  add form's own choices just below).

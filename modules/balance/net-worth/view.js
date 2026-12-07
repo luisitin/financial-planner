@@ -230,9 +230,9 @@ export function render(root, ctx) {
   const empty = plan.accounts.length === 0;
   if (empty) {
     root.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, "Net worth"),
-      ui.h("p", { class: "lede" }, "Add each account with its current balance. Net worth is simply what you own minus what you owe, and this page tracks it over time."),
-      ui.h("p", { class: "muted small" }, "Start with the big ones: checking, savings, retirement accounts, the mortgage, credit cards. You can add the rest later."),
+      ui.h("h1", {}, "No accounts yet"),
+      ui.h("p", { class: "lede" }, "Net worth is what you own minus what you owe; add each account with today's balance and this page tracks it over time."),
+      ui.h("p", { class: "muted small" }, "Start with the big ones; you can add the rest later."),
     ));
   } else {
     // smart guesses C2 (spec 8.1): a guessed balance that is half or more of either side says so, never as settled fact
@@ -252,7 +252,7 @@ export function render(root, ctx) {
     const liq = cashLine(ctx, d, fmt, cur);
     root.append(ui.h("section", { class: "card", dataset: { nwHero: "" } }, worth,
       ui.h("p", { style: { margin: "12px 0 0" } }, ownOweWords(d, (n) => fmt.money(n, cur))),
-      ui.h("div", { class: "folds", style: { marginTop: "8px" } }, part(ctx, { id: "numbers", kind: "more", n: 2, noun: "numbers", one: "number", body: () => [ui.row(
+      ui.h("div", { class: "folds", style: { marginTop: "8px" } }, part(ctx, { id: "numbers", kind: "more", n: 2, noun: "numbers", one: "number", says: "cash and invested", body: () => [ui.row(
         ui.stat(liq.label, liq.value, liq.sub),
         ui.stat("Invested for later", fmt.money(d.investable, cur), investedLine(d, fmt, cur))),
         liq.href ? ui.h("a", { href: liq.href, class: "small", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "How long your cash would last \u203a") : null] }))));
@@ -1160,5 +1160,9 @@ export function cashLine(ctx, d, fmt, cur) {
   if (!q || typeof q.now !== "number") return { label: "Cash or easy to sell", value: fmt.money(d.liquid, cur), sub: "cash, checking, savings and investments you could sell", href: null };
   const months = q.expenses && typeof q.runwayMonths === "number" ? `covers ${monthsNear(q.runwayMonths, q.targetMonths)} of the bills you have to pay` : null;
   const aside = q.earmarked > 0.5 ? `${fmt.money(q.earmarked, cur)} more is set aside for goals` : null;
-  return { label: "Cash you can use today", value: fmt.money(q.now, cur), sub: [months, aside].filter(Boolean).join("; ") || "cash, checking, savings", href: "#/balance/liquidity" };
+  // the same clauses as Emergency fund's "Usable today" tile, so the parts add up to every cash account (nowAll = now + earmarked
+  // + taxOwed), the total the Balance sheet shows (p3-cash-figures-differ)
+  const tax = q.taxOwed > 0.5 ? `${fmt.money(q.taxOwed, cur)} more is this year's tax, not paid yet` : null;
+  const all = typeof q.nowAll === "number" && Math.abs(q.nowAll - q.now) >= 0.5 ? `${fmt.money(q.nowAll, cur)} in all` : null;
+  return { label: "Cash you can use today", value: fmt.money(q.now, cur), sub: [months, aside, tax, all].filter(Boolean).join("; ") || "cash, checking, savings", href: "#/balance/liquidity" };
 }

@@ -2388,3 +2388,25 @@ test("the numbers drawn: Save today's totals leaves the row as it was, and a pla
   P.draw();
   assert.equal(P.part("totals").hasAttribute("open"), false);
 });
+
+// ---- usability batch uz, track z3 (j60 item 7, p3-nw-first-action, p3-cash-figures-differ) --------------------------------------
+test("uz-z3: the empty page names what is missing in a short card; the fold says what it holds; opening it writes nothing", async () => {
+  const { renderPage, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { compute: liquidityOf } = await import("../liquidity/compute.js");
+  const e = await renderPage(view.href, emptyPlan(), T, { computeOf });
+  const hero = e.root.all().find((x) => x.tagName === "SECTION" && /hero/.test(String(x.className)));
+  assert.equal(textOf(hero.querySelector("h1")), "No accounts yet");
+  assert.match(textOf(hero), /Net worth is what you own minus what you owe; add each account with today's balance and this page tracks it over time\. Start with the big ones; you can add the rest later\./);
+  assert.ok(textOf(hero).split(/\s+/).filter(Boolean).length <= 40, "under the first card's 40 words");
+  const p = emptyPlan();
+  p.accounts = [{ id: "c", name: "Checking", type: "checking", balance: 4200, asOf: T }, { id: "s", name: "Savings", type: "savings", balance: 11500, asOf: T }];
+  p.expenses = [{ id: "rent", name: "Rent", category: "housing", amount: 2000, period: "monthly", essential: true }];
+  p.goals = [{ id: "g", name: "Trip", target: 20000, fundedBy: ["s"], priority: 1 }];
+  const r = await renderPage(view.href, p, T, { computeOf: { ...computeOf, "balance/liquidity": liquidityOf } });
+  const more = r.root.all().find((x) => x.tagName === "DETAILS" && x.dataset.part === "numbers");
+  assert.match(textOf(more.querySelector("summary")), /^2 more numbers cash and invested/);
+  more.setAttribute("open", ""); more.dispatch?.("toggle");
+  assert.equal(r.saved.length, 0, "opening the fold writes nothing");
+  assert.match(textOf(more), /Cash you can use today/);
+  assert.match(textOf(more), /\$11,500 more is set aside for goals; \$15,700 in all/);
+});

@@ -187,3 +187,42 @@ test("S11: after a save only the saved part changes: a months chip writes only t
   // the tiles: what is new only (the months and the target are said once, above)
   assert.doesNotMatch(textOf(root), /Months of bills covered|Emergency fund target|The target is/);
 });
+
+// ---- usability batch uz, track z3 (p3-liquidity-first, j93, p3-empty-pages-heading-sentence) ------------------------------------
+test("ifCounted: the answer with that goal counted as the emergency fund; added is what the goal claimed", async () => {
+  const { ifCounted } = await import("./compute.js");
+  const p = emptyPlan();
+  p.accounts = [{ id: "chk", name: "Checking", type: "checking", balance: 1000 }, { id: "sav", name: "Savings", type: "savings", balance: 5000 }];
+  p.expenses = [{ id: "rent", name: "Rent", category: "housing", amount: 1000, period: "monthly", essential: true }];
+  p.goals = [{ id: "g", name: "Rainy day", target: 5000, fundedBy: ["sav"], priority: 1 }];
+  const d = compute(p, {});
+  const c = ifCounted(p, {}, "g");
+  assert.equal(d.earmarked, 5000);
+  assert.deepEqual(c, { now: 6000, runwayMonths: 6, status: "ok", added: 5000 });
+  assert.equal(p.goals[0].isEmergencyFund, undefined, "the plan is not changed");
+  assert.deepEqual(ifCounted(p, {}, "none"), { now: d.now, runwayMonths: d.runwayMonths, status: d.status, added: 0 });
+});
+
+test("uz-z3: the empty page in one short sentence; the goal question in the first card; one 'More on this' row to Stress tests", async () => {
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const view = new URL("./view.js", import.meta.url).href;
+  const e = await renderPage(view, emptyPlan(), "2026-11-13");
+  assert.match(e.text(), /Add your accounts and your expenses, and this page says how many months of bills your cash would cover\./);
+  assert.ok(e.root.all().some((x) => x.tagName === "A" && x.textContent === "Add your expenses"), "the lede's word matches the button");
+  const p = emptyPlan();
+  p.accounts = [{ id: "chk", name: "Checking", type: "checking", balance: 1000 }, { id: "sav", name: "Savings", type: "savings", balance: 5000 }];
+  p.expenses = [{ id: "rent", name: "Rent", category: "housing", amount: 1000, period: "monthly", essential: true }];
+  p.goals = [{ id: "g", name: "Rainy day", target: 5000, fundedBy: ["sav"], priority: 1 }];
+  const r = await renderPage(view, p, "2026-11-13");
+  const first = r.root.all().find((x) => x.tagName === "SECTION" && /months? covered/.test(x.textContent));
+  assert.match(first.textContent, /The money in Savings is kept for your "Rainy day" goal, so it is not counted here\. Counting it, your cash would cover 6 months\./);
+  const btn = first.all().find((x) => x.tagName === "BUTTON" && x.textContent === "Yes, count it as my emergency fund");
+  assert.match(btn.className, /secondary/, "outlined: the question is not the page's main action");
+  btn.click();
+  assert.equal(r.saved.at(-1).goals[0].isEmergencyFund, true);
+  const rows = r.root.all().find((x) => x.dataset?.links !== undefined);
+  assert.deepEqual(rows.all().filter((x) => x.tagName === "A").map((a) => a.getAttribute("href")), ["#/scenarios/stress-tests"]);
+  // covered: no question
+  p.goals[0].isEmergencyFund = true;
+  assert.doesNotMatch((await renderPage(view, p, "2026-11-13")).text(), /count it as my emergency fund/);
+});

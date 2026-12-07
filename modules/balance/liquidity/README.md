@@ -122,3 +122,25 @@ months, as before."), and "Choose which bills you have to pay". "Enough for now"
 a muted bar. The tiles keep only what is new (Usable today, After one-time costs, Investments you could sell); the tier
 lists are one part "Where the money is" (kind item). The move card's paragraph drops the "(after tax, bills and saving)"
 aside. Figures unchanged; first view 310 words / 18 figures -> 196 / 7.
+
+## One cash figure said one way; the goal question first (batch uz, track z3, 2026-11-26; p3-cash-figures-differ, p3-liquidity-first, j93)
+- `ifCounted(plan, params, goalId) -> { now, runwayMonths, status, added }` (new export, pure): `compute()` of a
+  `structuredClone` of the plan with that one goal's `isEmergencyFund` set true. `added = compute(plan).earmarked -
+  compute(copy).earmarked`, the money the goal was claiming (not `now - now`, which also moves when this year's tax binds:
+  `taxOwed = min(owedNow, nowAll - earmarked)`). A goal id that is not in the plan gives the plan's own answer with `added = 0`.
+  `compute()`'s output is unchanged.
+- The goal question ("The money in Ally savings is kept for your "Emergency fund" goal, so it is not counted here. Counting it,
+  your cash would cover 3 months.") moved from the move card into the first card, in the same grey notice, before the chips;
+  it shows whenever money is set aside and the cushion is not covered. The months are `ifCounted().runwayMonths` said by
+  `monthsNear`; the pill keeps `compute().status` (the plan's own figures; the person has not said otherwise). "If not, leave
+  it as it is." is gone: no answer writes nothing. The goal's amount is not repeated in the notice: the tile under the card
+  says it ("$11,500 more is set aside for goals"), and the first view's figure count may only go down.
+- The "Usable today" tile's line ends with `"<nowAll> in all"` when `nowAll` differs from `now`, so the parts add up to every
+  cash, checking and savings account, the Balance sheet's total: `nowAll = now + earmarked + taxOwed` (family: 4,200 + 11,500
+  = 15,700). Net worth's cash line says the same clauses (balance/net-worth `cashLine`).
+- "More on this" at the foot: one row, "What if I lost my job?" (Stress tests). Never goals/emergency-fund (same title) and
+  never Net worth (the muted line already links it).
+- Empty page: "Add your accounts and your expenses, and this page says how many months of bills your cash would cover."
+- The move card's "keep $568 of it" reads "keep that much of it": the amount is said once, at the start of the sentence.
+- Tests: `tests/uz-z3-cash-one-figure.test.mjs` (every invariance plan: both pages' figure is `compute().now`, the clauses are
+  `earmarked`, `taxOwed`, `nowAll`), this module's tests.

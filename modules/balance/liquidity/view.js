@@ -1,12 +1,12 @@
 // modules/balance/liquidity/view.js -- DOM only. The emergency-fund check: months of bills
 // covered, the target, and every asset account sorted by how fast it turns into cash.
-import { compute, TIERS } from "./compute.js";
+import { compute, ifCounted, TIERS } from "./compute.js";
 import { saveAll } from "../update/compute.js";
 import { cushionLater, monthWords } from "../../overview/next-best-action/compute.js";
 import { monthsNear } from "../../../core/words.js";
 import { typeName } from "../net-worth/compute.js";
 import { anyMoving, decidesWords, registryFrom } from "../../overview/guesses/ranges.js";
-import { choice, part } from "../../../core/ui/more.js";
+import { choice, part, links } from "../../../core/ui/more.js";
 
 // The shell re-renders after store.update, so the confirmation waits here for the next render: { step } (the move saved for).
 let pending = null;
@@ -111,7 +111,7 @@ export function render(root, ctx) {
   if (!d.accounts.length) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "How long could you last?"),
-      ui.h("p", { class: "lede" }, "This page shows how many months of bills the cash you can reach would cover, and whether your emergency fund is big enough. It needs two things: your accounts and your expenses."),
+      ui.h("p", { class: "lede" }, "Add your accounts and your expenses, and this page says how many months of bills your cash would cover."),
       ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add your accounts"), ui.h("a", { class: "btn secondary", href: "#/cashflow/expenses" }, "Add your expenses")),
     ));
     return;
@@ -146,6 +146,24 @@ export function render(root, ctx) {
   // the move card goes right under the fund card: the owner put the fund card first, months as the headline (DESIGN_LOG
   // 2026-09-15, round 13, Finding 2), so the move follows it instead of pushing it down
   let moveCard = null;
+  // a goal that is the emergency fund itself in all but the tick (F-034's opt-in, the same tick as on goals/emergency-fund): the
+  // question goes in the first card, beside the months it would change, with the months it would give (ifCounted, from compute;
+  // p3-liquidity-first). The pill keeps the plan's own figure: the person has not said otherwise yet.
+  const efGoal = d.earmarked > 0 && d.status !== "ok" ? (plan.goals ?? []).find((g) => !g.isEmergencyFund && (EMERGENCY.test(g.name ?? "") || g.icon === "🛟") && (g.fundedBy ?? []).some((id) => d.accounts.some((a) => a.id === id && a.tier === "now"))) ?? null : null;
+  const goalQuestion = () => {
+    if (!efGoal) return null;
+    const c = ifCounted(plan, { today }, efGoal.id);
+    const goalName = String(efGoal.name ?? "").trim();
+    const goalWords = goalName ? `your "${goalName}" goal` : "one of your goals (it has no name)";
+    const goalOwn = goalName ? `the "${goalName}" goal's` : "that goal's";
+    const names = joinAnd((efGoal.fundedBy ?? []).map((id) => d.accounts.find((a) => a.id === id)?.name).filter(Boolean));
+    return ui.h("div", { class: "notice info", dataset: { efGoal: "" }, style: { marginTop: "10px" } },
+      ui.h("p", { style: { margin: 0 } }, `The money in ${names} is kept for ${goalWords}, so it is not counted here.${c.runwayMonths === null ? "" : ` Counting it, your cash would cover ${monthsOf(c.runwayMonths)}.`}`),
+      ui.h("div", { style: { marginTop: "8px" } }, ui.button("Yes, count it as my emergency fund", () => {
+        pending = { step: move?.id, goalId: efGoal.id, text: `Done: ${goalOwn} money now counts as your emergency fund.` };
+        store.update((p) => { const g = (p.goals ?? []).find((y) => y.id === efGoal.id); if (g) g.isEmergencyFund = true; });
+      }, { class: "secondary" })));
+  };
   if (move) {
     const spare = Math.max(0, nba.spare.monthly);
     const essential = d.expenses?.essentialMonthly ?? 0;
@@ -155,11 +173,11 @@ export function render(root, ctx) {
     const claimed = new Set((plan.goals ?? []).filter((g) => !g.isEmergencyFund).flatMap((g) => g.fundedBy ?? []));
     const cash = d.accounts.filter((a) => a.tier === "now" && !claimed.has(a.id));
     const into = cash.find((a) => a.type === "savings") ?? cash[0] ?? null;
-    const efGoal = d.earmarked > 0 ? (plan.goals ?? []).find((g) => !g.isEmergencyFund && (EMERGENCY.test(g.name ?? "") || g.icon === "🛟") && (g.fundedBy ?? []).some((id) => d.accounts.some((a) => a.id === id && a.tier === "now"))) ?? null : null;
     // the cushion grows from the money left over each month, kept in savings rather than spent
     const where = into ? (into.type === "savings" ? `in ${into.name}` : `in ${into.name} and leave it unspent`) : "in a savings account no goal uses";
     const when = !spare ? ` Once the month leaves money over, keep it ${where}.`
-      : spare >= move.gap ? ` This month's leftover covers it: keep ${fmt.money(move.gap, cur)} of it ${where}.`
+      // (the amount is said once, at the start of the sentence: a first view counts each figure it shows)
+      : spare >= move.gap ? ` This month's leftover covers it: keep that much of it ${where}.`
       : ` Keep the ${fmt.money(spare, cur)} left over each month ${where}${move.doneDate ? `, and you are there by about ${monthYear(move.doneDate)}` : ""}.`;
     const boxes = cash.map((a) => ({ a, m: ui.moneyBox({ name: a.id, value: Number(a.balance) || 0, label: `${a.name}: balance` }) }));
     for (const b of boxes) b.m.input.setAttribute("enterkeyhint", "done");
@@ -175,20 +193,13 @@ export function render(root, ctx) {
       boxes.length ? ui.h("p", { class: "small", style: { margin: "12px 0 6px" } }, `When the money is in, type the new balance${cash.length === 1 ? "" : "s"}:`) : null,
       ...boxes.map((b) => ui.h("label", { class: "lq-row" }, ui.h("span", { class: "lq-name" }, b.a.name), b.m.box)),
       boxes.length ? ui.h("div", { style: { marginTop: "12px" } }, ui.h("button", { type: "submit" }, cash.length === 1 ? "Save the new balance" : "Save the new balances")) : ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=savings&back=balance/liquidity" }, "Add a savings account")));
-    const goalName = String(efGoal?.name ?? "").trim();
-    const goalWords = goalName ? `your "${goalName}" goal` : "one of your goals (it has no name)";
-    const goalOwn = goalName ? `the "${goalName}" goal's` : "that goal's";
     moveCard = ui.h("section", { class: "card", "aria-labelledby": "lq-move-h" },
       ui.h("h2", { id: "lq-move-h" }, move.id === "starter" ? "Your next move: one month of bills in cash" : `Your next move: ${d.targetMonths} months of bills in cash`),
       ui.h("p", {}, move.id === "starter"
         ? `${billMoney(move.gap)} more in cash gets you to one month of the bills you have to pay (${billMoney(essential)}${d.waits ? ", by our guesses of them" : ""}).${when}`
         : `${billMoney(move.gap)} more in cash gets you to ${d.targetMonths} months of the bills you have to pay (${billMoney(d.target)}${d.waits ? ", by our guesses of them" : ""}).${when}`),
-      efGoal ? ui.h("div", { class: "notice info", style: { marginTop: "10px" } },
-        ui.h("p", { style: { margin: 0 } }, `The money in ${joinAnd((efGoal.fundedBy ?? []).map((id) => d.accounts.find((a) => a.id === id)?.name).filter(Boolean))} is kept for ${goalWords}, so it is not counted in the months above. If you keep that money for emergencies, count it here too.`),
-        ui.h("div", { style: { marginTop: "8px" } }, ui.button("Yes, count it as my emergency fund", () => {
-          pending = { step: move.id, goalId: efGoal.id, text: `Done: ${goalOwn} money now counts as your emergency fund.` };
-          store.update((p) => { const g = (p.goals ?? []).find((y) => y.id === efGoal.id); if (g) g.isEmergencyFund = true; });
-        }, { class: "secondary" }), ui.h("span", { class: "small", style: { marginLeft: "10px" } }, "If not, leave it as it is."))) : null,
+      // (while the fund card waits on our guesses it has no verdict to sit beside, so the question stays here, as before)
+      calm && d.target ? goalQuestion() : null,
       form);
   }
 
@@ -231,13 +242,16 @@ export function render(root, ctx) {
         : `Your usable cash covers ${monthsOf(d.runwayMonths)} of the bills you have to pay; the plan aims for ${d.targetMonths}. ${fmt.money(d.gap, cur)} more in savings gets you there.`),
       // stage 2 (spec 8.2): a range said in months only from measured spreads, or the one guess that decides it; one quiet line
       stage2 ? ui.h("p", { class: "small muted", "data-decides": "cushion" }, `${stage2.text} `, ui.h("a", { href: stage2.href, class: "lq-link" }, `${stage2.ask} \u203a`)) : null,
+      goalQuestion(),
       d.taxOwed > 0.5 ? ui.h("p", { class: "small" }, `${fmt.money(d.taxOwed, cur)} of your cash is this year's federal tax on what you have earned so far, not paid yet, so it is left out of your emergency fund. `, ui.h("a", { href: "#/taxes/estimated" }, d.tax?.overdue && !d.tax.paidTyped ? `No payments typed yet: type what you paid (if none, ${fmt.money(d.tax.overdue.amount, cur)} is past due)` : d.tax?.overdue ? `${fmt.money(d.tax.overdue.amount, cur)} is past due: pay it now` : d.tax?.nextDue ? `Next payment: ${fmt.money(d.tax.nextDue.amount, cur)} by ${fmt.date(d.tax.nextDue.due)}` : "Estimated payments"), ".") : null,
       targetNote(),
     ));
   }
   if (moveCard) root.append(moveCard);
   root.append(ui.card(null, ui.row(
-    ui.stat("Usable today", fmt.money(d.now, cur), [TIERS.now.desc, d.earmarked ? `${fmt.money(d.earmarked, cur)} more is set aside for goals` : null, d.taxOwed > 0.5 ? `${fmt.money(d.taxOwed, cur)} more is this year's tax, not paid yet` : null].filter(Boolean).join("; ")),
+    ui.stat("Usable today", fmt.money(d.now, cur), [TIERS.now.desc, d.earmarked ? `${fmt.money(d.earmarked, cur)} more is set aside for goals` : null, d.taxOwed > 0.5 ? `${fmt.money(d.taxOwed, cur)} more is this year's tax, not paid yet` : null,
+      // the parts add up to every cash, checking and savings account (nowAll = now + earmarked + taxOwed), the Balance sheet's total
+      Math.abs(d.nowAll - d.now) >= 0.5 ? `${fmt.money(d.nowAll, cur)} in all` : null].filter(Boolean).join("; ")),
     d.oneOffs > 0 ? ui.stat("After one-time costs", fmt.money(d.nowAfterOneOffs, cur), `${fmt.money(d.oneOffs, cur)} of one-time costs are coming up${d.runwayAfterOneOffs !== null ? `: ${monthsOf(d.runwayAfterOneOffs)} of the bills you have to pay after them` : ""}`) : null,
     // (the months and the target are said once, in the card above: p3-liq-first-view took their two tiles out)
     ui.stat(TIERS.week.label, fmt.money(d.week, cur), TIERS.week.desc),
@@ -266,6 +280,8 @@ export function render(root, ctx) {
   }
   if (groups.length) root.append(part(ctx, { id: "where", kind: "item", title: "Where the money is", card: true, body: groups }));
   root.append(ui.h("p", { class: "muted small" }, "Balances come from the accounts on ", ui.h("a", { href: "#/balance/net-worth", class: "lq-link" }, "Net worth"), "."), ui.row(ui.h("a", { href: "#/balance/update", class: "btn secondary" }, "Update my balances")));
+  // one way on (j93): what a lost job would do to this cushion
+  root.append(links(ctx, [{ href: "#/scenarios/stress-tests", ask: "What if I lost my job?", says: "Stress tests" }]));
   // scoped style for the fund headline row and the move's balance boxes
   root.append(ui.h("style", {}, ".fund-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; } .fund-head .pill { margin-top: 6px; } .lq-links { display: flex; flex-direction: column; } .lq-link { display: inline-flex; align-items: center; min-height: 44px; } .lq-row { display: block; margin-top: 8px; } .lq-name { display: block; font-weight: 600; margin-bottom: 4px; } [data-aim] [data-choice='aim'] .chip { min-width: 56px; justify-content: center; }"));
 }
