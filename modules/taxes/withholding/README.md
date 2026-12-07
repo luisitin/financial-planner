@@ -4,7 +4,7 @@
 **Purpose:** Whether your paychecks are taking out enough federal tax: the refund or bill in April, and the W-4 change that fixes it.
 
 ## Inputs
-`taxes.withholding` (`{ self: { perPaycheck, period }, partner: { perPaycheck, period } }`), `taxes.thisYear.withheld` (so far this year, typed on the Federal estimate page; `withheldTyped` true when it was saved with a figure, so a typed 0 counts as typed), `taxes.estimated.paid`, `taxes.priorYear`, everything the Federal estimate reads.
+`taxes.withholding` (`{ self: { perPaycheck, period }, partner: { perPaycheck, period } }`), `taxes.thisYear.withheld` (so far this year, typed on the Federal estimate page or in this page's paycheck boxes since ut/t7; `withheldTyped` true when it was saved with a figure, so a typed 0 counts as typed), `taxes.estimated.paid`, `taxes.priorYear`, everything the Federal estimate reads.
 
 ## Outputs
 `withholding` (`projectedWithholding`: so far + per paycheck x paychecks left; the whole year at the per-paycheck rate when "so far" is blank; per person), `totalTax`, `balance` (+ owe, - refund), `verdict` (about right / owe / refund / unknown), `harbour` (`safeHarbour`), `penaltyRisk`, `suggestion` (add X per paycheck on W-4 Step 4(c); or the Step 3 / 4(b) amount that ends a big refund). With an amount so far but no paycheck figure and a bill ahead, it says the paycheck figure is missing ("No paycheck figure is typed yet...") and points to the paycheck form or, for pay with no tax taken, Estimated payments; until 2026-10-31 it said "Nothing is withheld from a paycheck", which the person never said (found by the step-by-step guides' third review).
@@ -327,3 +327,63 @@ it gives no April figure. Formulas and hand-worked figures: `modules/taxes/feder
 
 A year with nothing withheld reads "nothing withheld yet" (and on a return of its own, "nothing withheld from ... pay
 yet"), never "$0 withheld over the year".
+
+## Never more than half a paycheck, and the question first (usability review 2026-12-07, batch ut/t7)
+Findings p9-wh-headline, p9-wh-hidden-input, p9-wh-wrong-audience, the Withholding part of p9-est-vs-owe, kit j47 item 4 and
+j76 item 4. The invented family read "Ask Ana's work to take out $5,254 more per paycheck / One paycheck is left this year."
+on 2026-12-07: the whole April bill on one paycheck that takes home about $2,888.
+
+**Formula** (compute.js, additions only: `CATCH_UP_SHARE`, `paycheckShare`):
+- `paycheckShare(plan, who, extra, { today })` -> `{ net, share }` | null. `net` is the earner's take-home per paycheck on
+  the Paycheck page (`cashflow/paycheck` compute, `people[i].net`, matched on `personId`, then on `key`);
+  `share = extra / net`. null when the earner has no paycheck there (a pension, or a plan the Paycheck page cannot read) or
+  `net` is under 1. Family on 2026-11-13: Ana's net 2,887.74 every two weeks; extra 1,752 (`estimate.suggestion.perPaycheck`
+  = ceil(5,253.01 / 3)); share 0.61.
+- The page's case **tooBig**: one return, an add, and `share > CATCH_UP_SHARE` (0.5). The headline is then the April bill,
+  the Federal estimate's own words and figure (`estimate.balance`, which `taxAnswer` gives the Federal estimate): "You would
+  owe about $5,253 in April (our estimate)"; under it "That would be $1,752 more from each of Ana's three paychecks left,
+  over half of each." (one left: "That would take all $5,253 from Ana's one paycheck left, more than half of it.") and
+  "From January, ask for about $203 more a paycheck; pay this year's bill when you file." (`suggestion.january`; with no
+  January figure, "Pay this year's bill when you file."). Under the buttons one quiet link, "Paying in April can bring a small
+  charge: see Estimated payments ›". "Get a new W-4 form ›" stays the filled button and "Print what to write" outlined; Make
+  this exact says "To cover 2027, put about $203 in Step 4(c), "extra withholding", from January."
+- At most half (or no paycheck to measure, as a pension) the words are as before, the headline included: "Ask Ana's work to
+  take out $X more per paycheck", X being `suggestion.perPaycheck`, rounded up so the extra clears the bill; Step 4(c) in
+  Make this exact and on the print sheet say the same figure.
+
+**Builder's choices.** One half: more than half of a paycheck's take-home is too much to ask of one paycheck (rent and food
+come out of the same pay); paying the rest at filing time costs at most a small underpayment charge, which the quiet link
+explains. The owner may tune `CATCH_UP_SHARE`. The print sheet (`w4Sheet`, unchanged) still writes this year's Step 4(c)
+figure for a person who chooses to catch up from pay anyway.
+
+**The question first.** When Estimated payments' `asksFirst` holds (nothing withheld or paid typed, nothing seen from pay,
+no self-employment tax: the retired couple), the first card is the Federal estimate's question: `ASK` ("Has any tax been
+taken out of your income this year?"), `ASK_LEDE`, the chips "Yes, I'll type it" (opens What a paycheck withholds in place,
+the cursor in "Federal tax withheld so far this year" when there are no wages; writes nothing) and "No, none" (saves
+`taxes.thisYear.withheld` 0 with `withheldTyped` true, as Estimated payments does; the green line "Saved: nothing withheld
+this year." with Undo), and the Tax for the year tile; no filled button (`data-no-filled="asking"`), no paycheck notice.
+
+**No tax taken from pay** (income, nothing seen from pay, no wages, not asking): after "No, none", "No tax is taken out of
+your income, so you pay it yourself" with "You said no tax was taken out. Change"; self-employment income not said
+(the freelancer), "Tax on self-employment income is paid by you, not by an employer" (never "no tax is taken out" for a
+person who has not said so). Both: "About $1,839 of federal tax for 2026 is still to pay if nothing else is taken out:
+Estimated payments says how much is due now and when." (`estimate.balance`), and the filled "Work out the payments ›".
+
+**What a paycheck withholds** holds "Federal tax withheld so far this year" (the Federal estimate's own box, saved as its
+figures part saves it, `withheld: v ?? 0`, `withheldTyped: v !== null`, in the same update as the paycheck figures: a save
+here changes the Federal estimate's answer). Its line reads "From the latest pay stub. Leave "withheld so far" blank and the
+page counts the whole year at this rate." It opens on its own while the plan has wages, nothing typed and nothing worked
+out from pay; the hero's button is then outlined, so its Save is the one filled button. The compute note now ends "... under
+What a paycheck withholds.".
+
+**First card, nothing to change** (j47 item 4): "Our estimate from your pay (Riley about $96 a paycheck): type the "Federal
+income tax" figure from a pay stub under What a paycheck withholds to make it exact." (renterDebt: 39 words, was 42). Under
+Make this exact the line is as before.
+
+**More on this** (j76 item 4, S17): "What does one paycheck take out?" over "Paycheck"; "What if no tax comes out of my pay?"
+over "Estimated payments".
+
+Tests: `tests/ut-t7-withholding-answer.test.mjs` (every state's words, tooBig on both clocks, the fits case,
+`paycheckShare`'s cases, the April dollars against `taxAnswer` and the Federal estimate's headline, the chips and Undo, the
+new box and the Federal estimate reading it, one filled button or the asking mark, S17, the first card at most 40 words).
+

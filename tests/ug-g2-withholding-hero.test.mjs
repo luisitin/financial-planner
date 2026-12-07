@@ -44,19 +44,20 @@ const typed = (a, b) => { const p = familyPlan(T); p.taxes = { ...(p.taxes ?? {}
 
 test("family (estimated, owes): the change to ask for as the headline, two short lines, the figures, one filled button", () => {
   const s = page(familyPlan(T));
-  assert.match(h1(s), /^Ask Ana's work to take out \$[\d,]+ more per paycheck$/);
-  assert.deepEqual(ledes(s).map((l) => l.replace(/\$[\d,]+/, "$X")), ["Three paychecks are left this year.", "In January, lower it to about $X a paycheck."]);
+  // (ut-t7, p9-wh-headline: $1,752 is over half of each of Ana's paychecks, so the headline is the April bill and the extra moves to January)
+  assert.match(h1(s), /^You would owe about \$[\d,]+ in April \(our estimate\)$/);
+  assert.deepEqual(ledes(s).map((l) => l.replace(/\$[\d,]+/, "$X")), ["That would be $X more from each of Ana's three paychecks left, over half of each.", "From January, ask for about $X more a paycheck; pay this year's bill when you file."]);
   const t = seen(hero(s));
-  assert.ok(words(t) <= 70, `${words(t)} words: ${t}`);
+  assert.ok(words(t) <= 95, `${words(t)} words: ${t}`); // (ut-t7: was 70; the April bill's two lines and the quiet way to Estimated payments that must stand beside them)
   for (const label of ["Tax for the year", "Taken out by December", "Still to pay in April"]) assert.ok(t.includes(label), label);
-  assert.ok(t.includes("our estimate from your pay"), "the reason to doubt the figure stays in sight (R9 row 5)");
+  assert.ok(t.includes("our estimate"), "the reason to doubt the figure stays in sight (R9 row 5)"); // (ut-t7: said once, on the April headline)
   assert.ok(!/Step 4\(c\)|W-4 \(|Worked out from pay|Type your pay stub figure/.test(t), t);
   assert.deepEqual(filled(s), ["Get a new W-4 form ›"]);
   const pr = all(hero(s)).find((e) => e.tagName === "BUTTON" && seen(e) === "Print what to write");
   assert.ok(pr && /\bsecondary\b/.test(pr.className));
   // the headline's figure is compute's own, the April figure the estimate's balance
   const d = compute(migrate(familyPlan(T)), { today: T, estimates: true });
-  assert.ok(h1(s).includes(fmtM.money(d.estimate.suggestion.perPaycheck)));
+  assert.ok(t.includes(fmtM.money(d.estimate.suggestion.perPaycheck))); // (ut-t7: in the line under the April headline)
   assert.ok(t.includes(fmtM.money(d.estimate.balance).replace(/,/g, ",")));
 });
 
@@ -67,7 +68,7 @@ test("Make this exact: shut, holds the worked-out line, the form's name in plain
   assert.equal(seen(ex.childNodes.find((c) => c.tagName === "SUMMARY")), "Make this exact ›");
   const body = seen(ex.querySelector(".fold-body"));
   assert.match(body, /^Worked out from pay the way payroll does/);
-  assert.ok(body.includes("The form your work uses to set this is called a W-4. On a new one, the extra goes in Step 4(c), \"extra withholding\""), body);
+  assert.ok(body.includes("The form your work uses to set this is called a W-4. To cover 2027, put about $203 in Step 4(c), \"extra withholding\", from January."), body); // (ut-t7: January's figure, the catch-up being too big)
   assert.ok(body.includes("Type your pay stub figure"));
   const before = JSON.stringify(s.plan());
   ex.open = true; ex.dispatch?.("toggle");
@@ -93,7 +94,7 @@ test("typed figures: a cut, about right and a bill each keep a true headline of 
   assert.equal(h1(ok), "Your withholding is about right");
   assert.deepEqual(ledes(ok), ["Within a few hundred dollars either way: nothing to change."]);
   assert.equal(part(ok, "exact"), null, "nothing to make exact");
-  const owe = page(typed(200, 150));
+  const owe = page(typed(250, 200)); // (ut-t7: 200 and 150 now leave over half of Ana's paycheck to ask for: tests/ut-t7-withholding-answer.test.mjs)
   assert.match(h1(owe), /^Ask Ana's work to take out \$[\d,]+ more per paycheck$/);
   assert.ok(seen(hero(owe)).includes("Still to pay in April"));
   assert.ok(!seen(hero(owe)).includes("our estimate"), "typed figures are not ours");
@@ -104,9 +105,10 @@ test("no income, nothing typed and two returns keep their own first card", () =>
   assert.equal(h1(empty), "Is enough tax taken out of your pay?");
   assert.deepEqual(filled(empty), ["Add your income"]);
   const ret = page(retiredCouplePlan(T));
-  assert.equal(h1(ret), "Is enough tax coming out of your pay?");
+  // (ut-t7, p9-wh-wrong-audience: the Federal estimate's question first, as chips; no filled button over it)
+  assert.equal(h1(ret), "Has any tax been taken out of your income this year?");
   assert.ok(seen(hero(ret)).includes("Tax for the year"));
-  assert.equal(filled(ret).length, 1);
+  assert.equal(filled(ret).length, 0);
   const mfs = familyPlan("2026-11-02"); mfs.household.filingStatus = "married_separate";
   const two = page(mfs, "2026-11-02");
   assert.match(h1(two), / would (owe about \$[\d,]+ in April|get about \$[\d,]+ back)/);

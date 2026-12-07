@@ -405,7 +405,7 @@ export function compute(plan, params = {}) {
   // a retiree living on IRA withdrawals read "No income on file" beside 6,953 of tax)
   const hasIncome = yt.known.hasIncome;
   if (!hasIncome) notes.push("No income on file yet: add it on the Income page or type it on the Federal estimate page.");
-  if (!wh.hasSetup && hasIncome) notes.push("Type the federal tax taken from one paycheck (the \"Federal income tax\" line on the stub) below, and what has been withheld so far this year on the Federal estimate page.");
+  if (!wh.hasSetup && hasIncome) notes.push("Type the federal tax taken from one paycheck (the \"Federal income tax\" line on the stub) under What a paycheck withholds.");
   // the best answer the plan has: the typed figures, else withholding estimated from pay (`estimate`); `balance` and `verdict`
   // above stay on the typed figures only (the answer key checks them), the page leads with `estimate`
   const est = withholdingEstimate(plan, params, yt.known);
@@ -472,6 +472,34 @@ export function taxAnswer(plan, params = {}) {
   return { year: d.year, totalTax: d.totalTax, creditsBack: d.creditsBack, seTax: d.seTax, seOwn: d.seOwn, projected: d.estimate.projected, from: d.estimate.from, paid: d.estimatedPaid + d.estimate.otherPaid, balance: d.estimate.balance, verdict: d.estimate.verdict, effectiveRate: d.effectiveRate, people: d.estimate.people, returns: d.estimate.returns ?? null, ...(d.partners ? { partners: d.partners } : {}),
     // stock vesting this year: what the employer holds back from it, inside `projected` (withholdingEstimate; round 8)
     ...(d.estimate.stock > 0 ? { stock: d.estimate.stock } : {}) };
+}
+
+/**
+ * The most of one paycheck's take-home the page asks a person to give up to catch up this year's bill (usability review
+ * 2026-12-07, p9-wh-headline: the family was told to ask for $5,254 more on one paycheck that takes home about $2,888).
+ * Over this share, the page says the April bill instead and moves the extra to January. A judgement, for the owner to tune
+ * (README, Builder's choices).
+ */
+export const CATCH_UP_SHARE = 0.5;
+
+/**
+ * paycheckShare(plan, who, extra, params) -> { net, share } | null: what `extra` more withheld per paycheck is of the earner's
+ * take-home per paycheck. `who` is an earner as withholdingEstimate lists them ({ key, personId, name }); `net` is that
+ * earner's take-home per paycheck on the Paycheck page (computePaycheck: matched on personId, then on key).
+ *   share = extra / net
+ * null when the earner has no paycheck there (a pension, or a plan the Paycheck page cannot read) or net is under 1.
+ */
+export function paycheckShare(plan, who, extra, params = {}) {
+  if (!who) return null;
+  let pc = null;
+  try { pc = computePaycheck(plan, params); } catch { pc = null; }
+  if (!pc?.ready) return null;
+  const people = pc.people ?? [];
+  const p = (who.personId !== null && who.personId !== undefined ? people.find((x) => x.id === who.personId) : null)
+    ?? (who.key ? people.find((x) => x.key === who.key) : null);
+  const net = Number(p?.net);
+  if (!p || !(net >= 1)) return null;
+  return { net, share: (Number(extra) || 0) / net };
 }
 
 /** The IRS page for Form W-4 (the form and its instructions). */

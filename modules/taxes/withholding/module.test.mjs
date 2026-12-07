@@ -723,7 +723,8 @@ test("gap #30 / opt C12: the answer, its sentence and one filled button first; P
   const s = page30(famOf(T13));
   const t = seen30(s.root);
   // (ug-g2, p9-withholding-hero-wall: the thing to do as the headline, the year's figures in the first card, the rest under Make this exact)
-  assert.match(t, /^Ask Ana's work to take out \$[\d,]+ more per paycheck Three paychecks are left this year\. In January, lower it to about \$[\d,]+ a paycheck\. /);
+  // (ut-t7, p9-wh-headline: over half of each paycheck to ask for, so the April bill and January's ask)
+  assert.match(t, /^You would owe about \$[\d,]+ in April \(our estimate\) That would be \$[\d,]+ more from each of Ana's three paychecks left, over half of each\. From January, ask for about \$[\d,]+ more a paycheck; pay this year's bill when you file\. /);
   assert.deepEqual(filled30(s.root).map((e) => e.textContent.trim()), ["Get a new W-4 form ›"]);
   const pr = button30(s.root, "Print what to write");
   assert.ok(pr && /\bsecondary\b/.test(pr.className), "an outlined button");
@@ -758,7 +759,7 @@ test("S11: after a save only the saved part changes: What a paycheck withholds a
   const before = openOf(s.root);
   // (ug-g2: the headline is the thing to do; the green line still names the April answer)
   assert.deepEqual(before, { exact: false, paycheck: false, how: false });
-  const head = seen30(s.root).match(/^Ask Ana's work to take out \$[\d,]+ more per paycheck/)[0];
+  const head = seen30(s.root).match(/^You would owe about \$[\d,]+ in April \(our estimate\)/)[0]; // (ut-t7: the April headline)
   const f = part30(s.root, "paycheck").querySelector("form");
   f.querySelector('[name="selfPer"]').value = "900";
   f.querySelector('[name="partnerPer"]').value = "700";

@@ -20,6 +20,7 @@ import * as phone from "../qa/fixtures/phone-households.mjs";
 import * as round8 from "../qa/fixtures/round8-households.mjs";
 import { compute as federal } from "../modules/taxes/federal/compute.js";
 import { compute as withholding, withholdingEstimate } from "../modules/taxes/withholding/compute.js";
+import { withholdingWordsBack } from "./ut-t7-words-back.mjs";
 import { compute as capitalGains } from "../modules/taxes/capital-gains/compute.js";
 import { compute as taxLots } from "../modules/investments/tax-lots/compute.js";
 import { compute as contributions } from "../modules/retirement/contributions/compute.js";
@@ -73,7 +74,7 @@ function figures(plan) {
   const p = () => structuredClone(plan);
   return {
     federal: run(() => federal(p(), { today: T })),
-    withholding: run(() => withholding(p(), { today: T })),
+    withholding: run(() => withholdingWordsBack(withholding(p(), { today: T }))), // (ut-t7: the paycheck note's old words back before the digest)
     withholdingEstimate: run(() => withholdingEstimate(p(), { today: T })),
     capitalGains: run(() => capitalGains(p(), { today: T })),
     taxLots: run(() => taxLots(p(), { today: T })),

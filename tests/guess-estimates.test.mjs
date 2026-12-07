@@ -61,7 +61,8 @@ test("Withholding check's page says the estimate in its headline and how it is w
   const p = familyPlan(T);
   const both = await draw(p);
   // (ug-g2, p9-withholding-hero-wall: the headline is the thing to do, and the estimate is said on the figure it rests on, in the first card)
-  assert.match(both, /^ ?Ask Ana's work to take out \$[\d,]+ more per paycheck .* Taken out by December our estimate from your pay /);
+  // (ut-t7, p9-wh-headline: the April bill is the headline, "(our estimate)" on it, as the Federal estimate says it)
+  assert.match(both, /^ ?You would owe about \$[\d,]+ in April \(our estimate\) .* Taken out by December estimated from your pay /);
   assert.doesNotMatch(both, /likely/);
   assert.match(both, /Worked out from pay the way payroll does \(Ana about \$[\d,]+ a paycheck, Bo about \$[\d,]+ a paycheck\)\. Type the "Federal income tax" figure/);
   assert.equal(both.match(/our estimate/gi).length, 1, "said once");
