@@ -282,3 +282,36 @@ path, the start day stamped once and again only on request, the page's row, its 
 - "When each debt ends" numbers its rows (the calendar picture read "JUL 17"); one debt: no orders anywhere (status "the sums").
 - With amounts hidden a preset stays readable ("+50 dollars: ..., saves $•••"). The empty page: two short sentences and one
   button to the short debt form with the way back here.
+
+### One move under the plain answer (uz-z2, job j137, 2026-12-07)
+Findings j1-payoffhead, j1-savebtn, p4-payoff-headline-mortgage, p4-payoff-chip-vs-headline, p4-payoff-saveplan-no-undo, kit j84.
+The headline stays what is true if nothing changes (design log 2026-11-26); what is around it changed. View only: compute.js
+and every export are untouched.
+- **The lede says the case.** With no plan saved, no extra, no aim and no one-time payment: "$70 a month, as you pay now:
+  5 years and $1,658 of interest." (the walk's one card, $2,500) (`heroWords` keeps its words for a saved plan and the printed sheet). Under the plain case
+  with three or more debts one sentence more: "First paid off: Visa card, in July 2028." (`ownWay`'s debts, soonest first).
+- **The offer** is one move with one commit. "Put $480 a month on Credit cards" (two or more: "on the costly debts"), then
+  "Of the $487 left over each month after tax, bills and saving, put $480 on top of the required payments: Credit cards gone by
+  about May 2027 instead of December 2031, with ... less interest. Then the $480 is free again for your next step." The left-over
+  is Next best action's `spare.monthly` as other pages show it; the amount is `offer().amount` (floored to $10), the date
+  `offer().soon`: never a second computation. A name the person typed is said bare (no "the", no "is"); two or more targets
+  are "the N costly debts". The button is the filled "Save plan: $480 a month" (it writes `debtPlan = { extra, order, targets }`
+  and `startedAt`, as "Use $480 a month" did) through `ui.undoable`, so its green line "Plan saved: $480 a month on Credit cards
+  until it is paid off." has an Undo. Its words start "Save plan", so the guide's step "Your debts" still finds it.
+  While the offer is drawn there is no plain Save plan beside it, and the chips card is one shut part "Pick another amount ·
+  3 amounts" (id `amounts`; opening it writes nothing). Any tap saves a plan, which ends the offer, and the card is drawn open.
+- **Chips read against a date on the row.** With an extra above 0 saved, "None" says its month from
+  `extraEffect(plan, { amount: 0 })` ("None: Jan 2031", the invented renter); with none saved it stays "None" (the headline says
+  it). Each chip's "saves" is still against no extra. A saved extra that is not 50, 100 or 200 is a chip in amount order
+  (`chipWords`), lit in place: never "Yours: $480" after "+$200".
+- **"When each debt ends"** with a plan saved (not the plain case) and two or more debts: by end month, soonest first, a debt
+  that never ends last, under "Soonest first.", so the number is the order they end. "My own order" and the three orders keep
+  the order paid. The plain case keeps "Each on its own payment, as you pay now."
+- **Save plan's green line** has an Undo (as the chips have); its words are unchanged.
+- **One filled button in every household.** With a plan saved and neither the savings card nor the offer drawn, the hero is
+  marked `data-no-filled="chips"`: the one-tap extras are the page's actions (design log 2026-11-26 "One-tap extras").
+- **More on this**: each row names its page as the menu does (`ctx.modules.get(id).title`, the literal as fallback): Credit
+  cards, Mortgage, What lenders see; beside the offer "Where else could the spare money go?" (What to do with spare money) comes
+  first and three rows show, else two (the family's first view stays inside its words). Under the plain case with three or more
+  debts the line before the chips reads "Each of these also keeps the finished payments going, as above." (shorter, same reason).
+- Tests: `tests/uz-z2-payoff.test.mjs`.

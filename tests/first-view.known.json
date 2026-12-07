@@ -26,7 +26,6 @@
   "debt/credit-cards": {"plan":{"words":280,"figs":35},"checks":{"S17":2,"S18":2}},
   "debt/credit-score": {"checks":{"S17":4}},
   "debt/mortgage": {"plan":{"boxes":2}},
-  "debt/payoff": {"checks":{"S17":4,"S18":1}},
   "debt/refinance": {"plan":{"boxes":4}},
   "estate/digital": {"empty":{"words":130}},
   "estate/documents": {"plan":{"words":370},"empty":{"words":270},"checks":{"S19":4},"hero":50},

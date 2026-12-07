@@ -434,7 +434,8 @@ test("gap #3 page: the first view is the answer, the box and each debt's month (
   // d2 items 3 and 8: three figures in the hero; the row's number (d2-P12: a calendar picture read "JUL 17"), never a green
   // tick, beside a debt still owed; the order under "How this is worked out"
   assert.match(first, /^Debt-free by July 2030 \$720 a month: 3 years 8 months and \$7,799 of interest\./);
-  assert.match(first, /When each debt ends 1 Visa card August 2029 2 Store card November 2029 3 Mastercard April 2030 4 Car loan July 2030/);
+  // (uz-z2, j137: with a plan saved the list says it is soonest first; the rows and their order are as before)
+  assert.match(first, /When each debt ends Soonest first\. 1 Visa card August 2029 2 Store card November 2029 3 Mastercard April 2030 4 Car loan July 2030/);
   assert.match(first, /One-time payments none yet › How this is worked out 3 orders ›/);
   // moved, not deleted: the three orders, each debt's figures and the baseline are inside "How this is worked out"
   assert.ok(!/The three orders, same money|interest to come|If you pay nothing more/.test(first));
@@ -449,7 +450,8 @@ test("gap #3 page: the first view is the answer, the box and each debt's month (
   const words = first.split(" ").filter((w) => /[A-Za-z0-9]/.test(w)).length;
   assert.ok(words <= 160, `${words} words`);   // 239 before (the select's three choices are counted here; a phone shows one)
   // More on this: two questions that fit these debts
-  assert.match(first, /More on this What does paying only the minimum on a card cost\? › How would a lender see these debts\? ›$/);
+  // (uz-z2, j137, kit j84: each row now names its page, as the menu does)
+  assert.match(first, /More on this What does paying only the minimum on a card cost\? Credit cards › How would a lender see these debts\? What lenders see ›$/);
 });
 
 test("gap #3 page: add a lump sum inside the part: it is saved with its month, the part stays open, the green line names the new date", async () => {

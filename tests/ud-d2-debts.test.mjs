@@ -117,7 +117,8 @@ test("item 2: the plain case is each debt on its own payment; the move keeps eac
 test("item 2: the family's page leads with the plain case and offers the move with Save plan; once saved, the plan's month", async () => {
   const pg = await renderPage(PAYOFF, familyPlan(T), T);
   const t = pg.text();
-  assert.match(t, /^All paid off by January 2046 \$2,790 a month, as you pay now: \$192,984 of interest to come\. Pay them off sooner without paying more than today Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and \$67,514 less interest\. Save plan/);
+  // (uz-z2, j137 "Pay off debts: one move under the plain answer": the lede now names the first debt paid off)
+  assert.match(t, /^All paid off by January 2046 \$2,790 a month, as you pay now: \$192,984 of interest to come\. First paid off: Visa card, in July 2028\. Pay them off sooner without paying more than today Once a debt is paid off, keep paying its payment onto the next one: debt-free by March 2039 and \$67,514 less interest\. Save plan/);
   assert.match(t, /When each debt ends Each on its own payment, as you pay now\. 1 Visa card July 2028 2 Car loan February 2030 3 Mortgage January 2046/);
   assert.ok(!/here because, as the other debts are paid off/.test(t), "the small print is the move now");
   pg.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Save plan").dispatch("click");
@@ -282,7 +283,7 @@ test("d2-P5, d2-G4, d2-P6: once a plan is saved there is no Save plan; None stay
   chipStarting(P, /^\+\$100: /).dispatch("click");
   assert.equal(P.plan.debtPlan.extra, 100);
   assert.equal(P.button("Save plan"), undefined, "nothing left for it to do");
-  P.chip("None").dispatch("click");
+  P.chip("None: Jun 2031").dispatch("click");   // (uz-z2, j137: with an extra saved, None says its month)
   assert.equal(P.plan.debtPlan.extra, 0);
   assert.equal(P.chip("None").getAttribute("aria-pressed"), "true");
   assert.ok(!P.all().some((e) => e.tagName === "BUTTON" && /^Yours: /.test(textOf(e))), "no lit 'Yours: $0'");
