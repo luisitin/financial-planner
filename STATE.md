@@ -9,10 +9,31 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 11:45 UTC (newest)**
+**Update 2026-12-07 12:12 UTC (newest)**
+
+- Third planning run done (workflow w4gq5tspq): insest, setup, debt, retA, scen gave 19 more jobs, j130 to j148, appended to
+  `$SP/uxb/plan/plan4.json` with `add.py ... C` (51 jobs in the plan now; raw output `$SP/uxb/plan4/raw-C.json`, owner items and later in
+  `$SP/uxb/plan4/notes-C.json`; one flag: j148 "CHECK: title", look before batching it). Severity 4: j130 Auto, home, umbrella, j131
+  Cash-value model, j132 Gifting + Expected inheritance, j133 Health plan compare, j134 Digital assets + Legacy goals + Beneficiary audit,
+  j136 Set up my plan + Get started, j137 Pay off debts, j138 Refinance + Mortgage + What lenders see, j139 Money calendar + Contacts,
+  j141 Annuities, j142 When to start Social Security + How long to plan for, j143 Financial independence + Year by year, j144 Money
+  before 59 and a half + Bucket strategy, j145 Scenario compare + Advisor's plan, j146 Goal seek. Severity 3: j135, j140, j147, j148.
+- Meters at 12:10 UTC: five-hour 88% (resets 13:30 UTC), week 59%. CORRECTION to the block below: planning runs are dear (two planners
+  side by side burn about 25 points of a window per hour; two builders about 8). Since 06:56 UTC about 48 agent runs cost 12 points of
+  the week, so a build job with its check is about half a weekly point: from 59% there is room for about 70 jobs before 96%. The 38 jobs
+  still unbuilt fit; plan bal, tx, find, sys, ovans only after those are in. START NOTHING before 13:30 UTC (uu's builders use the rest
+  of this window); if the window hits 100% and kills uu's agents, resume with
+  `Workflow({scriptPath: "$SP/uxb/ux-wave.js", resumeFromRunId: "wf_259effb6-260", args: <the same args>})` after the reset.
+- ut is still landing at 12:10 UTC (the wide pre-check passed: 571 tests, 0 fail; the full run is next). Planned order after it lands:
+  move u4 to the tip, make batch uv = j112 to j116 on the tip (`mk-batch2.py uv <tip> 10600 $SP/uxb/plan/plan4.json j112=v1 ...`), claim,
+  build u4 + uv after 13:30 UTC; then uw = j117, j118, j119, j122, j123, j126; then ux = j127, j128 and the severity 4 jobs of j130 on.
+  Jobs sharing a pinned test file (keep them in different batches or expect a hand merge): j124/j129 uc-c3-empty-pages, j126/j127
+  ue-e2-month, j117/j122 uf-f3-round2, j116/j127 wording-left.
+
+**Update 2026-12-07 11:15 UTC**
 
 - Batch ut is BUILT, CHECKED and LANDING (workflow wy0dnr15k done, all eight jobs; land tree `$SP/land` holds ten commits on 8adb8a7acb2c;
-  log `$SP/ut-run.log`, started 11:42 UTC, background task bf6c1m8qo). Notes script `$SP/land-ut-note.py` (it uses
+  log `$SP/ut-run.log`, started 11:10 UTC, background task bf6c1m8qo). Notes script `$SP/land-ut-note.py` (it uses
   `$SP/land-note-common3.py`: like common2 plus `rng=` so a chained job lists only its own files). Success is "END main=<hash>" and
   "# fail 0" in the log with both refs equal. If the session died mid-landing: look at the log's tail, and resume with
   `bash $SP/land-mix-resume.sh ut:t1,ut:t3,ut:t5,ut:t7,ut:t8 10 "<subject>" $SP/land-ut-note.py`.
@@ -33,7 +54,8 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
   prioritizer, j123 Side income + Small business, j126 Paycheck + Income, j127 Budget 50/30/20 + Sharing costs, j128 Expenses (all 4);
   then the severity 3 jobs j120, j121, j124, j125, j129. Make them with mk-batch2.py on the tip after ut has landed (letters uv, uw;
   ports 10600 on), claim between landings.
-- Not planned yet: insest, setup, debt, retA, scen (next), bal, tx, find, sys, ovans (only if budget remains):
+- Planning insest, setup, debt, retA, scen since 11:16 UTC (workflow w4gq5tspq, run wf_e4613a52-0ea; when it returns:
+  `python3 $SP/uxb/plan4/add.py <output> C`). Not planned yet: bal, tx, find, sys, ovans (only if budget remains):
   `Workflow({scriptPath: "$SP/uxb/ux-plan-r3.js", args: {only: [...]}})` then `python3 $SP/uxb/plan4/add.py <output> C`.
 - Meters at 11:01 UTC: five-hour 46% (resets 13:30 UTC), week 54%. Measured: the eight jobs of ut plus two planning runs moved the week
   from 47% to 54%, so a job costs well under one weekly point; the earlier estimate was too gloomy. Room for about 100 more jobs before

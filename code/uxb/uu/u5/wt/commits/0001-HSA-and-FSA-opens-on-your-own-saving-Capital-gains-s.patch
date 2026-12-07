@@ -1,3 +1,35 @@
+From b9b079a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 11:13:31 +0000
+Subject: [PATCH] HSA and FSA opens on your own saving; Capital gains says its
+ rates in plain words
+
+HSA and FSA: a new answer case (startSaves) puts the room's saving, from compute's roomSaving, in the
+headline for a household with pay and nothing in yet; the lesson spells out HSA; the FSA boxes read
+"flexible spending account (FSA)"; the Medicare hero is marked does-not-apply (S18); the More on this
+rows name their pages (S17). Capital gains: the tax-free room in plain words, the Cost help no longer
+repeats its label, the what-if amount is a money box with a gap above its tiles, and More on this ends
+the page. compute.js untouched in both folders. Findings p9-hsa-title, p9-cg-question,
+p9-cg-whatif-layout, j67 item 4, j76 items 2 and 5.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                          |   1 +
+ modules/taxes/capital-gains/README.md |  13 +++
+ modules/taxes/capital-gains/view.js   |  29 +++--
+ modules/taxes/hsa-fsa/README.md       |  15 +++
+ modules/taxes/hsa-fsa/module.test.mjs |   6 +-
+ modules/taxes/hsa-fsa/view.js         |  23 ++--
+ tests/first-view.known.json           |   4 +-
+ tests/uc-c3-empty-pages.test.mjs      |   5 +-
+ tests/uo-o2-hsa-first.test.mjs        |   4 +-
+ tests/uu-u5-hsa-gains.test.mjs        | 149 ++++++++++++++++++++++++++
+ tests/wording.test.mjs                |   3 +-
+ 11 files changed, 227 insertions(+), 25 deletions(-)
+ create mode 100644 tests/uu-u5-hsa-gains.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index a572059..3412ded 100644
 --- a/CHANGELOG.md
@@ -432,3 +464,6 @@ index be9ee92..eb25ba2 100644
  });
  
  test("the new rules flag the phrase-for-noun slips and leave the right uses alone", () => {
+-- 
+2.43.0
+

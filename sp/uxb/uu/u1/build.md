@@ -1,0 +1,1 @@
+uu-u1 notes: Dashboard agree. Probes in ../probe. Words count on retiredCouple went 150 -> 155 with brief's sentence; shortened to 5 words "One thing needs a look ›" (link to alerts) -> 149; --write dropped the words entry (under budget 160).

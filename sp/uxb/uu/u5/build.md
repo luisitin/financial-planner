@@ -1,0 +1,1 @@
+uu-u5 notes: startSaves needs pay>0 (empty plan roomSaving=336.6 from payroll assumption). Chips now dataset.amount (fake DOM had none -> mark() lit nothing in tests). tests/wording.test.mjs L246 pinned Cost help bracket; updated. Medicare 320 shot did not load (first-load flake); covered by tests.

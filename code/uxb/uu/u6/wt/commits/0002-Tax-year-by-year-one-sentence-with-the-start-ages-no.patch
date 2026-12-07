@@ -1,0 +1,390 @@
+From 23af4f2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 11:39:05 +0000
+Subject: [PATCH 2/2] Tax, year by year: one sentence with the start ages, no
+ tile that repeats it, one filled step
+
+Usability review p9-proj-dup; kit j47, j67, j76. headWords says a zero total in words.
+The hero is one sentence with the start ages, the yearly average and the most in one
+year; the filing status, the biggest year's cause, the years owing nothing and the share
+of Social Security taxed open first in How this is worked out. The federal total and
+"A year" tiles went. The filled step asks whether a Roth move lowers it (else opens Will
+the money last?) and that row leaves More on this; the rows name their pages. The
+projection's first-view entry goes (S17, S18, S19, hero all at zero).
+Tests: tests/uu-u6-brackets-projection.test.mjs (both pages).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                             |   1 +
+ modules/taxes/projection/README.md       |  16 +++
+ modules/taxes/projection/compute.js      |  10 ++
+ modules/taxes/projection/module.test.mjs |  13 +-
+ modules/taxes/projection/view.js         |  49 +++++---
+ tests/first-view.known.json              |   1 -
+ tests/uu-u6-brackets-projection.test.mjs | 144 +++++++++++++++++++++++
+ 7 files changed, 213 insertions(+), 21 deletions(-)
+ create mode 100644 tests/uu-u6-brackets-projection.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 94a9b4a..c4c5411 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Tax, year by year opens on one sentence with the start ages, for the invented family "About $174,664 of federal tax over retirement" over "31 years from 2055 (ages 65 and 67), in today's dollars: about $5,634 a year; the most is $6,916 in 2079." and a filled "See if a Roth move lowers it ›"; the filing status, the biggest year's cause, the years that owe nothing and the share of Social Security taxed open first under "How this is worked out"; the "Over the plan" and "A year" tiles that repeated the headline are gone ("Years by bracket" stays); with no tax the headline reads "No federal tax over retirement" and the step is "Open Will the money last? ›"; each row of "More on this" names its page.
+ - [design:claude-b] Bracket explorer says why the next dollar is not the bracket rate, beside the cents: for the invented family "The next dollar costs about 23 cents in federal tax (22% plus a smaller child care credit); the 24% rate starts $86,667 further up." over a filled "See my tax for the year ›"; "The 2026 brackets" with "you are here" now comes right after the tiles, the what-if follows with "moving money into a Roth account" in its help, its box shows "$ 10,000" with the comma (a chip writes "25,000"), the four "The next $X at Y%" slices sit behind "4 more rates above yours" (a chip tap never shuts it), and "More on this" asks "Is enough tax taken from my pay?" (Withholding check) and "What would selling shares cost?" (Capital gains).
+ - [builder:claude-b] The first-view check holds every page to a new rule, S19 (review findings p9-hero-density-everywhere, p6-hero-walls, p10-05, p5-hero-long, p7-hero-longtext, p10-16): a page's first card says at most 40 words under its headline before its first button, tile, list or part, aiming at the owner's "about 25 words"; 56 pages over it today (140 drawings, worst "How much to take out" at 96 words) are written down in tests/first-view.known.json as "hero", to go only down.
+ - [builder:claude-b] The first-view check holds every page to a new rule, S18 (review finding p10-15): each household's first view shows at least one filled button, the page's next step (its open form's Add or Save, else a link drawn as a button), unless the page marks that state data-no-filled with one of five reasons the design log chose (qa/first-view-lib.mjs NO_FILLED: does-not-apply, asking, at-the-bank, chips, downloads); 65 pages that have none in some household are written down in tests/first-view.known.json (164 drawings) to go down page by page.
+diff --git a/modules/taxes/projection/README.md b/modules/taxes/projection/README.md
+index 73aa9ef..4c79d37 100644
+--- a/modules/taxes/projection/README.md
++++ b/modules/taxes/projection/README.md
+@@ -373,3 +373,19 @@ Review p9-projection-dev-notice, p9-projection-rows and p9-hero-density-everywhe
+   $20,283 pay and withdrawals, $29,580 of Social Security, $20,431 gains · 10% bracket" (a Roth conversion and the withdrawals the
+   law requires in brackets after the pay; the state's tax last). The wide table's column is "Pay and withdrawals", never "ordinary".
+   Tests: `tests/un-n1-tax-pages.test.mjs`.
++
++## One sentence with the start ages, no tile that repeats it, one filled step (usability batch uu, track u6, 2026-11-26)
++Review p9-proj-dup; kit j47, j67, j76.
++- **Headline** `headWords(d, money)`: "About $174,664 of federal tax over retirement", or "No federal tax over retirement" under
++  half a dollar (a zero in words, docs/OPTIONAL.md R3).
++- **One sentence** with tax: "31 years from 2055 (ages 65 and 67), in today's dollars: about $5,634 a year; the most is $6,916
++  in 2079." (one year: "1 year, 2026, in today's dollars."); none without tax. The unknown-savings sentence, the money-runs-out
++  sentence and the state's line stay in the hero (R9: "not counted yet" is never folded).
++- **Moved to the top of How this is worked out:** "These years are worked out filing <status>; the biggest year, <year>, is
++  driven by <why>." then "<n> years owe nothing at all, and <x>% of Social Security ends up taxed."
++- **Tiles:** the federal total ("Over the plan" / "Federal tax") and "A year" went (the hero says both); the state's tile, when
++  it has tax, and "Years by bracket" stay; no tile left, no tile card.
++- **One filled step:** with tax and savings on file "See if a Roth move lowers it ›" (Roth conversions: a question, not advice),
++  else "Open Will the money last? ›"; that page's row leaves More on this, so two rows remain, each naming its page ("State",
++  "Roth conversions"). "Open Withdrawal order" in the flat note stays outlined.
++Tests: tests/uu-u6-brackets-projection.test.mjs.
+diff --git a/modules/taxes/projection/compute.js b/modules/taxes/projection/compute.js
+index 93294f8..8c8c95f 100644
+--- a/modules/taxes/projection/compute.js
++++ b/modules/taxes/projection/compute.js
+@@ -436,3 +436,13 @@ export function stateLine(s, money, one = false, outside = null) {
+   if (s.total < 1) return `${s.name} takes no income tax from this retirement income.`;
+   return one ? `${s.name} income tax adds about ${money(s.total)} that year.` : `${s.name} income tax adds about ${money(s.total)} over the same years, ${money(s.average)} a year on average.`;
+ }
++
++/**
++ * The page's headline (kit j47, p9-proj-dup, 2026-11-26): a zero is said in words (docs/OPTIONAL.md R3), never "About $0".
++ * `d` is compute()'s output; `money` formats. Pure.
++ *   "About $174,664 of federal tax over retirement" | "No federal tax over retirement"
++ */
++export function headWords(d, money) {
++  const t = Number(d?.totals?.taxes) || 0;
++  return t < 0.5 ? "No federal tax over retirement" : `About ${money(t)} of federal tax over retirement`;
++}
+diff --git a/modules/taxes/projection/module.test.mjs b/modules/taxes/projection/module.test.mjs
+index 92ef888..2400aa9 100644
+--- a/modules/taxes/projection/module.test.mjs
++++ b/modules/taxes/projection/module.test.mjs
+@@ -59,7 +59,8 @@ test("Review 2026-11-06: no retirement year in the plan says why, here and on th
+   assert.equal(compute(one, { today: "2026-10-30" }).rows.length, 1);
+   // the hero is drawn first; the chart under it needs a real DOM (svg), which this stub does not have
+   const r1 = node("root"); try { render(r1, { ui, fmt: { ...fmt, today: () => "2026-10-30" }, plan: one }); } catch { /* the chart */ }
+-  assert.ok(r1.textContent.includes("1 year, 2026, in today's dollars, filing single.") && !/1 years|a year on average|The biggest year/.test(r1.textContent), r1.textContent.slice(0, 400));
++  // uu-u6 (kit j47): the filing status went under How this is worked out; the one year's sentence ends at the dollars
++  assert.ok(r1.textContent.includes("1 year, 2026, in today's dollars.") && !/1 years|a year on average|The biggest year/.test(r1.textContent), r1.textContent.slice(0, 400));
+ });
+ 
+ // --- gap design #40: the state's income tax in each retirement year, from its own brackets (core/math/state-tax.js) ----------
+@@ -160,8 +161,9 @@ test("S11: the page saves nothing; its parts are the helper's (N more years, Gai
+   const tiles = tilesOf(root);
+   const nyD = compute(migrate(couple("NY")), { today: NOV });
+   assert.ok(tiles.includes(`${money(nyD.state.total)} New York tax over the plan, ${money(nyD.state.average)} a year`), tiles.join(" | "));
+-  assert.ok(tiles.includes(`${money(nyD.totals.taxes)} Federal tax over the plan, today's dollars`), tiles.join(" | "));
+-  assert.equal(tiles.length, 3, "three tiles: the state's takes the place of A year");   // un-n1 (p9-projection-dev-notice): the flat-rate tile went, its figure is the note's
++  // uu-u6 (p9-proj-dup): the federal total is the headline's alone, so its tile went; the state's and the brackets stay
++  assert.ok(!tiles.some((t) => / Federal tax over the plan/.test(t)), tiles.join(" | "));
++  assert.equal(tiles.length, 2, "two tiles: the state's and Years by bracket");
+   assert.ok(!tiles.some((t) => / A year on average$/.test(t)));
+   assert.equal(saved.length, 0, "nothing on this page writes the plan");
+   // a state without brackets in the app: today's sentence, and How this is worked out says where its tax is
+@@ -169,7 +171,8 @@ test("S11: the page saves nothing; its parts are the helper's (N more years, Gai
+   assert.match(textOf(az), /Arizona income tax is not counted yet\./);
+   assert.ok(!/is shown here only/.test(textOf(az)));
+   const azTiles = tilesOf(az);
+-  assert.ok(azTiles.some((t) => / Over the plan today's dollars$/.test(t)) && azTiles.some((t) => / A year on average$/.test(t)), `no state tile, the tiles as before: ${azTiles.join(" | ")}`);
++  // uu-u6 (p9-proj-dup): Over the plan and A year repeated the headline and its sentence; Years by bracket is left
++  assert.ok(!azTiles.some((t) => / Over the plan today's dollars$/.test(t) || / A year on average$/.test(t)) && azTiles.some((t) => /Years by bracket/.test(t)), `no state tile, the brackets only: ${azTiles.join(" | ")}`);
+   assert.match(textOf(az.all().find((e) => e.dataset.part === "how")), /For Arizona, the State tax page works out this year's tax from your own figures\./);
+   const samples = (r) => r.all().filter((e) => /border-top:2px/.test(e.getAttribute("style") ?? "")).length;
+   assert.equal(samples(az), 0, "no key without a state line"); assert.equal(samples(root), 2, "a solid and a dashed sample");
+@@ -523,7 +526,7 @@ test("next-60 #25 S11: Gains you could take tax-free is one shut reading row; op
+   assert.match(textOf(root.all().find((e) => e.dataset.part === "how")), /Brackets and deductions rise with the plan's inflation rate\. By law the Social Security thresholds do not, so more of the benefit gets taxed over time\./);
+   // More on this: the three rows of before (the Capital gains question lives in the part)
+   const more = root.all().find((e) => e.dataset.links !== undefined);
+-  assert.deepEqual(more.all().filter((e) => e.tagName === "A").map((e) => e.getAttribute?.("href") ?? e.href), ["#/taxes/state", "#/retirement/roth-conversions", "#/retirement/projection"]);
++  assert.deepEqual(more.all().filter((e) => e.tagName === "A").map((e) => e.getAttribute?.("href") ?? e.href), ["#/taxes/state", "#/retirement/projection"]);   // uu-u6 (kit j67): the Roth row is the hero's filled step here
+   // no taxable money in any retirement year: no row, How this is worked out alone
+   const none = draw(migrate(ARCH["01-single-adult"].build())).root;
+   assert.deepEqual(none.all().filter((e) => e.tagName === "DETAILS").map((e) => e.dataset.part).filter((x) => x !== "years"), ["how"]);
+diff --git a/modules/taxes/projection/view.js b/modules/taxes/projection/view.js
+index d1ddd22..14ba590 100644
+--- a/modules/taxes/projection/view.js
++++ b/modules/taxes/projection/view.js
+@@ -5,7 +5,7 @@
+ // that go deeper.
+ import { needItem } from "../../../core/words.js";
+ import { parts, rest, links } from "../../../core/ui/more.js";
+-import { compute, stateLine, stateNames, stateNameOf, GAINS_TITLE, gainsStatus, gainsWords, gainsUseLine, FLAT_NOTE_END, FLAT_NOTE_HREF, mainBracket, rowLine } from "./compute.js";
++import { compute, stateLine, stateNames, stateNameOf, GAINS_TITLE, gainsStatus, gainsWords, gainsUseLine, FLAT_NOTE_END, FLAT_NOTE_HREF, mainBracket, rowLine, headWords } from "./compute.js";
+ import { lineChart } from "../../retirement/charts.js";
+ import { statusLabel } from "../../../core/math/tax.js";
+ import { unknownWords } from "../../retirement/projection/compute.js";
+@@ -34,14 +34,26 @@ export function render(root, ctx) {
+       ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "People"))));
+     return;
+   }
+-  const first = d.rows[0], last = d.rows[d.rows.length - 1];
++  const first = d.rows[0];
++  const taxed = d.totals.taxes >= 0.5;
++  const dollars = d.real ? "in today's dollars" : "in each year's dollars";
++  // one idea: the years with the ages they start at, the yearly tax and the most in one year (kit j47, p9-proj-dup). Filing
++  // status, the biggest year's cause, the years that owe nothing and the share of Social Security taxed are at the top of How
++  // this is worked out. No tax: no span sentence (the headline says it). What is not counted stays here (R9: never folded).
++  const span = !taxed ? "" : d.rows.length === 1 ? `1 year, ${first.year}, ${dollars}.`
++    : `${d.rows.length} years from ${first.year} (${d.people.length > 1 ? "ages" : "age"} ${first.ages.join(" and ")}), ${dollars}: about ${money(d.average)} a year; the most is ${money(d.peak.taxes)} in ${d.peak.year}.`;
++  const after = d.unknown ? `${unknownWords(d.unknown, UNKNOWN_WHAT)} ${UNKNOWN_COUNTS}` : !d.success ? `The money runs out in ${d.failYear}: the years after it show no tax because there is nothing left to tax.` : "";
++  const lede = [span, after].filter(Boolean).join(" ");
++  // the one filled step: with tax and savings on file, whether a Roth move lowers it (a question, not advice); otherwise the
++  // page these years come from. That row leaves "More on this" (kit j67, j76)
++  const roth = taxed && !d.unknown;
++  const step = roth ? { href: "#/retirement/roth-conversions", says: "See if a Roth move lowers it ›" } : { href: "#/retirement/projection", says: "Open Will the money last? ›" };
+   root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, `About ${money(d.totals.taxes)} of federal tax over retirement`),
+-    // one retirement year: "1 year, 2026", with no average and no biggest year (Review 2026-11-06, verifier: "1 years from 2026
+-    // to 2026 ... $813 a year on average ... The biggest year is 2026", as the Tax report read before this round)
+-    ui.h("p", { class: "lede" }, `${d.rows.length === 1 ? `1 year, ${first.year}` : `${d.rows.length} years from ${first.year} to ${last.year}`}, ${d.real ? "in today's dollars" : "in each year's dollars"}${d.rows.length === 1 ? "" : `: ${money(d.average)} a year on average`}, filing ${statusLabel(d.filingStatus).toLowerCase()}. ${d.peak && d.rows.length > 1 ? `The biggest year is ${d.peak.year} at ${money(d.peak.taxes)}, driven by ${d.peak.why}.` : ""} ${d.zeroYears ? `${d.zeroYears} year${d.zeroYears === 1 ? "" : "s"} owe nothing at all.` : ""}${d.totals.taxableSocialSecurity > 0 ? ` ${fmt.pct(d.totals.taxableSocialSecurity / d.totals.socialSecurity, 0)} of Social Security ends up taxed.` : ""}${d.unknown ? ` ${unknownWords(d.unknown, UNKNOWN_WHAT)} ${UNKNOWN_COUNTS}` : !d.success ? ` The money runs out in ${d.failYear}: the years after it show no tax because there is nothing left to tax.` : ""}`),
++    ui.h("h1", {}, headWords(d, money)),
++    lede ? ui.h("p", { class: "lede" }, lede) : null,
+     // the state's one sentence stays in sight (R9: "not counted yet" is never folded); how brackets rise is under How this is worked out
+     ui.h("p", { class: "muted small" }, stateLine(d.state, money, d.rows.length === 1, d.state ? null : stateNameOf(plan.household?.state))),
++    ui.row(ui.h("a", { class: "btn", href: step.href }, step.says)),
+   ));
+   // the flat-rate note says where the switch is, with one outlined button there: Withdrawal order owns the save (p9-projection-dev-notice)
+   for (const n of d.notes) {
+@@ -49,17 +61,18 @@ export function render(root, ctx) {
+     if (n.endsWith(FLAT_NOTE_END)) box.append(ui.h("div", { class: "notice-actions" }, ui.h("a", { class: "btn secondary", href: FLAT_NOTE_HREF }, "Open Withdrawal order")));
+     root.append(box);
+   }
+-  // the state's tax as a second line on the chart and a tile of its own when there is some (gap #40); the tile takes the place
+-  // of "A year" (the hero already gives the yearly average), so the page keeps four tiles
++  // the state's tax as a second line on the chart and a tile of its own when there is some (gap #40)
+   const st = d.state && !d.state.none && d.state.total >= 1 ? d.state : null;
+   const main = mainBracket(d.byBracket);
+-  root.append(ui.card(null, ui.row(
+-    ui.stat(st ? "Federal tax" : "Over the plan", money(d.totals.taxes), st ? `over the plan, ${d.real ? "today's dollars" : "nominal"}` : d.real ? "today's dollars" : "nominal"),
+-    st ? ui.stat(`${st.name} tax`, money(st.total), `over the plan, ${money(st.average)} a year`) : ui.stat("A year", money(d.average), "on average"),
++  // the federal total and the yearly average are the hero's words; the state's tile (when it has tax) and the brackets stay
++  // (p9-proj-dup); no tile left, no tile card
++  const tiles = [
++    st ? ui.stat(`${st.name} tax`, money(st.total), `over the plan, ${money(st.average)} a year`) : null,
+     // the flat rate's figure is the note's alone (no tile repeats it); the brackets as a short value and its sentence (p9-projection-rows)
+     main ? ui.stat("Years by bracket", main.years === main.total ? (main.total === 1 ? "The one year" : "Every year") : `${main.years} of ${main.total} years`,
+       `in the ${fmt.pct(main.rate, 0)} bracket${main.others.length ? `; ${main.others.map((x) => `${x.years} in the ${fmt.pct(x.rate, 0)} bracket`).join(", ")}` : ""}`) : null,
+-  )));
++  ].filter(Boolean);
++  if (tiles.length) root.append(ui.card(null, ui.row(...tiles)));
+   const years = d.rows.map((r) => r.year);
+   // a key under the chart for the two lines: a short sample of each beside its name (inline, scoped to these two spans)
+   const sample = (style) => ui.h("span", { "aria-hidden": "true", style: `display:inline-block; width:24px; margin-right:6px; vertical-align:middle; border-top:2px ${style}` });
+@@ -92,9 +105,9 @@ export function render(root, ctx) {
+     d.gains && { id: "gains", kind: "more", title: GAINS_TITLE, says: gainsStatus(d.gains), body: () => gainsBody(ui, d, money) },
+     { id: "how", kind: "how", says: d.state && !d.state.none ? d.state.name : "", body: () => howBody(ui, d, plan) })));
+   root.append(ui.h("div", {}, links(ctx, [
+-    { href: "#/taxes/state", ask: "What is my state's income tax this year?" },
+-    { href: "#/retirement/roth-conversions", ask: "Would moving money to a Roth lower these taxes?" },
+-    { href: "#/retirement/projection", ask: "Will the money last?" },
++    { href: "#/taxes/state", ask: "What is my state's income tax this year?", says: "State" },
++    roth ? null : { href: "#/retirement/roth-conversions", ask: "Would moving money to a Roth lower these taxes?", says: "Roth conversions" },
++    roth ? { href: "#/retirement/projection", ask: "Will the money last?" } : null,
+   ])));
+ }
+ 
+@@ -102,7 +115,13 @@ const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
+ /** The words inside "How this is worked out": what each year taxes, then the state's rules or why it has none here. */
+ export function howBody(ui, d, plan) {
+   const s = d.state;
++  // what the hero's one sentence leaves out (kit j47): the filing status and the biggest year's cause, then the years that owe
++  // nothing and the share of Social Security taxed
++  const big = d.peak && d.rows.length > 1 && d.totals.taxes >= 0.5 ? `; the biggest year, ${d.peak.year}, is driven by ${d.peak.why}` : "";
++  const also = [d.zeroYears ? `${d.zeroYears} year${d.zeroYears === 1 ? "" : "s"} owe${d.zeroYears === 1 ? "s" : ""} nothing at all` : null,
++    d.totals.taxableSocialSecurity > 0 ? `${Math.round((d.totals.taxableSocialSecurity / d.totals.socialSecurity) * 100)}% of Social Security ends up taxed` : null].filter(Boolean);
+   const out = [
++    ui.h("p", { class: "small" }, `These years are worked out filing ${statusLabel(d.filingStatus).toLowerCase()}${big}.${also.length ? ` ${cap(also.join(", and "))}.` : ""}`),
+     ui.h("p", { class: "small" }, "Each year of retirement goes through that year's federal brackets: pensions, a partner's pay, money taken out of pre-tax accounts and Roth conversions as ordinary income; part of what is taken from taxable accounts as gains, with their dividends; and the part of Social Security the law taxes. The tax is paid from your savings in the plan's withdrawal order, so it counts the tax on the money taken out to pay it."),
+     ui.h("p", { class: "small" }, "Brackets and deductions rise with the plan's inflation rate. By law the Social Security thresholds do not, so more of the benefit gets taxed over time."),
+   ];
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index f0dbb72..c945064 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -116,7 +116,6 @@
+   "taxes/estimated": {"plan":{"words":170},"checks":{"S17":1,"S18":2}},
+   "taxes/federal": {"checks":{"S17":15,"S18":2}},
+   "taxes/hsa-fsa": {"empty":{"words":130},"checks":{"S17":12,"S18":1}},
+-  "taxes/projection": {"checks":{"S17":6,"S18":3,"S19":3},"hero":80},
+   "taxes/withholding": {"checks":{"S17":6,"S19":1},"hero":50},
+   "transactions/categories": {"checks":{"S18":4}},
+   "transactions/duplicates": {"checks":{"S18":4}},
+diff --git a/tests/uu-u6-brackets-projection.test.mjs b/tests/uu-u6-brackets-projection.test.mjs
+new file mode 100644
+index 0000000..fa13573
+--- /dev/null
++++ b/tests/uu-u6-brackets-projection.test.mjs
+@@ -0,0 +1,144 @@
++// tests/uu-u6-brackets-projection.test.mjs -- usability batch uu, track u6 (2026-11-26 review: p9-bracket-23,
++// p9-bracket-longpage, p9-proj-dup, p9-cg-whatif-layout; kit j47, j67, j76, j97). Bracket explorer says why the next dollar
++// is not the bracket rate beside the cents, has one filled step, the ladder before the what-if, the slices above yours one
++// tap away, a money box with commas and "More on this". Tax, year by year: a headline that says a zero in words, one
++// sentence with the start ages, no tile that repeats the headline, one filled step, and rows that name their pages.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { loadApp, draw, firstCard, count, wayOn } from "../qa/first-view-lib.mjs";
++import { openAll } from "../core/ui/more.js";
++import { textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as B from "../modules/taxes/brackets/compute.js";
++import * as P from "../modules/taxes/projection/compute.js";
++
++await loadApp();
++const usd = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++const WHO = ["family", "renterDebt", "retiredCouple"];
++const squeeze = (s) => String(s).replace(/[\s​]+/g, " ").trim();
++const hero = (root) => root.all().find((e) => /\bhero\b/.test(e.className ?? ""));
++const filled = (root) => count(root).filled;
++const tiles = (root) => root.all().filter((e) => /\bstat\b/.test(e.className ?? "") && !/stat-/.test(e.className ?? ""));
++
++// ---------------------------------------------------------------- nextLine with its reason
++const base = { hasIncome: true, ordinaryTaxable: 124733, year: 2026, roomInBracket: 86667, nextRate: 0.24, bracketRate: 0.22, marginal: 0.22, careMoves: false, careCoversTax: false, businessDeduction: 0, whose: null };
++
++test("nextLine { why }: each case of the 3 more numbers tile, beside the cents", () => {
++  const at = (o) => B.nextLine({ ...base, ...o }, usd, { why: true });
++  assert.equal(at({ marginal: 0.2296, careMoves: true }), "$124,733 of taxable income in 2026. The next dollar costs about 23 cents in federal tax (22% plus a smaller child care credit); the 24% rate starts $86,667 further up.");
++  assert.equal(at({ bracketRate: 0.1, nextRate: 0.12, marginal: 0.185 }), "$124,733 of taxable income in 2026. The next dollar costs about 19 cents in federal tax (10% plus the Social Security or gains it pulls into tax); the 12% rate starts $86,667 further up.");
++  assert.match(at({ marginal: 0.12, careMoves: true }), /about 12 cents in federal tax \(less than 22%: the child care credit covers part\);/);
++  assert.match(at({ bracketRate: 0.12, marginal: 0.096, businessDeduction: 10678 }), /about 10 cents in federal tax \(less than 12%: the business deduction grows too\);/);
++  assert.match(at({ marginal: 0, careMoves: true, careCoversTax: true }), /costs no federal tax \(the child care credit covers it\);/);
++  assert.match(at({ marginal: 0, careMoves: true }), /costs no federal tax \(the credits cover it\);/);
++  // the same whole percent, or no case that says why: no reason
++  assert.equal(at({ marginal: 0.2204 }), B.nextLine({ ...base, marginal: 0.2204 }, usd));
++  assert.equal(at({ marginal: 0.15 }), B.nextLine({ ...base, marginal: 0.15 }, usd));
++  assert.match(at({ roomInBracket: Infinity, marginal: 0.40 }), /You are in the top bracket: the next dollar costs about 40 cents in federal tax \(22% plus the Social Security or gains it pulls into tax\)\.$/);
++});
++
++test("nextLine without the option is today's sentence, byte for byte, and the page draws it with the reason", async () => {
++  const d = { ...base, marginal: 0.2296, careMoves: true };
++  assert.equal(B.nextLine(d, usd), "$124,733 of taxable income in 2026. The next dollar costs about 23 cents in federal tax; the 24% rate starts $86,667 further up.");
++  assert.equal(B.whyWords({ ...base }), "");
++  const { root } = await draw("taxes/brackets", "family");
++  const lede = hero(root).all().find((e) => /\blede\b/.test(e.className ?? ""));
++  assert.match(squeeze(textOf(lede)), /costs about \d+ cents in federal tax \(22% plus a smaller child care credit\); the 24% rate starts/);
++});
++
++// ---------------------------------------------------------------- Bracket explorer
++test("Bracket explorer: one filled step, the ladder before the what-if, the slices one tap away, More on this, nothing written", async () => {
++  for (const who of WHO) {
++    const { root, calls } = await draw("taxes/brackets", who);
++    assert.equal(filled(root), 1, `${who}: one filled button on the first view`);
++    assert.ok(hero(root).all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/taxes/federal" && /See my tax for the year/.test(textOf(e))), who);
++    const heads = root.all().filter((e) => e.tagName === "H2").map((e) => textOf(e));
++    const ladder = heads.findIndex((t) => /^The \d{4} brackets$/.test(t)), whatIf = heads.indexOf("What more income would cost");
++    assert.ok(ladder >= 0 && whatIf > ladder, `${who}: ${heads.join(" | ")}`);
++    const t = textOf(root);
++    assert.ok(t.includes("moving money into a Roth account") && !t.includes("a Roth conversion"), who);
++    assert.deepEqual(wayOn(root, { key: "taxes/brackets" }), [], `${who}: each row of More on this names its page`);
++    assert.ok(root.all().some((e) => e.getAttribute?.("href") === "#/taxes/withholding") && root.all().some((e) => e.getAttribute?.("href") === "#/taxes/capital-gains"));
++    assert.equal(calls.update, 0, `${who}: drawing writes nothing`);
++  }
++  const { root, calls } = await draw("taxes/brackets", "empty");
++  assert.equal(filled(root), 1, "the empty plan: Add your income");
++  assert.ok(!root.all().some((e) => e.dataset?.links !== undefined), "no More on this on the empty plan");
++  assert.equal(calls.update, 0);
++});
++
++test("Bracket explorer: the box shows $10,000 with its comma, a chip writes 25,000, and the slices part stays open", async () => {
++  const { root, calls } = await draw("taxes/brackets", "family");
++  const box = root.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "extra");
++  assert.equal(box.value, "10,000");
++  assert.ok(textOf(box.parentNode).includes("$"), "the sign in front");
++  const slices = root.all().find((e) => e.dataset?.part === "slices");
++  assert.match(textOf(slices.querySelector(".fold-title")), /^\d more rates? above yours$/);
++  assert.ok(!slices.hasAttribute("open"), "shut at first");
++  assert.match(textOf(slices), /The next \$[\d,]+.*of tax on that slice/);
++  slices.setAttribute("open", "");
++  const chip = root.all().find((e) => e.tagName === "BUTTON" && (e.getAttribute("data-amount") ?? e.dataset?.amount) === "25000");
++  chip.click();
++  assert.equal(box.value, "25,000");
++  assert.ok(root.all().includes(slices) && slices.hasAttribute("open"), "a chip tap never shuts it");
++  assert.match(textOf(root), /on \$25,000 more/);
++  assert.equal(calls.update, 0);
++});
++
++// ---------------------------------------------------------------- Tax, year by year
++test("headWords: a zero is said in words", () => {
++  assert.equal(P.headWords({ totals: { taxes: 0 } }, usd), "No federal tax over retirement");
++  assert.equal(P.headWords({ totals: { taxes: 0.4 } }, usd), "No federal tax over retirement");
++  assert.equal(P.headWords({ totals: { taxes: 174664.2 } }, usd), "About $174,664 of federal tax over retirement");
++  assert.equal(P.headWords(null, usd), "No federal tax over retirement");
++});
++
++test("Tax, year by year: at most 40 words in the first card, one filled step, no tile repeats the headline, rows name their pages", async () => {
++  for (const who of WHO) {
++    const { root, calls } = await draw("taxes/projection", who);
++    const fc = firstCard(root);
++    assert.ok(fc.words <= 40, `${who}: ${fc.words} words: ${fc.text}`);
++    const h1 = textOf(root.all().find((e) => e.tagName === "H1"));
++    assert.equal(filled(root), 1, `${who}: one filled button`);
++    const fig = (h1.match(/\$[\d,]+/) ?? [null])[0];
++    if (fig) assert.ok(!tiles(root).some((e) => textOf(e).includes(fig)), `${who}: a tile repeats ${fig}`);
++    assert.ok(!tiles(root).some((e) => /A year|Over the plan/.test(textOf(e))), who);
++    assert.deepEqual(wayOn(root, { key: "taxes/projection" }), [], `${who}: each row names its page`);
++    const rows = root.all().filter((e) => e.dataset?.links !== undefined).flatMap((s) => s.all().filter((e) => e.tagName === "A"));
++    assert.equal(rows.length, 2, `${who}: two rows remain`);
++    const step = hero(root).all().find((e) => e.tagName === "A" && /\bbtn\b/.test(e.className ?? ""));
++    assert.ok(!rows.some((a) => a.getAttribute("href") === step.getAttribute("href")), `${who}: the filled step's page leaves More on this`);
++    assert.equal(calls.update, 0, `${who}: nothing written`);
++  }
++});
++
++test("Tax, year by year: the family's one sentence with the start ages; the moved clauses are in How this is worked out", async () => {
++  const { root } = await draw("taxes/projection", "family");
++  const h = hero(root);
++  assert.match(textOf(h.all().find((e) => e.tagName === "H1")), /^About \$[\d,]+ of federal tax over retirement$/);
++  const lede = squeeze(textOf(h.all().find((e) => /\blede\b/.test(e.className ?? ""))));
++  assert.match(lede, /^\d+ years from \d{4} \(ages \d+ and \d+\), in today's dollars: about \$[\d,]+ a year; the most is \$[\d,]+ in \d{4}\.$/);
++  assert.ok(!/filing|driven by|ends up taxed/.test(textOf(h)), "those moved");
++  const step = h.all().find((e) => e.tagName === "A" && /\bbtn\b/.test(e.className ?? ""));
++  assert.equal(step.getAttribute("href"), "#/retirement/roth-conversions");
++  assert.equal(squeeze(textOf(step)), "See if a Roth move lowers it ›");
++  openAll(root);
++  const how = squeeze(textOf(root.all().find((e) => e.dataset?.part === "how")));
++  assert.match(how, /These years are worked out filing married filing jointly; the biggest year, \d{4}, is driven by [a-z -]+\./);
++  assert.match(how, /\d+% of Social Security ends up taxed\./);
++  // the flat note keeps its outlined button
++  assert.ok(root.all().some((e) => e.tagName === "A" && /\bsecondary\b/.test(e.className ?? "") && textOf(e) === "Open Withdrawal order"));
++});
++
++test("Tax, year by year: with no tax and nothing saved, the headline says so, the step opens Will the money last?, and not counted yet stays in sight", async () => {
++  const { root } = await draw("taxes/projection", "renterDebt");
++  const h = hero(root);
++  const words = squeeze(textOf(h));
++  const d = P.compute(root.ctx?.plan ?? (await loadApp()).plans.renterDebt, { today: "2026-11-13", real: true, gains: true });
++  if (d.totals.taxes < 0.5) assert.match(words, /^No federal tax over retirement/);
++  if (d.unknown) {
++    const step = h.all().find((e) => e.tagName === "A" && /\bbtn\b/.test(e.className ?? ""));
++    assert.equal(step.getAttribute("href"), "#/retirement/projection");
++    assert.match(words, /These years count only your income\./);
++  }
++  assert.match(words, /not counted yet|no state income tax|adds about/);
++});
+-- 
+2.43.0
+

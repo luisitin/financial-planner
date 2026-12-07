@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uu/u5/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 11 (uncommitted.diff, on top, git apply --index)
+head when packaged: b9b079a
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 6638-3268-e9ec-8d5e-595e-f693-88e0-b743-6c67-755d
+  b9b079a HSA and FSA opens on your own saving; Capital gains says its rates in plain words

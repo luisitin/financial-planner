@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 11:12 UTC)
+# Manifest (2026-12-07 12:11 UTC)
 
-Shared branch tip when this was made: 8adb8a7; main: 8adb8a7
+Shared branch tip when this was made: 6bcfe71; main: 8adb8a7
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -111,18 +111,20 @@ tree: 06b6-4b83-6fcc-752f-99a4-eccb-323a-5cb1-636e-2020
 ### code/uxb/uu/u1/wt
 worktree: $SP/uxb/uu/u1/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: b612de3
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: e36c-7a19-a3de-2d4c-1d12-97c7-4b07-c9d4-c59e-b253
+  b612de3 Dashboard agrees with the pages it points to (uu-u1)
 
 ### code/uxb/uu/u2/wt
 worktree: $SP/uxb/uu/u2/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: a14735d
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
+tree: 7d87-4271-e2a4-7a77-09ef-68c5-f0c2-7bf0-d72a-fc13
+  a14735d Quick answers: the questions before the calculator, the age on the retirement answer
 
 ### code/uxb/uu/u3/wt
 worktree: $SP/uxb/uu/u3/wt
@@ -144,18 +146,21 @@ tree: 7636-48c0-64e1-4eb7-c1cc-6c8c-9824-94ef-6a6d-0b6a
 ### code/uxb/uu/u5/wt
 worktree: $SP/uxb/uu/u5/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 11 (uncommitted.diff, on top, git apply --index)
+head when packaged: b9b079a
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 6638-3268-e9ec-8d5e-595e-f693-88e0-b743-6c67-755d
+  b9b079a HSA and FSA opens on your own saving; Capital gains says its rates in plain words
 
 ### code/uxb/uu/u6/wt
 worktree: $SP/uxb/uu/u6/wt
 base (a commit on the shared branch): 16abeae
-head when packaged: 16abeae
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 1 (uncommitted.diff, on top, git apply --index)
-tree: 26d5-be80-5c89-3bd2-3c03-7df1-4e86-d24d-057b-39b6
+head when packaged: 23af4f2
+commits above base: 2 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: a387-6174-e1a7-9fd8-f245-a852-00e8-5eac-ed6c-5d20
+  23af4f2 Tax, year by year: one sentence with the start ages, no tile that repeats it, one filled step
+  ad337d4 Bracket explorer: the reason beside the cents, the ladder first, one filled step
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -241,14 +246,17 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/ut/t8/wt/BASE.txt
 - code/uxb/ut/t8/wt/commits/0001-Estimated-payments-and-the-Federal-estimate-say-one-.patch
 - code/uxb/uu/u1/wt/BASE.txt
+- code/uxb/uu/u1/wt/commits/0001-Dashboard-agrees-with-the-pages-it-points-to-uu-u1.patch
 - code/uxb/uu/u2/wt/BASE.txt
+- code/uxb/uu/u2/wt/commits/0001-Quick-answers-the-questions-before-the-calculator-th.patch
 - code/uxb/uu/u3/wt/BASE.txt
 - code/uxb/uu/u3/wt/commits/0001-Budget-the-check-in-s-month-one-heading-in-every-sta.patch
 - code/uxb/uu/u4/wt/BASE.txt
 - code/uxb/uu/u5/wt/BASE.txt
-- code/uxb/uu/u5/wt/uncommitted.diff
+- code/uxb/uu/u5/wt/commits/0001-HSA-and-FSA-opens-on-your-own-saving-Capital-gains-s.patch
 - code/uxb/uu/u6/wt/BASE.txt
-- code/uxb/uu/u6/wt/uncommitted.diff
+- code/uxb/uu/u6/wt/commits/0001-Bracket-explorer-the-reason-beside-the-cents-the-lad.patch
+- code/uxb/uu/u6/wt/commits/0002-Tax-year-by-year-one-sentence-with-the-start-ages-no.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -915,8 +923,17 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uu-args.json
 - sp/uxb/uu-claim.txt
 - sp/uxb/uu-tracks.json
+- sp/uxb/uu/u1/build.md
+- sp/uxb/uu/u1/design-log.md
+- sp/uxb/uu/u2/build.md
+- sp/uxb/uu/u2/design-log.md
 - sp/uxb/uu/u3/build.md
+- sp/uxb/uu/u3/check.md
 - sp/uxb/uu/u3/design-log.md
+- sp/uxb/uu/u5/build.md
+- sp/uxb/uu/u5/design-log.md
+- sp/uxb/uu/u6/build.md
+- sp/uxb/uu/u6/design-log.md
 - sp/uxb/ux-fix-batch-2.js
 - sp/uxb/ux-fix-batch-ua.js
 - sp/uxb/ux-fix-batch-ub.js
