@@ -9,7 +9,35 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 15:55 UTC (newest)**
+**Update 2026-12-07 17:45 UTC (newest)**
+
+- Batch uw is LIVE: main = branch = b3326ba24f37 (main moved 11:32 AM CST Mon 7 Dec; 193,425 tests, fail 0; 169 pages opened
+  on the live site with no error). The message to claude-a about taxes/self-employment went on the workboard with it.
+- Batch uv is BUILT, checked and repaired, 7 commits, worktrees clean: v1 bb12269, v2 6999a02, v3 101ce85, v4 9872195 + 3839289
+  (mine: the retirement/claiming test now expects the new row; Social Security's hero button leaves once its part opens, so one
+  filled button), v5 a2735a8, v6 3726e7c. Notes script `$SP/land-uv-note.py` (dry-run OK). LAND NEXT, as soon as the uy claim
+  is through: `bash $SP/land-mix-run.sh uv:v1,uv:v2,uv:v3,uv:v4,uv:v5,uv:v6 7 "Usability review, batch uv: Order of returns,
+  Chance the money lasts, Roth conversions, Withdrawal order, Social Security, Medicare and IRMAA, Pensions, Monthly check-in
+  and Update my balances" $SP/land-uv-note.py > $SP/land-uv-run.log 2>&1; echo "LANDING-EXIT $?" >> $SP/land-uv-run.log`
+  (background, 2 h limit). If the log exists, read it first: it may already be running or done.
+- Batch ux is BUILDING in two workflows: ws131cojb (run wf_4bc3f2e6-cac, ux-wave.js, keys x3 to x6) and wrc5s91w1 (run
+  wf_192790cf-425, ux-lanes.js, lanes [[x1, x2, x7]]). At 17:32 UTC x1, x3, x5 and x6 had their commits, x2 and x4 were being
+  built, x7 had not begun. When they return: read, fix, `$SP/land-ux-note.py` (title starts from `$SP/uxb/ux-claim.txt`), land
+  AFTER uv. x2 is built in x1's worktree (`$SP/uxb/ux/x2/wt` is a link): nothing reads `ux-chains.json`, so before landing look
+  at how `land-mix-run.sh` counts a track's commits and pass the shared worktree once (as ux:x1 with both jobs' commits).
+- Batch uy is MADE on b3326ba24f37 and its claim is being pushed (log `$SP/claim-uy.log`, done = "CLAIM-EXIT 0"): script
+  `$SP/uxb/ux-lean-batch-uy.js`, ports 10900 on, six separate worktrees: y1 = j122 Goals + Goal prioritizer; y2 = j124 House
+  down payment + college saving; y3 = j129 Irregular expenses + Cash-flow forecast + Bills; y4 = j149 Side income (state part);
+  y5 = j121 Employer stock + Dividends + Fees; y6 = j125 Equity compensation + Human capital. (j124 only READS
+  goals/goals/compute.js and core/ui/dom.js, and its line in uc-c3-empty-pages is 200 lines from j129's block, so no chain.)
+  Start it after 18:30 UTC (the five-hour window resets) or as builder slots free up: `Workflow({scriptPath:
+  "$SP/uxb/ux-wave.js", args: {script: "$SP/uxb/ux-lean-batch-uy.js", keys: ["y1","y2","y3","y4","y5","y6"]}})`.
+- Usage at 17:23 UTC: five-hour 72% (resets 18:30 UTC), week 70%. About 2.7 weekly points an hour with three builders and a
+  landing. Stop starting jobs at 96 on the week; at 98 final hand-over, pipeline page, restart prompt.
+- Still to batch after uy (14): j132, j136, j137, j139, j141, j142, j145, j146, j127 (all need uv landed; j127 also needed uw:
+  done); then j120, j135, j140, j147, j148 (look at its title flag first). The shared-file map in the block below still holds.
+
+**Update 2026-12-07 15:55 UTC**
 
 - Batch uw is BUILT, checked and LANDING: background job bmafamogz, log `$SP/land-uw-run.log` (success = "END main=<hash>",
   "# fail 0", "LANDING-EXIT 0"; if cut off: `bash $SP/land-mix-resume.sh uw:w1,uw:w2,uw:w3,uw:w4,uw:w5,uw:w6 8 "<subject>"

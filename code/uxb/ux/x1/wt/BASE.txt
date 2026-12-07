@@ -1,6 +1,7 @@
 worktree: $SP/uxb/ux/x1/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+head when packaged: 2e648e4
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
+tree: 8cee-2b75-5a0b-3a3f-6dca-eadb-7354-7d85-92e9-10a5
+  2e648e4 Auto, home, umbrella: the lawsuit gap as the headline, the arithmetic one tap away

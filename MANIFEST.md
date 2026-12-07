@@ -1,6 +1,6 @@
-# Manifest (2026-12-07 15:54 UTC)
+# Manifest (2026-12-07 17:34 UTC)
 
-Shared branch tip when this was made: 8bd59b0; main: 8bd59b0
+Shared branch tip when this was made: b3326ba; main: b3326ba
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -184,10 +184,11 @@ tree: 810b-1787-415d-4c32-88f1-fbb1-0d01-29ad-46e6-e42e
 ### code/uxb/uv/v4/wt
 worktree: $SP/uxb/uv/v4/wt
 base (a commit on the shared branch): 6bcfe71
-head when packaged: 9872195
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: 3839289
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0ea4-8ec9-ea7b-4c2b-35f7-052a-6266-fc0b-1023-393a
+tree: d6fc-7fb9-9961-2f6c-6922-5469-781c-6265-f7bb-6e7d
+  3839289 Social Security: the claiming test follows the best-ages card; the hero's button leaves once its part is open
   9872195 Social Security answers every household: best ages in sight, our guess marked
 
 ### code/uxb/uv/v5/wt
@@ -267,50 +268,56 @@ tree: 9733-4fec-2f85-91d1-893b-d6f2-c624-9ffc-50eb-56bd
 ### code/uxb/ux/x1/wt
 worktree: $SP/uxb/ux/x1/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+head when packaged: 2e648e4
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
+tree: 8cee-2b75-5a0b-3a3f-6dca-eadb-7354-7d85-92e9-10a5
+  2e648e4 Auto, home, umbrella: the lawsuit gap as the headline, the arithmetic one tap away
 
 ### code/uxb/ux/x2/wt
 worktree: $SP/uxb/ux/x2/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+head when packaged: 2e648e4
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
+tree: 8cee-2b75-5a0b-3a3f-6dca-eadb-7354-7d85-92e9-10a5
+  2e648e4 Auto, home, umbrella: the lawsuit gap as the headline, the arithmetic one tap away
 
 ### code/uxb/ux/x3/wt
 worktree: $SP/uxb/ux/x3/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 4 (uncommitted.diff, on top, git apply --index)
+head when packaged: 678ca8d
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: af69-4288-8d89-17be-fd2c-76d9-1ffa-b4c5-db75-9b75
+  678ca8d Health plan compare: the add form starts at four boxes, More on this names its pages
 
 ### code/uxb/ux/x4/wt
 worktree: $SP/uxb/ux/x4/wt
 base (a commit on the shared branch): af7d3f0
 head when packaged: af7d3f0
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+files with unsaved edits: 13 (uncommitted.diff, on top, git apply --index)
+tree: ac59-79ad-3668-5b6b-7091-ad95-70eb-4eeb-2c68-2c18
 
 ### code/uxb/ux/x5/wt
 worktree: $SP/uxb/ux/x5/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 4f22f1c
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+tree: dc5a-1a48-42b5-2dcc-91ba-7d13-ded0-9faf-6c85-547c
+  4f22f1c Refinance compares like with like first; Mortgage's what-if is its one step
 
 ### code/uxb/ux/x6/wt
 worktree: $SP/uxb/ux/x6/wt
 base (a commit on the shared branch): af7d3f0
-head when packaged: af7d3f0
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 1 (uncommitted.diff, on top, git apply --index)
-tree: b075-158a-b9da-617b-a2bc-438e-28d3-4cd5-b437-cdf8
+head when packaged: 41acd51
+commits above base: 2 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 0f95-4260-ee00-364c-c0af-773e-b983-5c41-95ca-b3e0
+  41acd51 Year by year: the ledger behind one tap when nothing is saved; the next step in the hero
+  e8b90c4 Financial independence: one honest line while the age is worked out, one sentence under the headline
 
 ### code/uxb/ux/x7/wt
 worktree: $SP/uxb/ux/x7/wt
@@ -319,6 +326,54 @@ head when packaged: af7d3f0
 commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: d226-e0ab-a5e5-f039-20cd-67e7-e59d-580d-1379-5090
+
+### code/uxb/uy/y1/wt
+worktree: $SP/uxb/uy/y1/wt
+base (a commit on the shared branch): b3326ba
+head when packaged: b3326ba
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+
+### code/uxb/uy/y2/wt
+worktree: $SP/uxb/uy/y2/wt
+base (a commit on the shared branch): b3326ba
+head when packaged: b3326ba
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+
+### code/uxb/uy/y3/wt
+worktree: $SP/uxb/uy/y3/wt
+base (a commit on the shared branch): b3326ba
+head when packaged: b3326ba
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+
+### code/uxb/uy/y4/wt
+worktree: $SP/uxb/uy/y4/wt
+base (a commit on the shared branch): b3326ba
+head when packaged: b3326ba
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+
+### code/uxb/uy/y5/wt
+worktree: $SP/uxb/uy/y5/wt
+base (a commit on the shared branch): b3326ba
+head when packaged: b3326ba
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
+
+### code/uxb/uy/y6/wt
+worktree: $SP/uxb/uy/y6/wt
+base (a commit on the shared branch): b3326ba
+head when packaged: b3326ba
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 4e8b-338d-cc41-4f87-5361-455e-677c-b340-b9ec-515e
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -422,6 +477,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uv/v3/wt/commits/0001-Withdrawal-order-an-Undo-after-the-real-rates-the-no.patch
 - code/uxb/uv/v4/wt/BASE.txt
 - code/uxb/uv/v4/wt/commits/0001-Social-Security-answers-every-household-best-ages-in.patch
+- code/uxb/uv/v4/wt/commits/0002-Social-Security-the-claiming-test-follows-the-best-a.patch
 - code/uxb/uv/v5/wt/BASE.txt
 - code/uxb/uv/v5/wt/commits/0001-Medicare-answers-first-Pensions-says-one-tap-p8-medi.patch
 - code/uxb/uv/v6/wt/BASE.txt
@@ -441,14 +497,27 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uw/w6/wt/BASE.txt
 - code/uxb/uw/w6/wt/commits/0001-Expenses-opens-on-its-answer-what-goes-out-and-what-.patch
 - code/uxb/ux/x1/wt/BASE.txt
+- code/uxb/ux/x1/wt/commits/0001-Auto-home-umbrella-the-lawsuit-gap-as-the-headline-t.patch
+- code/uxb/ux/x1/wt/uncommitted.diff
 - code/uxb/ux/x2/wt/BASE.txt
+- code/uxb/ux/x2/wt/commits/0001-Auto-home-umbrella-the-lawsuit-gap-as-the-headline-t.patch
+- code/uxb/ux/x2/wt/uncommitted.diff
 - code/uxb/ux/x3/wt/BASE.txt
-- code/uxb/ux/x3/wt/uncommitted.diff
+- code/uxb/ux/x3/wt/commits/0001-Health-plan-compare-the-add-form-starts-at-four-boxe.patch
 - code/uxb/ux/x4/wt/BASE.txt
+- code/uxb/ux/x4/wt/uncommitted.diff
 - code/uxb/ux/x5/wt/BASE.txt
+- code/uxb/ux/x5/wt/commits/0001-Refinance-compares-like-with-like-first-Mortgage-s-w.patch
 - code/uxb/ux/x6/wt/BASE.txt
-- code/uxb/ux/x6/wt/uncommitted.diff
+- code/uxb/ux/x6/wt/commits/0001-Financial-independence-one-honest-line-while-the-age.patch
+- code/uxb/ux/x6/wt/commits/0002-Year-by-year-the-ledger-behind-one-tap-when-nothing-.patch
 - code/uxb/ux/x7/wt/BASE.txt
+- code/uxb/uy/y1/wt/BASE.txt
+- code/uxb/uy/y2/wt/BASE.txt
+- code/uxb/uy/y3/wt/BASE.txt
+- code/uxb/uy/y4/wt/BASE.txt
+- code/uxb/uy/y5/wt/BASE.txt
+- code/uxb/uy/y6/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -619,6 +688,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-us-note.py
 - sp/land-ut-note.py
 - sp/land-uu-note.py
+- sp/land-uv-note.py
 - sp/land-uw-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
@@ -1142,12 +1212,15 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uv/v2/build.md
 - sp/uxb/uv/v2/check.md
 - sp/uxb/uv/v2/design-log.md
+- sp/uxb/uv/v3/check.md
 - sp/uxb/uv/v3/design-log.md
 - sp/uxb/uv/v4/build.md
+- sp/uxb/uv/v4/check.md
 - sp/uxb/uv/v4/design-log.md
 - sp/uxb/uv/v5/build.md
 - sp/uxb/uv/v5/check.md
 - sp/uxb/uv/v5/design-log.md
+- sp/uxb/uv/v6/check.md
 - sp/uxb/uv/v6/design-log.md
 - sp/uxb/uw-args.json
 - sp/uxb/uw-claim.txt
@@ -1202,6 +1275,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uv.js
 - sp/uxb/ux-lean-batch-uw.js
 - sp/uxb/ux-lean-batch-ux.js
+- sp/uxb/ux-lean-batch-uy.js
 - sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
@@ -1210,6 +1284,21 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-seq.js
 - sp/uxb/ux-tracks.json
 - sp/uxb/ux-wave.js
+- sp/uxb/ux/x1/build.md
+- sp/uxb/ux/x1/check.md
+- sp/uxb/ux/x1/design-log.md
+- sp/uxb/ux/x3/build.md
+- sp/uxb/ux/x3/check.md
+- sp/uxb/ux/x3/design-log.md
+- sp/uxb/ux/x4/design-log.md
+- sp/uxb/ux/x5/check.md
+- sp/uxb/ux/x5/design-log.md
+- sp/uxb/ux/x6/build.md
+- sp/uxb/ux/x6/check.md
+- sp/uxb/ux/x6/design-log.md
+- sp/uxb/uy-args.json
+- sp/uxb/uy-claim.txt
+- sp/uxb/uy-tracks.json
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md

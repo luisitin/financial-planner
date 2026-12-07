@@ -1,3 +1,25 @@
+From 678ca8d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 16:18:46 +0000
+Subject: [PATCH] Health plan compare: the add form starts at four boxes, More
+ on this names its pages
+
+p10-10, p10-09, S17: the share after the deductible and the employer's HSA money
+fold under "More details (optional)" (a new plan's 20% default does not hold the
+line open; Save writes the same either way); the Deductible help no longer points
+at "The figures"; the two "More on this" rows say "HSA and FSA" and "Policies".
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                       |   1 +
+ modules/insurance/health/README.md |   7 ++
+ modules/insurance/health/view.js   |  16 +++--
+ tests/ux-x3-health.test.mjs        | 111 +++++++++++++++++++++++++++++
+ 4 files changed, 128 insertions(+), 7 deletions(-)
+ create mode 100644 tests/ux-x3-health.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index 8528c6e..fcaf648 100644
 --- a/CHANGELOG.md
@@ -193,3 +215,6 @@ index 0000000..d512695
 +  assert.deepEqual(rows.map((a) => [textOf(a.querySelector(".t")), textOf(a.querySelector(".d"))]),
 +    [["What does a health savings account save?", "HSA and FSA"], ["What insurance do you have?", "Policies"]]);
 +});
+-- 
+2.43.0
+

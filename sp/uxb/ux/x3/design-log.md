@@ -1,0 +1,6 @@
+## 2026-11-26  Health plan compare: the add form starts at four boxes, More on this names its pages (p10-10, p10-09)
+Finding: with no plans the first screen was a seven-field form under the question, with no way to start small (p10-10); the Deductible help said "under The figures" as if a shut part were a place (p10-09); both "More on this" rows lacked their page's menu name (S17).
+Options offered: none; the owner asked on 2026-11-26 for an aggressive usability review and the builder decided.
+Builder chose: keep the four boxes compute needs (name, premium, deductible, out-of-pocket maximum) and the HSA tick open, fold the share after the deductible and the employer's HSA money under the kit's "More details (optional)"; not taken from the reviewer: folding the deductible (a required box never folds), a new headline (log i2 chose the question), the coverage tier from the household (it would move figures).
+Changed: modules/insurance/health/view.js (more: true on two boxes, moreHeld: false for a new plan, the Deductible help "the family deductible if the plan covers your family; type 0 if there is none", says "HSA and FSA" and "Policies"), its README, tests/ux-x3-health.test.mjs.
+Rule: a new item's form opens on the boxes the answer needs; a page default (the 20% share) never holds the optional line open, and Save writes the same with that line open or shut.

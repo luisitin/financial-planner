@@ -1,0 +1,794 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8528c6e..29a63b9 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,8 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Beneficiary audit no longer counts retirement accounts as money for the courts (review p10-13, j52, S17): for the invented family with nothing named it reads "$33,700 could go through the courts before anyone gets it; $159,000 in retirement accounts follows each plan's own rule." (was "$192,700 could go through the courts"); a row's "Checked against the provider's form on" starts empty for a row never checked (it said today), with an "I checked today" chip under it and room above Save; the empty page says "Retirement accounts, life insurance and payable-on-death accounts go to whoever is named on them, whatever your will says; an old form can name an ex or a child too young to take it." over "Add accounts"; and the packet row in More on this reads "If something happens to us".
++- [design:claude-b] Digital assets and Legacy goals open on the answer with one filled step (review p10-01, p10-06, p10-11, j52, S17): with one email listed and no plan, Digital assets reads "Nobody could get into Ana's main email yet / Also worth adding: password manager." over a filled "Plan the way in: Ana's main email" that opens its form (no more "0 of 1 Accounts with a plan" beside "2 Still to plan"), each account marked "has a plan" or "no plan yet" in a pill, and with every key account planned "Someone you trust could get into every key account" with "Are the will and letter written? ›"; Legacy goals' heading is its verdict, "Your plan leaves about $871,000 in 2085: enough." with "Write down who gets what ›" (short: the changes and "What would close the gap? ›"; not known yet: "Does your plan leave it?" with "Add what you own ›" now filled), then "You want to leave $100,000" and "Left to keep in savings $0, the home covers it"; Legacy's empty intro is one sentence ("Write down what you would like to leave and to whom, and the plan will aim to still have it at the end."), and the packet row in More on this reads "If something happens to us".
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/estate/beneficiaries/README.md b/modules/estate/beneficiaries/README.md
+index 50a0ebf..1ffc6e1 100644
+--- a/modules/estate/beneficiaries/README.md
++++ b/modules/estate/beneficiaries/README.md
+@@ -61,3 +61,21 @@ right" (green), "needs a look" (amber), from `markOf(x)` in view.js. The row but
+ (`rowLabel(x)`: "Chase checking: no one named yet, add who"), then the names, the flags and the value. It never was a tick
+ box: tapping the row still opens its form, and there is no "checked" state (lead's decision). Tests: module.test.mjs,
+ tests/uo-o3-estate.test.mjs.
++
++## Retirement accounts apart, and the date left to you (usability review 2026-11-26, job ux-x4: p10-13, j52, S17)
++The line under the headline (`ledeOf(d, money, retirement)`) splits out the money in retirement accounts with no one named
++(`retirementUnnamed(d, plan)` in view.js: the items with no main beneficiary whose `plan.accounts` entry is a 401(k)/403(b),
++an IRA or a Roth, a local copy of compute's list, tested account by account against compute's own retirement flag):
++"$33,700 could go through the courts before anyone gets it; $42,000 in retirement accounts follows each plan's own rule."
++(the two figures add up to compute's `missingValue`), or, with only retirement accounts unnamed, "$159,000 in retirement
++accounts would follow each plan's own rule, often to a spouse or the estate." The rule: with no beneficiary on file, the
++plan document (a workplace plan) or the custodian agreement (an IRA) sets the default, often the spouse, else the estate;
++and by federal law (ERISA) a married person's 401(k) goes to the spouse unless the spouse signed a waiver. The page claims
++neither: it says only "each plan's own rule". The rows' flags (compute's) still say "it would go through the will or the
++courts"; they stay. Left out or 0, `ledeOf` says the sentence it always did.
++The empty hero says it in one sentence ("Retirement accounts, life insurance and payable-on-death accounts go to whoever is
++named on them, whatever your will says; an old form can name an ex or a child too young to take it.", 33 words) and drops
++the muted line (the two buttons say it). In a row's form, "Checked against the provider's form on" starts empty for a row
++never checked (it said today), with an "I checked today" chip under it that fills today in (nothing saved until Save; Save
++with it empty writes `reviewedAt: ""`, read as never checked); 16 px above Save and Cancel. "More on this", row 3: "If
++something happens to us". Tests: tests/ux-x4-estate-beneficiaries.test.mjs; module.test.mjs.
+diff --git a/modules/estate/beneficiaries/module.test.mjs b/modules/estate/beneficiaries/module.test.mjs
+index 0925920..9cb59b3 100644
+--- a/modules/estate/beneficiaries/module.test.mjs
++++ b/modules/estate/beneficiaries/module.test.mjs
+@@ -147,13 +147,15 @@ test("simple first: the sentence, one filled way on (the next one to fill in), t
+   const t = said(s.root);
+   // no busier than the two tiles it replaced (critic F3): the sentence, the way on, then straight to the list; how to
+   // copy the names waits in the form, where it is used
+-  assert.match(t, /^4 of 6 accounts and policies have no one named \$75,700 could go through the courts before anyone gets it\. Name someone on Chase checking Accounts and policies Chase checking no one named yet/);   // (uo-o3, p10-12: the mark in words after the name)
++  // (ux-x4, p10-13: the old 401(k)'s $42,000 follows the plan's own rule; the rest could go through the courts)
++  assert.match(t, /^4 of 6 accounts and policies have no one named \$33,700 could go through the courts before anyone gets it; \$42,000 in retirement accounts follows each plan's own rule\. Name someone on Chase checking Accounts and policies Chase checking no one named yet/);   // (uo-o3, p10-12: the mark in words after the name)
+   assert.ok(!t.includes("Copy each name"), "the copying hint is in the form, not on the first view");
+   const words = (x) => x.split(" ").filter((w) => /[A-Za-z0-9$]/.test(w)).length;
+   // the family with nothing named: 97 words before this page opened simple first, 141 with the long lede, the hint and
+   // the questions; now the hint is in the form and the lede is short (the rest is the packet's row in More on this)
+   // (uo-o3, p10-12: each row's mark is now words, "no one named yet", where an emoji said nothing: 6 rows, 24 words)
+-  assert.ok(words(said(draw(withRows([])).root)) <= 135, `${words(said(draw(withRows([])).root))} words on the first view`);
++  // (ux-x4, p10-13: the lede splits the retirement accounts' part out, 9 more words: 143)
++  assert.ok(words(said(draw(withRows([])).root)) <= 145, `${words(said(draw(withRows([])).root))} words on the first view`);
+   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Name someone on Chase checking"], "one filled button");
+   assert.ok(!all(s.root).some((e) => /\bstat\b/.test(e.className)), "the two tiles became the sentence");
+   // the filled button opens that row's form, which starts with where to copy the names from; while a form is open its
+@@ -165,7 +167,7 @@ test("simple first: the sentence, one filled way on (the next one to fill in), t
+   assert.deepEqual(filled(s.root).map((b) => textOf(b)), ["Name someone on Chase checking"], "Cancel: the way on is back");
+   const card = all(s.root).find((e) => e.tagName === "SECTION" && e.dataset.links !== undefined);
+   assert.deepEqual(all(card).filter((e) => e.tagName === "A").map((x) => x.getAttribute("href")), ["#/estate/documents", "#/estate/legacy", "#/reports/if-something-happens"]);
+-  assert.match(textOf(card), /^More on this Are the will and the other papers signed\? Estate documents › Who should get what you leave\? Legacy goals › What would your family need if something happened to you\? One packet to print ›$/);
++  assert.match(textOf(card), /^More on this Are the will and the other papers signed\? Estate documents › Who should get what you leave\? Legacy goals › What would your family need if something happened to you\? If something happens to us ›$/);   // (ux-x4, S17: the page's menu name)
+   // all named and clean: no filled button at all (nothing to do)
+   assert.deepEqual(filled(draw(everyone()).root).map((b) => textOf(b)), []);
+ });
+diff --git a/modules/estate/beneficiaries/view.js b/modules/estate/beneficiaries/view.js
+index 9c8acb9..0a6abb5 100644
+--- a/modules/estate/beneficiaries/view.js
++++ b/modules/estate/beneficiaries/view.js
+@@ -17,8 +17,15 @@ export function headlineOf(d) {
+ }
+ /** The line under it, one per case; `money` formats the money with no one named. "could": the sum counts every account
+  * with no one named, and a joint account may still pass straight to the other owner. */
+-export function ledeOf(d, money) {
++export function ledeOf(d, money, retirement = 0) {
+   const look = d.items.filter((x) => x.primary.length && !x.ok).length, missing = d.count - d.named;
++  // retirement accounts with no one named (retirementUnnamed): their part follows each plan's own rule, not the courts
++  // (usability review 2026-11-26, p10-13); left out or 0, the sentence is the one it always was
++  if (missing > 0 && d.missingValue > 0 && retirement > 0) {
++    const other = d.missingValue - retirement;
++    return other > 0 ? `${money(other)} could go through the courts before anyone gets it; ${money(retirement)} in retirement accounts follows each plan's own rule.`
++      : `${money(retirement)} in retirement accounts would follow each plan's own rule, often to a spouse or the estate.`;
++  }
+   if (missing > 0 && d.missingValue > 0) return `${money(d.missingValue)} could go through the courts before anyone gets it.`;
+   if (missing === 1) return "Name someone on it now, so it goes straight to the people you choose.";
+   if (missing > 1) return "Name someone on each now, so they go straight to the people you choose.";
+@@ -26,6 +33,15 @@ export function ledeOf(d, money) {
+   if (look > 1) return "Tap the ones marked “needs a look” to see what to fix.";
+   return "Check them again every few years, and after a birth, a death, a marriage or a divorce.";
+ }
++/** The account kinds whose own plan document (or custodian agreement) says who gets the money when no one is named: a
++ * workplace plan and the two kinds of individual retirement account. The same list as compute.js keeps (not exported there). */
++const RETIREMENT_KINDS = ["401k", "ira", "roth"];
++/** retirementUnnamed(d, plan) -> the money in retirement accounts with no one named (d from compute, plan the same plan): the
++ * items with no main beneficiary that are accounts of a retirement kind on plan.accounts. Pure. */
++export function retirementUnnamed(d, plan) {
++  const types = new Map((plan?.accounts ?? []).map((a) => [a.id, a.type]));
++  return (d?.items ?? []).filter((x) => !x.primary.length && x.source === "account" && RETIREMENT_KINDS.includes(types.get(x.id))).reduce((s, x) => s + (Number(x.value) || 0), 0);
++}
+ /** Each row's mark, in words a person and a screen reader can read (usability review 2026-11-26, p10-12: an empty square
+  * said nothing; it never was a tick box, tapping the row opens its form): [words, pill tone]. */
+ export function markOf(x) {
+@@ -59,6 +75,7 @@ const STYLE = `
+ .eb-root .eb-line { display: grid; grid-template-columns: 1fr 84px 44px; gap: 8px; align-items: end; margin: 6px 0; }
+ .eb-root .eb-line input { width: 100%; }
+ .eb-root .eb-x { min-width: 44px; min-height: 44px; }
++.eb-root .eb-edit .form-actions { margin-top: 16px; }
+ .eb-root h4 { margin: 12px 0 2px; font-size: var(--fs-sm); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+ `;
+ 
+@@ -75,8 +92,7 @@ export function render(page, ctx) {
+   if (!d.count) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "Who gets each account"),
+-      ui.h("p", { class: "lede" }, "Retirement accounts, life insurance and accounts with a payable-on-death form go to the people named on them, whatever your will says. An old form can send money to an ex, or to a child too young to take it."),
+-      ui.h("p", { class: "muted small" }, "Add your accounts and life insurance first; then list who is named on each."),
++      ui.h("p", { class: "lede" }, "Retirement accounts, life insurance and payable-on-death accounts go to whoever is named on them, whatever your will says; an old form can name an ex or a child too young to take it."),
+       ui.row(ui.h("a", { class: "btn", href: "#/balance/accounts" }, "Add accounts"), ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, "Add policies"))));
+     return;
+   }
+@@ -85,7 +101,7 @@ export function render(page, ctx) {
+   const next = openKey ? null : nextOf(d);
+   // opening or shutting a row's form draws the page again (the one filled button is the open form's Save, else the way on)
+   const redraw = () => (ctx.redraw ? ctx.redraw() : (page.replaceChildren(), render(page, ctx)));
+-  root.append(ui.h("section", { class: "card hero" }, ui.h("h1", {}, headlineOf(d)), ui.h("p", { class: "lede" }, ledeOf(d, money)),
++  root.append(ui.h("section", { class: "card hero" }, ui.h("h1", {}, headlineOf(d)), ui.h("p", { class: "lede" }, ledeOf(d, money, retirementUnnamed(d, plan))),
+     next ? ui.row(ui.button(next.primary.length ? `See what to fix: ${next.name}` : `Name someone on ${next.name}`, () => { openKey = next.key; redraw(); })) : null));
+ 
+   const people = (plan.household?.people ?? []).map((p) => ({ name: p.name, personId: p.id }));
+@@ -118,13 +134,15 @@ export function render(page, ctx) {
+   root.append(links(ctx, [
+     { href: "#/estate/documents", ask: "Are the will and the other papers signed?", says: "Estate documents" },
+     { href: "#/estate/legacy", ask: "Who should get what you leave?", says: "Legacy goals" },
+-    { href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "One packet to print" },
++    { href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "If something happens to us" },
+   ]));
+ 
+   // the people on one account: primary and backup, each with a share; quick picks from the household
+   function editor(x, close) {
+     const draft = { primary: x.primary.map((b) => ({ ...b })), contingent: x.contingent.map((b) => ({ ...b })) };
+-    let reviewed = x.reviewedAt || today;
++    // a row never checked starts empty (usability review 2026-11-26, p10-13): a date of today said it was checked when it was
++    // not; the chip fills today in, nothing is saved until Save
++    let reviewed = x.reviewedAt || "";
+     const host = ui.h("div", { class: "eb-edit" });
+     const drawEd = () => {
+       host.replaceChildren(ui.h("p", { class: "muted small" }, `Copy each name from this ${x.source === "policy" ? "policy" : "account"}'s own beneficiary form, on the provider's site under beneficiaries.`));
+@@ -138,7 +156,8 @@ export function render(page, ctx) {
+         host.append(ui.h("div", { class: "chips" }, [...people.filter((p) => p.personId !== x.ownerId), { name: "A trust", personId: "" }, { name: "Estate", personId: "" }].filter((p) => !draft[level].some((b) => b.name === p.name)).map((p) => ui.h("button", { type: "button", class: "chip", onClick: () => { draft[level].push({ name: p.name, personId: p.personId, share: null }); spread(draft[level]); drawEd(); } }, `+ ${p.name}`)).concat(ui.h("button", { type: "button", class: "chip", onClick: () => { draft[level].push({ name: "", personId: "", share: null }); drawEd(); } }, "+ Someone else"))));
+       }
+       const dateBox = ui.input({ type: "date", value: reviewed, "aria-label": "Checked on", onChange: (e) => { reviewed = e.target.value; } });
+-      host.append(ui.field("Checked against the provider's form on", dateBox),
++      const todayChip = ui.h("button", { type: "button", class: "chip", onClick: () => { reviewed = today; dateBox.value = today; } }, "I checked today");
++      host.append(ui.field("Checked against the provider's form on", dateBox), ui.h("div", { class: "chips eb-when" }, todayChip),
+         ui.h("div", { class: "form-actions" }, ui.button("Save", () => {
+           openKey = null;
+           const clean = (l) => l.filter((b) => b.name.trim()).map((b) => ({ name: b.name.trim(), share: b.share, personId: b.personId ?? "" }));
+diff --git a/modules/estate/digital/README.md b/modules/estate/digital/README.md
+index e935941..4c5752d 100644
+--- a/modules/estate/digital/README.md
++++ b/modules/estate/digital/README.md
+@@ -35,3 +35,21 @@ Remove goes at once (no pop-up): "Email account removed." with one Undo.
+ 
+ ## Form first (usability batch um, track m5, 2026-11-26; p10-10, p10-15)
+ Nothing sits between the heading and the form: the add form asks What kind and Which one, then the filled Add; How someone could get in (a new one is "No plan yet"), Who and "Notes (never a password)" wait under "More details (optional)" (`moreHeld: false` for a new one). The chosen kind's tip is the help line under What kind and follows the choice (none for Other). The three steps ("Three things to do first") are a shut part under the form (id `start`, kind "item"), word for word. Tests: `tests/um-m5-estate-forms.test.mjs`; `module.test.mjs` "simple first" and "opening Three things to do first writes nothing".
++
++## The answer first (usability review 2026-11-26, job ux-x4: p10-01, p10-06, S17)
++With accounts listed, the page opens on a hero whose heading is the answer, one line and one filled step (`firstStep(d)` in
++view.js, pure, from compute's `items[].planned`, `count` and `missing`); the two tiles ("0 of 1 Accounts with a plan" beside
++"2 Still to plan", which counted an email with no plan both as an account and as still to plan) are gone.
++- Heading: one account with no plan, "Nobody could get into <name> yet" (the name typed, else the kind); two or more,
++  "Nobody could get into <n> of your <count> accounts yet"; none, but a key kind (`missing`) with no account on the list at
++  all, "Someone could get into every account here"; none and nothing missing, "Someone you trust could get into every key account".
++- Line: key kinds in `missing` with no account listed, "Also worth adding: password manager." (lower case, "a, b and c");
++  else, with an account with no plan, "Tap one to say how someone could get in: a password manager, a legacy contact or a
++  note in a safe place."; else "Check them again when you change a password manager or a phone."
++- Step: "Plan the way in: <first account with no plan>" opens that row's form in place, as a tap on the row does (writes
++  nothing); else "Add your <kind>" opens the add form with that kind chosen; else a filled "Are the will and letter
++  written? ›" to Estate documents, whose row then leaves "More on this".
++- Each row's mark is words in the app's pill: "has a plan" (green) or "no plan yet" (amber), never "✓" / "to do".
++- "More on this", row 3: "If something happens to us" (the page's menu name; was "One packet to print").
++The empty page (the hero, then What kind) is unchanged (design log 2026-11-26, "Digital assets opens on the form").
++Tests: tests/ux-x4-estate.test.mjs; module.test.mjs (More on this).
+diff --git a/modules/estate/digital/module.test.mjs b/modules/estate/digital/module.test.mjs
+index c87cb8c..e18c33a 100644
+--- a/modules/estate/digital/module.test.mjs
++++ b/modules/estate/digital/module.test.mjs
+@@ -92,7 +92,7 @@ test("simple first: the three steps one tap away under the form; the rest, what
+ test("More on this: the deeper pages as questions, with the family packet", () => {
+   const card = all(draw(emptyPlan())).find((e) => e.tagName === "SECTION" && e.dataset.links !== undefined);
+   assert.deepEqual(all(card).filter((e) => e.tagName === "A").map((x) => x.getAttribute("href")), ["#/estate/documents", "#/estate/beneficiaries", "#/reports/if-something-happens"]);
+-  assert.match(textOf(card), /What would your family need if something happened to you\? One packet to print/);
++  assert.match(textOf(card), /What would your family need if something happened to you\? If something happens to us/);   // (ux-x4, S17: the page's menu name)
+ });
+ 
+ test("opening Three things to do first writes nothing to the plan", () => {
+diff --git a/modules/estate/digital/view.js b/modules/estate/digital/view.js
+index 4642d7f..1e30442 100644
+--- a/modules/estate/digital/view.js
++++ b/modules/estate/digital/view.js
+@@ -13,12 +13,36 @@ const STYLE = `
+ .dg-root .dg-body { flex: 1; min-width: 0; }
+ .dg-root .dg-t { font-weight: 600; }
+ .dg-root .dg-d { color: var(--text-2); font-size: var(--fs-sm); }
+-.dg-root .dg-st { flex: none; font-size: var(--fs-sm); }
+-.dg-root .dg-st.ok { color: var(--ok); } .dg-root .dg-st.no { color: var(--warn); }
++.dg-root .dg-st { flex: none; align-self: center; }
++.dg-root .dg-st .pill { margin-left: 0; }
+ .dg-root .dg-steps { margin: 4px 0 0; padding-left: 20px; }
+ .dg-root .dg-steps li { margin: 6px 0; }
+ `;
+ 
++/** An account's name as the list shows it. */
++const nameOf = (x) => x.name || x.kindLabel;
++const lower = (k) => KINDS[k].label.toLowerCase();
++const listed = (l) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
++/**
++ * firstStep(d) -> { headline, lede, step: "plan" | "add" | "papers", first?, kind? } for a page with accounts (d from compute):
++ * the hero's heading (who nobody could get into), its line (the key kinds not listed at all, else what to do) and the one
++ * filled step. Pure; null when nothing is listed (the empty page keeps its own hero and the form).
++ */
++export function firstStep(d) {
++  if (!d?.count) return null;
++  const unplanned = d.items.filter((x) => !x.planned);
++  const absent = d.missing.filter((k) => !d.items.some((x) => x.kind === k));
++  const headline = unplanned.length === 1 ? `Nobody could get into ${nameOf(unplanned[0])} yet`
++    : unplanned.length > 1 ? `Nobody could get into ${unplanned.length} of your ${d.count} accounts yet`
++      : absent.length ? "Someone could get into every account here" : "Someone you trust could get into every key account";
++  const lede = absent.length ? `Also worth adding: ${listed(absent.map(lower))}.`
++    : unplanned.length ? "Tap one to say how someone could get in: a password manager, a legacy contact or a note in a safe place."
++      : "Check them again when you change a password manager or a phone.";
++  if (unplanned.length) return { headline, lede, step: "plan", first: unplanned[0] };
++  if (absent.length) return { headline, lede, step: "add", kind: absent[0] };
++  return { headline, lede, step: "papers" };
++}
++
+ export function render(page, ctx) {
+   const { ui, plan, store } = ctx;
+   const d = compute(plan);
+@@ -29,23 +53,33 @@ export function render(page, ctx) {
+   // a removal carries its Undo and stays until the next change (p10-02); other lines go after 4 seconds
+   if (pending) { const said = pending; pending = null; const n = said.notice ? said.notice((t) => { pending = t; }) : ui.notice("ok", said); out.append(n); if (!said.notice) setTimeout(() => n.remove(), 4000); }
+ 
++  // with accounts (usability review 2026-11-26, p10-01, p10-06): the answer first, in a hero whose heading says who could not
++  // be reached, then one filled step (the first account with no plan, else a key kind not listed yet, else the papers)
++  const fs = firstStep(d);
+   if (!d.count) root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, "Your digital life"),
+     ui.h("p", { class: "lede" }, "If something happened to you, could someone you trust get into your email, photos, password manager or crypto?"),
+     ui.h("p", { class: "muted small" }, "Never type a password here: only where it is kept and who can get to it.")));
+-  else root.append(ui.card(null, ui.row(ui.stat("Accounts with a plan", `${d.planned} of ${d.count}`, "someone could get in"), ui.stat("Still to plan", String(d.missing.length), d.missing.length ? d.missing.map((k) => KINDS[k].label.toLowerCase()).join(", ") : "the key accounts are covered"))));
++  else root.append(ui.h("section", { class: "card accent hero" },
++    ui.h("h1", {}, fs.headline), ui.h("p", { class: "lede" }, fs.lede),
++    ui.row(fs.step === "plan" ? ui.button(`Plan the way in: ${nameOf(fs.first)}`, () => openRow(fs.first))
++      : fs.step === "add" ? ui.button(`Add your ${KINDS[fs.kind].label.toLowerCase()}`, () => { editing = null; drawForm(true, fs.kind); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); })
++        : ui.h("a", { class: "btn", href: "#/estate/documents" }, "Are the will and letter written? ›"))));
+   for (const w of d.warnings) root.append(ui.notice("warn", w));
+ 
+-  if (d.count) root.append(ui.card("Your accounts", ui.h("p", { class: "muted small" }, "Tap one to change it."), ui.h("ul", { class: "dg-list" }, [...d.items].sort((a, b) => Number(a.planned) - Number(b.planned)).map((x) => ui.h("li", { role: "button", tabindex: "0", onClick: () => { editing = (plan.estate.digital ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
++  // opening a row's form writes nothing; the row and the hero's step open it the same way
++  const openRow = (x) => { editing = (plan.estate.digital ?? []).find((y) => y.id === x.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); };
++  // each row's mark in words, in the app's pill (as Beneficiary audit's): "has a plan" or "no plan yet"
++  if (d.count) root.append(ui.card("Your accounts", ui.h("p", { class: "muted small" }, "Tap one to change it."), ui.h("ul", { class: "dg-list" }, [...d.items].sort((a, b) => Number(a.planned) - Number(b.planned)).map((x) => ui.h("li", { role: "button", tabindex: "0", "aria-label": `${nameOf(x)}: ${x.planned ? "has a plan" : "no plan yet"}`, onClick: () => openRow(x), onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+     ui.h("span", { class: "dg-ic" }, x.icon),
+-    ui.h("span", { class: "dg-body" }, ui.h("div", { class: "dg-t" }, x.name || x.kindLabel), ui.h("div", { class: "dg-d" }, `${x.accessLabel}${x.contact ? ` · ${x.contact}` : ""}`)),
+-    ui.h("span", { class: `dg-st ${x.planned ? "ok" : "no"}` }, x.planned ? "✓" : "to do"))))));
++    ui.h("span", { class: "dg-body" }, ui.h("div", { class: "dg-t" }, nameOf(x)), ui.h("div", { class: "dg-d" }, `${x.accessLabel}${x.contact ? ` · ${x.contact}` : ""}`)),
++    ui.h("span", { class: "dg-st" }, ui.h("span", { class: x.planned ? "pill ok" : "pill warn" }, x.planned ? "has a plan" : "no plan yet")))))));
+ 
+   const formHost = ui.h("div");
+-  const drawForm = (open = !d.count) => {
++  const drawForm = (open = !d.count, kind = null) => {
+     formHost.innerHTML = "";
+     if (!open && !editing) { formHost.append(ui.button("+ Add another account", () => drawForm(true), { class: "secondary" })); return; }
+-    const values = editing ? { ...editing } : { kind: d.missing[0] ?? "email", access: "none" };
++    const values = editing ? { ...editing } : { kind: kind ?? d.missing[0] ?? "email", access: "none" };
+     // the form first (um m5, p10-10): what kind and which one, then the filled Add; how someone could get in, who and the
+     // notes wait under "More details (optional)". The chosen kind's tip is the help under What kind, and follows the choice.
+     const form = ui.form([
+@@ -90,9 +124,10 @@ export function render(page, ctx) {
+     ui.h("p", {}, "The key ones are your email (it resets every other password) and the password manager; crypto too when Net worth holds any, because without the recovery phrase it is lost for good."),
+     ui.h("ul", { class: "dg-steps" }, Object.values(KINDS).filter((k) => k.tip).map((k) => ui.h("li", {}, ui.h("b", {}, `${k.label}: `), k.tip))),
+   ] }));
++  // the papers' row leaves when the hero's filled step already goes there (every account planned, nothing key missing)
+   root.append(links(ctx, [
+-    { href: "#/estate/documents", ask: "Are the will and the letter of instruction written?", says: "Estate documents" },
++    fs?.step === "papers" ? null : { href: "#/estate/documents", ask: "Are the will and the letter of instruction written?", says: "Estate documents" },
+     { href: "#/estate/beneficiaries", ask: "Who gets each account?", says: "Beneficiary audit" },
+-    { href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "One packet to print" },
+-  ]));
++    { href: "#/reports/if-something-happens", ask: "What would your family need if something happened to you?", says: "If something happens to us" },
++  ].filter(Boolean)));
+ }
+diff --git a/modules/estate/legacy/README.md b/modules/estate/legacy/README.md
+index c7ea5c5..0e99912 100644
+--- a/modules/estate/legacy/README.md
++++ b/modules/estate/legacy/README.md
+@@ -217,3 +217,25 @@ The page ends with the shared "More on this" card (`links()` of core/ui/more.js)
+ you write down before seeing a lawyer? Choices to take to a lawyer" (were the bare buttons "Estate tax", "Give some now",
+ "Choices for a lawyer"). Not drawn on a plan with nothing on it yet (no one listed and nothing for Who gets what), where the
+ first view is the intro and the form (the empty plan's 100-word budget). Test: tests/uo-o3-estate.test.mjs.
++
++## The answer first (usability review 2026-11-26, job ux-x4: p10-11, j52)
++With someone listed, the first card is a hero whose heading is the answer (`heroOf(d, money)` in view.js, pure, from
++compute's `ready`, `missing`, `unknown`, `meets`, `success`, `endReal`, `endYear`, `gap` and `levers`):
++- Ready: the heading is `verdictWords(d, money).text` word for word ("Your plan leaves about $871,000 in 2085: enough.",
++  "... $G short.", "As it stands the money runs out before the end of the plan, before any legacy."), with no colour (the
++  old `.lg-verdict ok/bad` went with its card). Short or running out: the first three changes (`leverList`) and "N more
++  changes" in the hero, and a filled "What would close the gap? ›" to Goal seek (the page keeps its menu name; only this
++  button's words say what it does). Enough: the room-to-spend sentence (`roomWords`) and a filled "Write down who gets
++  what ›" to Choices to take to a lawyer, whose row then leaves "More on this".
++- Not known yet (`unknown`): heading "Does your plan leave it?", the shared sentence (`unknownWords`) as the line, "Add what
++  you own ›" now filled.
++- Not ready: heading "Does your plan leave it?", the `needsWords` sentence, a filled "Will the money last? ›".
++Then the tiles: "You want to leave" (unchanged) and "Left to keep in savings" (`target`; caption from `keepCaption`: "after
++$380,000 from the home" when the home counts and some is left to keep, "the home covers it" when `target` is 0, else "in
++today's dollars"). The card "Does the plan leave it?" is gone (its question is the heading).
++Empty: "Write down what you would like to leave and to whom, and the plan will aim to still have it at the end." and "A
++planning goal, not a will: Who gets what, below, shows what passes today." (or "... the will or beneficiary forms pass it
++on." with no row to point to): at most 40 words in every household (was over 40 in four). The examples moved into the "To
++whom" box: "e.g. Cy, a grandchild's education, or a food bank". Not taken from the review: "Find the most I can leave" for
++Goal seek (it finds the change that reaches a goal, not the most to leave) and the disclaimer moved into "Who gets what"
++(that row is drawn only when the plan can be pictured). Tests: tests/ux-x4-estate.test.mjs; module.test.mjs.
+diff --git a/modules/estate/legacy/module.test.mjs b/modules/estate/legacy/module.test.mjs
+index 3d2c40c..e2dadd0 100644
+--- a/modules/estate/legacy/module.test.mjs
++++ b/modules/estate/legacy/module.test.mjs
+@@ -76,7 +76,7 @@ test("simple first (fix round 2): three changes first, the rest folded; the add
+   const { shown, more } = firstLevers(d.levers.filter((l) => !l.info && l.status !== "same"));
+   assert.deepEqual(listed.map((l) => l.id), [...shown, ...more].slice(0, 5).map((l) => l.id));
+   const r = await renderPage(new URL("./view.js?simple-first", import.meta.url), p, TODAY, { computeRemote: { "estate/legacy": compute } });
+-  const leave = r.root.querySelectorAll("section").find((x) => /Does the plan leave it\?/.test(x.textContent));
++  const leave = r.root.querySelectorAll("section").find((x) => /\bhero\b/.test(x.className));   // (ux-x4, p10-11: the changes sit in the hero, under the verdict)
+   // gap next-60 #15 drew the fold through core/ui/more.js: the part "changes" ("N more changes"), never a <details> by hand
+   const rest = leave.querySelectorAll("details").find((x) => x.dataset?.part === "changes");
+   const inRest = rest ? rest.querySelectorAll("li") : [];
+@@ -457,7 +457,7 @@ test("the page: \"Who gets what\" is one shut row just above More on this; its l
+   assert.match(textOf(bare.root), /A planning goal, not a will: Who gets what, below, shows what passes today\./);
+   const empty = await draw(emptyPlan());
+   assert.equal(partOf(empty.root, "who"), null);
+-  assert.match(textOf(empty.root), /This is a planning goal, not a will: the will \(or the beneficiary forms\) is what actually passes it on\./);
++  assert.match(textOf(empty.root), /A planning goal, not a will: the will or beneficiary forms pass it on\./);   // (ux-x4, j52: the first card in 40 words)
+ });
+ 
+ test("the page: a chip pictures another case in place and saves nothing; the choice survives a redraw", async () => {
+@@ -662,17 +662,19 @@ test("z2 (b): the page for Riley and Sam says the shared sentence, lists no chan
+     assert.doesNotMatch(t, /runs out|money does not last/i, "never that the money runs out");
+     assert.equal(r.root.querySelectorAll(".lg-levers").length, 0, "no list of changes");
+     assert.equal(partOf(r.root, "changes"), null, "and no fold of more changes");
+-    const card = r.root.all().find((e) => e.tagName === "SECTION" && /Does the plan leave it\?/.test(textOf(e)));
+-    const verdict = card.querySelector(".lg-verdict");
+-    assert.equal(verdict.className, "lg-verdict", "not in amber: it is not bad news, it is not known");
++    // (ux-x4, p10-11: the question is the hero's heading, the shared sentence its line, no colour; the way on is now filled)
++    const card = r.root.all().find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className));
++    assert.equal(textOf(card.querySelector("h1")), "Does your plan leave it?");
++    assert.match(textOf(card.querySelector(".lede")), sentence);
++    assert.equal(r.root.querySelectorAll(".lg-verdict").length, 0, "no tone class: it is not bad news, it is not known");
+     const links = card.all().filter((e) => e.tagName === "A");
+-    assert.deepEqual(links.map((a) => [textOf(a).trim(), a.getAttribute("href"), a.className]), [["Add what you own ›", "#/balance/net-worth", "btn secondary"]]);
+-    assert.equal(r.root.all().filter((e) => L.isFilled(e) && !L.unseen(e)).length, 0, "no filled button");
++    assert.deepEqual(links.map((a) => [textOf(a).trim(), a.getAttribute("href"), a.className]), [["Add what you own ›", "#/balance/net-worth", "btn"]]);
++    assert.equal(r.root.all().filter((e) => L.isFilled(e) && !L.unseen(e)).length, 1, "one filled button");
+   }
+   const one = await riley(); one.accounts.find((a) => a.type === "401k").balance = 1;
+   const t1 = textOf((await draw(one)).root).replace(/\s+/g, " ");
+   assert.match(t1, /As it stands the money runs out before the end of the plan, before any legacy\./);
+-  assert.match(t1, /Goal seek/);
++  assert.match(t1, /What would close the gap\? ›/);   // (ux-x4, p10-11: the button says what Goal seek does)
+ });
+ 
+ // ---------------------------------------------------------------- z2 invariance (2026-11-16)
+diff --git a/modules/estate/legacy/view.js b/modules/estate/legacy/view.js
+index 1db43d6..47bcd35 100644
+--- a/modules/estate/legacy/view.js
++++ b/modules/estate/legacy/view.js
+@@ -35,8 +35,6 @@ const STYLE = `
+ .lg-root .lg-t { font-weight: 600; }
+ .lg-root .lg-d { color: var(--text-2); font-size: var(--fs-sm); }
+ .lg-root .lg-v { flex: none; white-space: nowrap; }
+-.lg-root .lg-verdict { font-weight: 650; margin: 6px 0; }
+-.lg-root .lg-verdict.ok { color: var(--ok); } .lg-root .lg-verdict.bad { color: var(--warn); }
+ .lg-root .lg-levers { list-style: none; margin: 0; padding: 0; }
+ .lg-root .lg-levers li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+ .lg-root .lg-levers li:last-child { border-bottom: 0; }
+@@ -112,6 +110,25 @@ function whoBody(ctx, money) {
+   return holder;
+ }
+ 
++/** The second tile's line: what the home covers, or that it is in today's dollars. */
++export function keepCaption(d, money) {
++  if (d.target === 0 && d.total > 0) return "the home covers it";
++  return d.includeHome && d.home ? `after ${money(d.home)} from the home` : "in today's dollars";
++}
++/**
++ * heroOf(d, money) -> { headline, lede, levers, room, button, href } for a page with bequests (d from compute): the heading is
++ * verdictWords' sentence word for word (not known yet and not ready: the question, with the reason as the line), the changes
++ * to list when short or running out, the room to spend when it leaves enough, and the one filled step. Pure.
++ */
++export function heroOf(d, money) {
++  if (!d.ready) return { headline: "Does your plan leave it?", lede: needsWords("To check it against your plan, it needs", d.missing), levers: false, room: "", button: "Will the money last? ›", href: "#/retirement/projection" };
++  const v = verdictWords(d, money);
++  if (v.unknown) return { headline: "Does your plan leave it?", lede: v.text, levers: false, room: "", button: "Add what you own ›", href: "#/balance/net-worth" };
++  const room = d.meets ? d.levers?.find((l) => l.id === "spending" && l.status === "room") : null;
++  if (d.meets) return { headline: v.text, lede: "", levers: false, room: room ? roomWords(room.sentence) : "", button: "Write down who gets what ›", href: "#/estate/will-worksheet" };
++  return { headline: v.text, lede: "", levers: !!d.levers, room: "", button: "What would close the gap? ›", href: "#/scenarios/goal-seek" };
++}
++
+ export function render(page, ctx) {
+   const { ui, fmt, plan, store } = ctx;
+   const cur = plan.meta.currency;
+@@ -131,27 +148,28 @@ export function render(page, ctx) {
+     let editing = null;
+     // who would get what today (gap list, next 60, item 15): drawn as one quiet row above More on this when there is something to picture
+     const who = picture(ctx, whoseNow(ctx));
++    // the answer first (usability review 2026-11-26, p10-11): the hero's heading is the verdict itself, word for word, with one
++    // filled step; the two tiles follow it. Empty: one short sentence and the planning-goal line (S19, at most 40 words)
+     if (!d.bequests.length) host.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "What you want to leave"),
+-      ui.h("p", { class: "lede" }, "Money for the children, a grandchild's education, a cause you care about. Write down what you would like to leave and to whom, in today's dollars, and the plan will aim to still have it at the end."),
++      ui.h("p", { class: "lede" }, "Write down what you would like to leave and to whom, and the plan will aim to still have it at the end."),
+       // the will and the forms pass it on: with the row to point to, the line says where to see what passes today (fewer words)
+-      ui.h("p", { class: "muted small" }, who?.ready ? "A planning goal, not a will: Who gets what, below, shows what passes today." : "This is a planning goal, not a will: the will (or the beneficiary forms) is what actually passes it on.")));
++      ui.h("p", { class: "muted small" }, who?.ready ? "A planning goal, not a will: Who gets what, below, shows what passes today." : "A planning goal, not a will: the will or beneficiary forms pass it on.")));
+     else {
++      const h = heroOf(d, money);
++      host.append(ui.h("section", { class: "card accent hero" },
++        ui.h("h1", {}, h.headline),
++        h.lede ? ui.h("p", { class: "lede" }, h.lede) : null,
++        // simple first (owner, 2026-11-12 and 2026-11-13; fix round 2): the first three changes, in Goal seek's order (what is worth
++        // money and what gets there on its own first), the rest one quiet tap away (nothing saved for retirement on file: Will the
++        // money last? and Goal seek can't say either, so no changes are listed and the way on is what you own; z2, 2026-11-16)
++        ...(h.levers ? leverList(ctx, listedLevers(d.levers)) : []),
++        h.room ? ui.h("p", { class: "lg-d" }, h.room) : null,
++        ui.row(ui.h("a", { class: "btn", href: h.href }, h.button))));
+       host.append(ui.card(null, ui.row(
+         ui.stat("You want to leave", money(d.total), [d.people ? `${money(d.people)} to people` : null, d.charity ? `${money(d.charity)} to causes` : null].filter(Boolean).join(", ")),
+-        ui.stat("The plan should keep", money(d.target), d.includeHome && d.home ? `in savings, after ${money(d.home)} from the home` : "in savings, in today's dollars"),
++        ui.stat("Left to keep in savings", money(d.target), keepCaption(d, money)),
+       )));
+-      if (d.ready) {
+-        const verdict = verdictWords(d, money);
+-        host.append(ui.card("Does the plan leave it?", ui.h("p", { class: verdict.tone ? `lg-verdict ${verdict.tone}` : "lg-verdict" }, verdict.text),
+-          // simple first (owner, 2026-11-12 and 2026-11-13; fix round 2): the first three changes, in Goal seek's order (what is worth
+-          // money and what gets there on its own first), the rest one quiet tap away
+-          // (nothing saved for retirement on file: Will the money last? and Goal seek can't say either, so no changes are listed and
+-          // the way on is what you own, as on those pages; z2, 2026-11-16)
+-          ...(d.levers && !d.meets && !verdict.unknown ? leverList(ctx, listedLevers(d.levers)) : []),
+-          d.levers && d.meets && d.levers.find((l) => l.id === "spending" && l.status === "room") ? ui.h("p", { class: "lg-d" }, roomWords(d.levers.find((l) => l.id === "spending").sentence)) : null,
+-          ui.row(verdict.unknown ? ui.h("a", { class: "btn secondary", href: "#/balance/net-worth" }, "Add what you own ›") : ui.h("a", { class: "btn secondary", href: "#/scenarios/goal-seek" }, "Goal seek"))));
+-      } else host.append(ui.card(null, ui.h("p", { class: "muted" }, needsWords("To check it against your plan, it needs", d.missing))));
+       const list = ui.h("ul", { class: "lg-list" }, d.bequests.map((b) => ui.h("li", { role: "button", tabindex: "0", onClick: () => { editing = (plan.estate.legacy.bequests ?? []).find((y) => y.id === b.id); drawForm(true); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); }, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+         ui.h("div", { class: "lg-body" }, ui.h("div", { class: "lg-t" }, b.to || "Someone"), ui.h("div", { class: "lg-d" }, [b.kindLabel, b.notes].filter(Boolean).join(" · "))),
+         ui.h("div", { class: "lg-v" }, money(b.amount)))));
+@@ -163,7 +181,7 @@ export function render(page, ctx) {
+       formHost.innerHTML = "";
+       if (!open && !editing) { formHost.append(ui.button("+ Add someone", () => drawForm(true), { class: "secondary" })); return; }
+       const fm = ui.form([
+-        { key: "to", label: "To whom", type: "text", required: true, placeholder: "e.g. Cy, or a food bank" },
++        { key: "to", label: "To whom", type: "text", required: true, placeholder: "e.g. Cy, a grandchild's education, or a food bank" },
+         { key: "kind", label: "Who", type: "select", options: Object.entries(KINDS).map(([value, label]) => ({ value, label })) },
+         { key: "amount", label: "Amount, in today's dollars", type: "money", required: true, min: 1, max: 1e9 },
+         { key: "notes", label: "Notes", type: "text", placeholder: "e.g. for a first home", more: true },
+@@ -205,10 +223,12 @@ export function render(page, ctx) {
+     // the way on as the questions the pages answer, each with the page's name (usability review 2026-11-26, p10-11); the will
+     // is what passes it on: the choices to write down before seeing a lawyer (gap design #14). Not on a plan with nothing on
+     // it yet (no one listed, nothing to picture): there the first view is the intro and the form, nothing else to read first
++    // (the lawyer's row leaves when the hero's filled step already goes there: the plan leaves enough)
++    const lawyerFirst = d.bequests.length > 0 && d.ready && !d.unknown && d.meets;
+     if (d.bequests.length || who?.ready) host.append(links(ctx, [
+       { href: "#/estate/estate-tax", ask: "Would the estate or a state tax it?", says: "Estate tax" },
+       { href: "#/estate/gifting", ask: "Could you give some of it now, while you are alive?", says: "Gifting" },
+-      { href: "#/estate/will-worksheet", ask: "What should you write down before seeing a lawyer?", says: "Choices to take to a lawyer" },
+-    ]));
++      lawyerFirst ? null : { href: "#/estate/will-worksheet", ask: "What should you write down before seeing a lawyer?", says: "Choices to take to a lawyer" },
++    ].filter(Boolean)));
+   }
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 95c2363..2b5dc21 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -31,12 +31,11 @@
+   "debt/payoff": {"checks":{"S17":4,"S18":1}},
+   "debt/ratios": {"checks":{"S18":3}},
+   "debt/refinance": {"plan":{"boxes":4},"checks":{"S18":1}},
+-  "estate/beneficiaries": {"checks":{"S17":3,"S19":1},"hero":60},
+-  "estate/digital": {"empty":{"words":130},"checks":{"S17":4}},
++  "estate/digital": {"empty":{"words":130}},
+   "estate/documents": {"plan":{"words":370},"empty":{"words":270},"checks":{"S19":4},"hero":50},
+   "estate/estate-tax": {"checks":{"S17":4}},
+   "estate/inheritance": {"empty":{"words":110},"checks":{"S17":4}},
+-  "estate/legacy": {"plan":{"boxes":3},"checks":{"S19":4},"hero":60},
++  "estate/legacy": {"plan":{"boxes":3}},
+   "goals/education": {"plan":{"words":180,"figs":14},"empty":{"figs":3},"checks":{"S17":1,"S18":1,"S19":3},"hero":60},
+   "goals/goals": {"plan":{"figs":21},"checks":{"S18":2,"S19":3},"hero":60},
+   "goals/house": {"plan":{"words":170,"figs":10},"empty":{"words":130,"figs":3}},
+diff --git a/tests/ux-x4-estate-beneficiaries.test.mjs b/tests/ux-x4-estate-beneficiaries.test.mjs
+new file mode 100644
+index 0000000..1fdb49e
+--- /dev/null
++++ b/tests/ux-x4-estate-beneficiaries.test.mjs
+@@ -0,0 +1,103 @@
++// tests/ux-x4-estate-beneficiaries.test.mjs -- usability review 2026-11-26, job ux-x4 (p10-13, j52): Beneficiary audit's
++// sentence splits out the retirement accounts, which follow each plan's own rule (the two halves add up to compute's sum);
++// the empty first card in one sentence; a row's date box starts empty with an "I checked today" chip. View only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { emptyPlan } from "../core/schema/migrate.js";
++import { firstCard, isFilled, unseen } from "../qa/first-view-lib.mjs";
++import { compute as named } from "../modules/estate/beneficiaries/compute.js";
++import { ledeOf, retirementUnnamed } from "../modules/estate/beneficiaries/view.js";
++
++const TODAY = "2026-11-26";
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
++const BEN = new URL("../modules/estate/beneficiaries/view.js", import.meta.url);
++const all = (el) => [el, ...el.all()];
++const hero = (root) => all(root).find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className));
++const filled = (root) => all(root).filter((e) => isFilled(e) && !unseen(e) && !e.closest?.("details:not([open])"));
++const sq = (s) => String(s).replace(/\s+/g, " ").trim();
++const usd = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++
++/** Every household of qa/fixtures (each *Plan of each *-plan.mjs) and the empty plan. */
++async function households() {
++  const out = [];
++  const dir = path.join(ROOT, "qa", "fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `${f}:${name}`, plan: fn(TODAY) });
++  }
++  out.push({ name: "empty", plan: emptyPlan() });
++  return out;
++}
++
++// ---------------------------------------------------------------- Beneficiary audit
++const drawBen = (plan) => renderPage(BEN, plan, TODAY, { route: { group: "estate", id: "beneficiaries", rest: [], query: {} } });
++
++test("Beneficiary audit: retirementUnnamed takes the 401(k) and not the checking account; the two halves add up to compute's sum", async () => {
++  const p = familyPlan(TODAY);
++  p.accounts = p.accounts.filter((a) => ["a-chk", "a-401"].includes(a.id)); p.insurance = { policies: [] };
++  const d = named(p, { today: TODAY });
++  const chk = d.items.find((x) => x.id === "a-chk").value, k = d.items.find((x) => x.id === "a-401").value;
++  assert.equal(retirementUnnamed(d, p), k);
++  assert.equal(d.missingValue, chk + k);
++  const lede = ledeOf(d, usd, retirementUnnamed(d, p));
++  assert.equal(lede, `${usd(chk)} could go through the courts before anyone gets it; ${usd(k)} in retirement accounts follows each plan's own rule.`);
++  const [a, b] = lede.match(/\$[\d,]+/g).map((x) => Number(x.replace(/[$,]/g, "")));
++  assert.equal(a + b, d.missingValue);
++  // only retirement accounts unnamed: one sentence; left out or 0, the old one
++  const only = familyPlan(TODAY); only.accounts = only.accounts.filter((x) => x.id === "a-401"); only.insurance = { policies: [] };
++  const o = named(only, { today: TODAY });
++  assert.equal(ledeOf(o, usd, retirementUnnamed(o, only)), `${usd(k)} in retirement accounts would follow each plan's own rule, often to a spouse or the estate.`);
++  assert.equal(ledeOf(d, usd), `${usd(d.missingValue)} could go through the courts before anyone gets it.`);
++  assert.equal(ledeOf(d, usd, 0), ledeOf(d, usd));
++  // the page says it
++  const r = await drawBen(p);
++  assert.equal(textOf(hero(r.root).querySelector(".lede")), lede);
++});
++
++test("Beneficiary audit: the view's list of retirement kinds matches compute's, account by account, in every household", async () => {
++  let seen = 0;
++  for (const { name, plan } of await households()) {
++    const d = named(plan, { today: TODAY });
++    for (const x of d.items.filter((y) => !y.primary.length && y.source === "account")) {
++      const counts = retirementUnnamed({ items: [x] }, plan) > 0 || (x.value === 0 && retirementUnnamed({ items: [{ ...x, value: 1 }] }, plan) > 0);
++      assert.equal(counts, /retirement account/.test(x.flags[0]), `${name}: ${x.name}`);
++      seen += counts ? 1 : 0;
++    }
++  }
++  assert.ok(seen > 0);
++});
++
++test("Beneficiary audit: a row never checked opens with the date box empty; 'I checked today' fills it; Save writes it", async () => {
++  const r = await drawBen(familyPlan(TODAY));
++  filled(r.root)[0].click();
++  const box = all(r.root).find((e) => e.tagName === "INPUT" && e.getAttribute("type") === "date");
++  assert.equal(box.value ?? "", "");
++  const chip = all(r.root).find((e) => e.tagName === "BUTTON" && textOf(e) === "I checked today");
++  assert.match(chip.className, /\bchip\b/); assert.ok(!isFilled(chip), "a chip, never a filled button");
++  chip.click();
++  assert.equal(box.value, TODAY);
++  assert.equal(r.saved.length, 0, "the chip writes nothing");
++  all(r.root).find((e) => e.tagName === "BUTTON" && textOf(e) === "+ Bo").click();
++  all(r.root).find((e) => e.tagName === "BUTTON" && textOf(e) === "Save").click();
++  assert.equal(r.saved.length, 1);
++  assert.equal(r.saved[0].estate.beneficiaries.at(-1).reviewedAt, TODAY);
++});
++
++test("Beneficiary audit: Save with the date left empty writes '' (never checked); the empty page's first card at most 40 words", async () => {
++  const r = await drawBen(familyPlan(TODAY));
++  filled(r.root)[0].click();
++  all(r.root).find((e) => e.tagName === "BUTTON" && textOf(e) === "+ Bo").click();
++  all(r.root).find((e) => e.tagName === "BUTTON" && textOf(e) === "Save").click();
++  assert.equal(r.saved[0].estate.beneficiaries.at(-1).reviewedAt, "");
++  const e = await drawBen(emptyPlan());
++  const fc = firstCard(e.root);
++  assert.equal(fc.heading, "Who gets each account");
++  assert.ok(fc.words <= 40, `${fc.words}: ${fc.text}`);
++  assert.deepEqual(filled(e.root).map((b) => sq(textOf(b))), ["Add accounts"]);
++  assert.match(sq(e.text()), /payable-on-death accounts go to whoever is named on them, whatever your will says; an old form can name an ex or a child too young to take it\./);
++});
+diff --git a/tests/ux-x4-estate.test.mjs b/tests/ux-x4-estate.test.mjs
+new file mode 100644
+index 0000000..bc6ee29
+--- /dev/null
++++ b/tests/ux-x4-estate.test.mjs
+@@ -0,0 +1,178 @@
++// tests/ux-x4-estate.test.mjs -- usability review 2026-11-26, job ux-x4 (p10-01, p10-06, p10-11, j52): Digital assets and
++// Legacy goals open on the answer, in a hero whose heading says it, with one filled step. Digital assets names the account
++// nobody could get into (no "0 of 1" beside "2 still to plan"); Legacy goals' heading is the verdict word for word. Every
++// compute is untouched: these are the views only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { emptyPlan } from "../core/schema/migrate.js";
++import { firstCard, isFilled, unseen } from "../qa/first-view-lib.mjs";
++import { needsWords } from "../core/words.js";
++import { compute as digital } from "../modules/estate/digital/compute.js";
++import { firstStep } from "../modules/estate/digital/view.js";
++import { compute as legacy, verdictWords } from "../modules/estate/legacy/compute.js";
++import { heroOf, keepCaption } from "../modules/estate/legacy/view.js";
++
++const TODAY = "2026-11-26";
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
++const DIG = new URL("../modules/estate/digital/view.js", import.meta.url);
++const LEG = new URL("../modules/estate/legacy/view.js", import.meta.url);
++const all = (el) => [el, ...el.all()];
++const hero = (root) => all(root).find((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className));
++const filled = (root) => all(root).filter((e) => isFilled(e) && !unseen(e) && !e.closest?.("details:not([open])"));
++const sq = (s) => String(s).replace(/\s+/g, " ").trim();
++const usd = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
++const linkRows = (root) => all(all(root).find((e) => e.dataset?.links !== undefined) ?? root).filter((e) => e.tagName === "A").map((a) => a.getAttribute("href"));
++
++/** Every household of qa/fixtures (each *Plan of each *-plan.mjs) and the empty plan. */
++async function households() {
++  const out = [];
++  const dir = path.join(ROOT, "qa", "fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name: `${f}:${name}`, plan: fn(TODAY) });
++  }
++  out.push({ name: "empty", plan: emptyPlan() });
++  return out;
++}
++
++// ---------------------------------------------------------------- Digital assets
++const withDigital = (items) => { const p = familyPlan(TODAY); p.estate.digital = items; return p; };
++const drawDigital = (plan) => renderPage(DIG, plan, TODAY, { route: { group: "estate", id: "digital", rest: [], query: {} } });
++
++test("Digital assets, one email with no plan: its name in the heading, the key kind not listed, one filled step that opens its form", async () => {
++  const plan = withDigital([{ id: "d1", kind: "email", name: "Example mail", access: "none" }]);
++  const r = await drawDigital(plan);
++  const h = hero(r.root);
++  assert.equal(textOf(h.querySelector("h1")), "Nobody could get into Example mail yet");
++  assert.equal(textOf(h.querySelector(".lede")), "Also worth adding: password manager.");
++  assert.deepEqual(filled(r.root).map((b) => sq(textOf(b))), ["Plan the way in: Example mail"]);
++  const t = sq(r.text());
++  assert.ok(!t.includes("✓"), "the marks are words");
++  assert.deepEqual(all(r.root).filter((e) => /\bdg-st\b/.test(e.className)).map((e) => sq(textOf(e))), ["no plan yet"], "no 'to do'");
++  assert.ok(!/Still to plan|0 of 1/.test(t), "no tiles that count two out of one");
++  assert.ok(all(r.root).some((e) => e.className === "pill warn" && textOf(e) === "no plan yet"));
++  // the step opens that row's form in place, as a tap on the row does; opening writes nothing
++  filled(r.root)[0].click();
++  const form = all(r.root).find((e) => e.tagName === "FORM");
++  assert.equal(form.querySelector('[name="name"]').value, "Example mail");
++  assert.ok(all(r.root).some((e) => e.tagName === "H2" && textOf(e) === "Change Example mail"));
++  assert.equal(r.saved.length, 0);
++  // and the add form, once saved, still says so (the form is the page's, unchanged)
++  form.querySelector('[name="access"]').value = "legacy";
++  form.dispatch("submit");
++  assert.equal(r.saved.length, 1); assert.equal(r.saved[0].estate.digital[0].access, "legacy");
++});
++
++test("Digital assets, two planned and the password manager missing: every account reachable, the step adds the missing kind", async () => {
++  const plan = withDigital([{ id: "d1", kind: "email", name: "Example mail", access: "legacy", contact: "Bo" }, { id: "d2", kind: "photos", name: "Photo library", access: "written", contact: "Bo" }]);
++  const d = digital(plan);
++  assert.deepEqual(firstStep(d), { headline: "Someone could get into every account here", lede: "Also worth adding: password manager.", step: "add", kind: "manager" });
++  const r = await drawDigital(plan);
++  assert.equal(textOf(hero(r.root).querySelector("h1")), "Someone could get into every account here");
++  assert.deepEqual(filled(r.root).map((b) => sq(textOf(b))), ["Add your password manager"]);
++  assert.equal(all(r.root).filter((e) => e.className === "pill ok" && textOf(e) === "has a plan").length, 2);
++  filled(r.root)[0].click();
++  const form = all(r.root).find((e) => e.tagName === "FORM");
++  assert.equal(form.querySelector('[name="kind"]').value, "manager", "the add form opens on the kind it named");
++  assert.equal(r.saved.length, 0, "opening writes nothing");
++  // two key kinds absent, with crypto held: both named in the line
++  const two = withDigital([{ id: "d2", kind: "photos", name: "Photo library", access: "written", contact: "Bo" }]);
++  assert.equal(firstStep(digital(two)).lede, "Also worth adding: email and password manager.");
++});
++
++test("Digital assets, every key account planned: the step goes to the papers, and that row leaves More on this", async () => {
++  const plan = withDigital([{ id: "d1", kind: "email", name: "Example mail", access: "legacy", contact: "Bo" }, { id: "d2", kind: "manager", name: "Example vault", access: "manager" }]);
++  const r = await drawDigital(plan);
++  const h = hero(r.root);
++  assert.equal(textOf(h.querySelector("h1")), "Someone you trust could get into every key account");
++  assert.equal(textOf(h.querySelector(".lede")), "Check them again when you change a password manager or a phone.");
++  const go = filled(r.root);
++  assert.deepEqual(go.map((b) => [sq(textOf(b)), b.getAttribute("href")]), [["Are the will and letter written? ›", "#/estate/documents"]]);
++  assert.deepEqual(linkRows(r.root), ["#/estate/beneficiaries", "#/reports/if-something-happens"]);
++  assert.match(sq(r.text()), /If something happens to us ›/);
++  // two or more with no plan: counted in the heading
++  const d = digital(withDigital([{ id: "a", kind: "email", name: "A", access: "none" }, { id: "b", kind: "phone", name: "B", access: "none" }, { id: "c", kind: "manager", name: "C", access: "manager" }]));
++  assert.equal(firstStep(d).headline, "Nobody could get into 2 of your 3 accounts yet");
++  assert.equal(firstStep(d).lede, "Tap one to say how someone could get in: a password manager, a legacy contact or a note in a safe place.");
++  assert.equal(firstStep(digital(emptyPlan())), null, "the empty page keeps its own hero and the form");
++});
++
++// ---------------------------------------------------------------- Legacy goals
++const withGift = (plan, amount, includeHome = false) => { plan.estate = { ...(plan.estate ?? {}), legacy: { bequests: [{ id: "g", to: "Cy", kind: "person", amount }], includeHome } }; return plan; };
++const drawLegacy = (plan) => renderPage(LEG, plan, TODAY, { computeRemote: { "estate/legacy": legacy }, route: { group: "estate", id: "legacy", rest: [], query: {} } });
++
++test("Legacy goals, the family leaving Cy $100,000 with the home: the verdict is the heading, one filled step, the home covers it", async () => {
++  const plan = withGift(familyPlan(TODAY), 100000, true);
++  const d = legacy(plan, { today: TODAY });
++  assert.equal(d.target, 0); assert.equal(d.meets, true);
++  const r = await drawLegacy(plan);
++  const h = hero(r.root);
++  assert.equal(all(r.root).filter((e) => e.tagName === "SECTION" && /\bhero\b/.test(e.className))[0], all(r.root).filter((e) => e.tagName === "SECTION")[0], "the hero is the first card");
++  assert.equal(textOf(h.querySelector("h1")), verdictWords(d, usd).text);
++  assert.match(textOf(h.querySelector("h1")), /^Your plan leaves about \$[\d,]+ in \d{4}: enough\.$/);
++  assert.equal(h.className, "card accent hero", "no tone class on the heading");
++  assert.deepEqual(filled(r.root).map((b) => [sq(textOf(b)), b.getAttribute("href")]), [["Write down who gets what ›", "#/estate/will-worksheet"]]);
++  assert.ok(!linkRows(r.root).includes("#/estate/will-worksheet"), "the lawyer's row leaves More on this");
++  const t = sq(r.text());
++  assert.match(t, /Left to keep in savings the home covers it/);
++  assert.ok(!/Does the plan leave it\?|The plan should keep|Goal seek/.test(t), t.slice(0, 300));
++  assert.equal(keepCaption(d, usd), "the home covers it");
++  assert.equal(keepCaption({ ...d, target: 50000, home: 380000 }, usd), "after $380,000 from the home");
++  assert.equal(keepCaption({ ...d, includeHome: false, target: 100000 }, usd), "in today's dollars");
++});
++
++test("Legacy goals, short: the verdict, three changes in the hero, 'What would close the gap?' to Goal seek", async () => {
++  const plan = withGift(familyPlan(TODAY), 2000000);
++  const d = legacy(plan, { today: TODAY });
++  assert.equal(d.meets, false); assert.equal(d.success, true);
++  const r = await drawLegacy(plan);
++  const h = hero(r.root);
++  assert.equal(textOf(h.querySelector("h1")), verdictWords(d, usd).text);
++  assert.match(textOf(h.querySelector("h1")), /short\.$/);
++  assert.ok(h.querySelector(".lg-levers"), "the changes sit in the hero");
++  assert.deepEqual(filled(r.root).map((b) => [sq(textOf(b)), b.getAttribute("href")]), [["What would close the gap? ›", "#/scenarios/goal-seek"]]);
++  assert.ok(linkRows(r.root).includes("#/estate/will-worksheet"));
++  // runs out: the same step
++  assert.equal(heroOf({ ready: true, meets: false, success: false, levers: null }, usd).button, "What would close the gap? ›");
++  assert.equal(heroOf({ ready: true, meets: false, success: false, levers: null }, usd).headline, "As it stands the money runs out before the end of the plan, before any legacy.");
++});
++
++test("Legacy goals, not known yet (nothing saved): the question as heading, the shared sentence, 'Add what you own' filled", async () => {
++  const plan = withGift(renterDebtPlan(), 100000);
++  const d = legacy(plan, { today: TODAY });
++  assert.ok(d.unknown);
++  const r = await drawLegacy(plan);
++  const h = hero(r.root);
++  assert.equal(textOf(h.querySelector("h1")), "Does your plan leave it?");
++  assert.equal(textOf(h.querySelector(".lede")), verdictWords(d, usd).text);
++  assert.deepEqual(filled(r.root).map((b) => [sq(textOf(b)), b.getAttribute("href")]), [["Add what you own ›", "#/balance/net-worth"]]);
++});
++
++test("Legacy goals, not ready (the plan's basics missing): the question, what it needs, 'Will the money last?' filled", async () => {
++  const plan = withGift(emptyPlan(), 100000);
++  const d = legacy(plan, { today: TODAY });
++  assert.equal(d.ready, false);
++  const r = await drawLegacy(plan);
++  const h = hero(r.root);
++  assert.equal(textOf(h.querySelector("h1")), "Does your plan leave it?");
++  assert.equal(textOf(h.querySelector(".lede")), needsWords("To check it against your plan, it needs", d.missing));
++  assert.deepEqual(filled(r.root).map((b) => [sq(textOf(b)), b.getAttribute("href")]), [["Will the money last? ›", "#/retirement/projection"]]);
++});
++
++test("Legacy goals, nothing listed: the first card says at most 40 words in every household; the examples moved to the box", async () => {
++  for (const { name, plan } of await households()) {
++    plan.estate = { ...(plan.estate ?? {}), legacy: { bequests: [] } };
++    const r = await drawLegacy(plan);
++    const fc = firstCard(r.root);
++    assert.equal(fc.heading, "What you want to leave", name);
++    assert.ok(fc.words <= 40, `${name}: ${fc.words} words: ${fc.text}`);
++    assert.equal(all(r.root).find((e) => e.getAttribute?.("name") === "to").getAttribute("placeholder"), "e.g. Cy, a grandchild's education, or a food bank");
++  }
++});
++

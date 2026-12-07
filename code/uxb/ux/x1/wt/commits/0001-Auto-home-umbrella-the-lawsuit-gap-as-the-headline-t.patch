@@ -1,0 +1,379 @@
+From 2e648e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 16:30:52 +0000
+Subject: [PATCH] Auto, home, umbrella: the lawsuit gap as the headline, the
+ arithmetic one tap away
+
+Usability review 2026-11-26, p10-01, p10-02, p10-03. With policies on file the page opens on
+"A lawsuit could reach $28,100 more than your insurance covers" and one line of compute's
+figures, no tiles; the liability check's words move into "How this is worked out"; "Policy
+terms" is an item part ("home figures blank"); an empty plan gets no renters check.
+compute.js unchanged.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |   1 +
+ modules/insurance/property/README.md       |  29 +++-
+ modules/insurance/property/module.test.mjs |  13 ++
+ modules/insurance/property/view.js         |  62 ++++++---
+ tests/ur-r2-insurance.test.mjs             |   5 +-
+ tests/ux-x1-property.test.mjs              | 151 +++++++++++++++++++++
+ 6 files changed, 235 insertions(+), 26 deletions(-)
+ create mode 100644 tests/ux-x1-property.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8528c6e..778bff2 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Auto, home, umbrella opens on its answer (review p10-01, p10-02, p10-03): with policies on file the first card reads "A lawsuit could reach $28,100 more than your insurance covers / It could reach $128,100, your net worth outside retirement accounts; your liability coverage is $100,000, the lower of car and home. The home policy's limit is taken as $100,000 until you enter it under Policy terms." over the same one filled button (the two tiles are gone); the long liability check left the list for a shut "How this is worked out · net worth and limits"; "Policy terms" is a shut part saying "home figures blank", "deductible blank" or "all entered"; an empty plan no longer shows "No renters insurance on file".
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/insurance/property/README.md b/modules/insurance/property/README.md
+index cb1cc53..01b9f7b 100644
+--- a/modules/insurance/property/README.md
++++ b/modules/insurance/property/README.md
+@@ -18,7 +18,8 @@
+ - Deductibles: the sum of the home and car deductibles entered against usable cash (Emergency fund's "now"); with three times that in cash, a higher deductible is suggested.
+ 
+ ## Edge cases
+-- No home and no home policy: renters insurance is suggested.
++- No home and no home policy: renters insurance is suggested (compute). The view leaves that check out on a plan with no
++  account and no person (`plan.accounts` and `plan.household.people` both empty): nothing there says where anyone lives.
+ - Several homes: paired with home policies by `accountId`, else one to one when the counts match.
+ - A car is recognised from a `vehicle` account or a loan whose name mentions a car.
+ 
+@@ -82,7 +83,7 @@
+   Policies" (the one that opens the policy's form), "Add the renters policy", "Add the car policy", "Add the car's liability
+   limit", "See your cash". Policies cannot yet be opened with a kind already chosen, so they open Policies.
+ - One filled button on each first view: with nothing on file the hero's "Add your policies" (the hero is two sentences now; its
+-  third line, the same advice as the checks, is gone); with policies on file the first gap's own step under the tiles ("Add
++  third line, the same advice as the checks, is gone); with policies on file the first gap's own step under the headline ("Add
+   the home policy"), whose link in the list is then not drawn twice, else "Change your policies".
+ - The page ends with "More on this" (core/ui/more.js `links`): "What policies do you have?" Policies, "What could a lawsuit
+   reach?" Net worth. `module.test.mjs` has the S11 test; `tests/um-m2-insurance.test.mjs` pins the words. The page's entry in
+@@ -97,3 +98,27 @@
+ - "Policy terms" status: "rebuild cost or liability missing" first (as before), else "deductible blank" when any policy in
+   the fold has no deductible (0 counts as a figure), else "all entered".
+ - Tests: `tests/ur-r2-insurance.test.mjs`.
++
++## The answer as the headline (usability review 2026-11-26, batch ux track x1: p10-01, p10-02, p10-03)
++- With a car, home or landlord policy on file the page opens on a hero (`card accent hero`), no tiles:
++  - `uncovered` > 0.5: "A lawsuit could reach $28,100 more than your insurance covers". `uncovered` = max(0, `exposed` −
++    `liabilityCover`): what a lawsuit could reach (net worth less the retirement money out of a creditor's reach) less the
++    weaker liability coverage (car limit + umbrella against home limit + umbrella). Otherwise "Your liability coverage is
++    enough for what a lawsuit could reach" (not "more than": the two can be equal, or the reach $0).
++  - The line under it: "It could reach $128,100, your net worth outside retirement accounts; your liability coverage is
++    $100,000, the lower of car and home." ("your net worth" with no retirement money; "the lower of car and home" only with
++    both). With a home or landlord policy whose limit is blank (`homeLiabilityKnown` false) it adds "The home policy's limit
++    is taken as $100,000 until you enter it under Policy terms." (`HOME_LIABILITY_DEFAULT`). At most 40 words: the "lower of"
++    clause goes first if it would be longer.
++  - Only an umbrella (no car and no home policy): compute counts no liability coverage under it (`liabilityCover` 0), so the
++    headline is "A lawsuit could reach $X; no car or home policy is on file" over "Add the car or home policy, so this page
++    can check what stands in the way." (`exposed` > 0.5), else the covered headline.
++  - Under it the same one filled button as before: the first gap's step, else "Change your policies".
++- "The checks" leaves out the `liability` check (the headline says it); its text, compute's words whole, is in the shut part
++  "How this is worked out" (core/ui/more.js kind `how`, status "net worth and limits"), drawn after the checks only when
++  there is a liability check. The grey "Worth adding: an umbrella policy ..." row stays in the list.
++- "Policy terms" is an item part (kind `item`, its forms and Save unchanged, built shut). Status: "home figures blank" (a
++  home or landlord policy without its cost to rebuild or liability limit), else "deductible blank", else "all entered". It
++  stays shut after a Save; the green line "<policy> saved." confirms it. Opening a part writes nothing.
++- Both parts are rows of one parts card (`parts()`), before "More on this". compute.js is unchanged.
++- Tests: `tests/ux-x1-property.test.mjs`; `module.test.mjs` "opening ... writes nothing".
+diff --git a/modules/insurance/property/module.test.mjs b/modules/insurance/property/module.test.mjs
+index 5bad0c5..cf0a6dd 100644
+--- a/modules/insurance/property/module.test.mjs
++++ b/modules/insurance/property/module.test.mjs
+@@ -187,3 +187,16 @@ test("S11: after a save only the saved part changes: the car's deductible saved,
+   const again = textOf((await renderPage(url, after, TODAY)).root);
+   assert.match(again, /More on this What policies do you have\? Policies › What could a lawsuit reach\? Net worth ›$/);
+ });
++
++// usability review 2026-11-26, batch ux x1 (p10-01, p10-02): the liability check's arithmetic is a "how" part and Policy terms
++// an item part; opening either writes nothing to the plan
++test("opening 'How this is worked out' or 'Policy terms' writes nothing", async () => {
++  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const plan = familyPlan(TODAY);
++  plan.insurance = { policies: [{ ...AUTO, benefit: 100000 }, HOME] };
++  const r = await renderPage(new URL("./view.js", import.meta.url).href, plan, TODAY);
++  const parts = r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part !== undefined);
++  assert.deepEqual(parts.map((e) => e.dataset.part), ["how", "terms"]);
++  for (const p of parts) { assert.ok(!p.hasAttribute("open")); p.setAttribute("open", ""); p.dispatch?.("toggle"); }
++  assert.equal(r.saved.length, 0);
++});
+diff --git a/modules/insurance/property/view.js b/modules/insurance/property/view.js
+index c1cdd3c..e6a2fed 100644
+--- a/modules/insurance/property/view.js
++++ b/modules/insurance/property/view.js
+@@ -1,9 +1,9 @@
+-// modules/insurance/property/view.js -- DOM only. What a lawsuit could reach and how much cover stands
+-// in the way, then the checks one by one (the home's rebuild cost, the car limits, an umbrella, the
+-// deductibles), and the policy terms the Policies form does not ask.
+-import { compute } from "./compute.js";
+-import { compute as computePolicies } from "../policies/compute.js";
+-import { links } from "../../../core/ui/more.js";
++// modules/insurance/property/view.js -- DOM only. The headline: how much more than the insurance covers a lawsuit could
++// reach; then the checks one by one (the home's rebuild cost, the car limits, an umbrella, the deductibles), and two shut
++// parts: how the headline is worked out, and the policy terms the Policies form does not ask.
++import { compute, HOME_LIABILITY_DEFAULT } from "./compute.js";
++import { compute as computePolicies, HOME_KINDS } from "../policies/compute.js";
++import { links, parts } from "../../../core/ui/more.js";
+ 
+ let pending = null;   // the confirmation shown on the next render
+ 
+@@ -68,39 +68,57 @@ export function render(page, ctx) {
+     ui.h("p", { class: "lede" }, "Home and car insurance matter most for liability: what they pay if someone is hurt and sues. This page checks your coverage against what you own."),
+     ui.row(ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Add your policies"))));
+   else {
+-    const weakest = Math.min(...[d.auto ? d.inCar : null, d.homeLiability ? d.atHome : null].filter((x) => x !== null));
+-    // one phrase, one figure (round 8 batch 6, landlord-7): "a lawsuit could reach" is only ever the net worth less retirement
+-    // accounts; what the policies leave over is "not covered"
+-    // (review 2026-11-06, money 7: "what you own outside retirement accounts" is $718,000 on the landlord plan; the figure is net worth)
+-    const reach = `${money(d.exposed)} a lawsuit could reach (${d.shielded > 0 ? "your net worth outside retirement accounts" : "your net worth"})`;
+-    root.append(ui.card(null, ui.row(
+-      ui.stat("Not covered by your policies", money(d.uncovered), d.uncovered > 0.5 ? `of the ${reach}, after ${money(d.liabilityCover)} of liability coverage` : `your ${money(d.liabilityCover)} of liability coverage is more than the ${reach}`),
+-      ui.stat("Liability coverage", money(weakest), d.umbrella > 0 ? "the lower of car and home, umbrella included" : d.auto && d.homeLiability ? "the lower of car and home" : "per accident"),
+-    ), ui.h("div", { style: { marginTop: "14px" } }, lead ? ui.h("a", { class: "btn", href: hrefOf(lead) }, linkFor(lead)) : ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Change your policies"))));
++    // the headline is the answer (usability review 2026-11-26, p10-01, p10-02): what a lawsuit could reach (compute's
++    // exposed: net worth less retirement accounts) less the weaker liability coverage (liabilityCover) is `uncovered`; the
++    // tiles said the same figure three times and are gone, every figure they held is in the headline and the line under it
++    const reachOf = `${money(d.exposed)}, ${d.shielded > 0 ? "your net worth outside retirement accounts" : "your net worth"}`;
++    const homePol = (plan.insurance?.policies ?? []).some((x) => HOME_KINDS.includes(x.kind)) && d.homeLiability > 0;
++    const assumed = homePol && !d.homeLiabilityKnown ? ` The home policy's limit is taken as ${money(HOME_LIABILITY_DEFAULT)} until you enter it under Policy terms.` : "";
++    let h1, lede;
++    if (!d.auto && !d.homeLiability) {
++      // only an umbrella (or an umbrella and a renters policy): compute counts no liability coverage under it
++      if (d.exposed > 0.5) { h1 = `A lawsuit could reach ${money(d.exposed)}; no car or home policy is on file`; lede = "Add the car or home policy, so this page can check what stands in the way."; }
++      else { h1 = "Your liability coverage is enough for what a lawsuit could reach"; lede = `It could reach ${reachOf}.`; }
++    } else {
++      h1 = d.uncovered > 0.5 ? `A lawsuit could reach ${money(d.uncovered)} more than your insurance covers` : "Your liability coverage is enough for what a lawsuit could reach";
++      const say = (both) => `It could reach ${reachOf}; your liability coverage is ${money(d.liabilityCover)}${both && d.auto && d.homeLiability ? ", the lower of car and home" : ""}.${assumed}`;
++      lede = say(true);
++      if (lede.split(/\s+/).length > 40) lede = say(false);   // the first card stays at 40 words or fewer
++    }
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, h1), ui.h("p", { class: "lede" }, lede),
++      ui.row(lead ? ui.h("a", { class: "btn", href: hrefOf(lead) }, linkFor(lead)) : ui.h("a", { class: "btn", href: "#/insurance/policies" }, "Change your policies"))));
+   }
+ 
+-  if (d.checks.length) {
+-    const list = ui.h("ul", { class: "pr-checks" }, d.checks.map((c) => ui.h("li", {}, dot(c), ui.h("div", {},
++  // the checks from what the plan knows (p10-03): with no account and no person, nothing says where anyone lives, so no
++  // renters check; the liability check is the headline, its arithmetic in "How this is worked out" below
++  const blankPlan = (plan.accounts ?? []).length === 0 && (plan.household?.people ?? []).length === 0;
++  const shown = d.checks.filter((c) => !(c.id === "renters" && blankPlan) && !(c.id === "liability" && d.hasAny));
++  if (shown.length) {
++    const list = ui.h("ul", { class: "pr-checks" }, shown.map((c) => ui.h("li", {}, dot(c), ui.h("div", {},
+       ui.h("div", { class: "pr-t" }, titleOf(c)), ui.h("div", { class: "pr-d" }, c.text), c.go && c !== lead ? ui.h("a", { href: hrefOf(c) }, `${linkFor(c)} ›`) : null))));
+     root.append(ui.card("The checks", list));
+   }
++  const liability = d.hasAny ? d.checks.find((c) => c.id === "liability") ?? null : null;
+ 
+-  // the terms the Policies form does not ask
++  // the terms the Policies form does not ask, as an item part (it stays shut after a Save: the green line confirms it)
+   const editable = (plan.insurance?.policies ?? []).filter((x) => TERMS[x.kind]);
++  let terms = null;
+   if (editable.length) {
+     const missing = editable.filter((x) => (x.kind === "home" || x.kind === "landlord") && !(Number(x.rebuildCost) > 0 && Number(x.liability) > 0)).length;
+     // "all entered" only when every box below holds a figure (a deductible of 0 is a figure); a blank deductible says so (ur r2)
+     const blankDeductible = editable.some((x) => x.deductible == null || x.deductible === "" || !Number.isFinite(Number(x.deductible)));
+-    const termsStatus = missing ? "rebuild cost or liability missing" : blankDeductible ? "deductible blank" : "all entered";
+-    const fold = ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Policy terms"), ui.h("span", { class: "fold-status" }, termsStatus), ui.h("span", { class: "fold-chev" }, "›")));
++    const termsStatus = missing ? "home figures blank" : blankDeductible ? "deductible blank" : "all entered";
++    const body = [];
+     for (const x of editable) {
+-      fold.append(ui.h("h3", { style: { margin: "12px 0 4px" } }, x.name), ui.form(TERMS[x.kind], Object.fromEntries(TERMS[x.kind].map((f) => [f.key, x[f.key] ?? null])), (v) => {
++      body.push(ui.h("h3", { style: { margin: "12px 0 4px" } }, x.name), ui.form(TERMS[x.kind], Object.fromEntries(TERMS[x.kind].map((f) => [f.key, x[f.key] ?? null])), (v) => {
+         pending = `${x.name} saved.`;
+         store.update((p) => { const t = p.insurance.policies.find((y) => y.id === x.id); if (t) for (const f of TERMS[x.kind]) t[f.key] = v[f.key] ?? null; });
+       }, { submitLabel: "Save" }));
+     }
+-    root.append(fold);
++    terms = { id: "terms", kind: "item", title: "Policy terms", says: termsStatus, body };
+   }
++  const folds = parts(ctx, liability && { id: "how", kind: "how", says: "net worth and limits", body: ui.h("p", {}, liability.text) }, terms);
++  if (folds) root.append(folds);
+   // the way on, as the questions the pages answer, each naming its page (p10-11)
+   root.append(links(ctx, [
+     { href: "#/insurance/policies", ask: "What policies do you have?", says: "Policies" },
+diff --git a/tests/ur-r2-insurance.test.mjs b/tests/ur-r2-insurance.test.mjs
+index 352b103..1688ca0 100644
+--- a/tests/ur-r2-insurance.test.mjs
++++ b/tests/ur-r2-insurance.test.mjs
+@@ -113,8 +113,9 @@ test("Auto, home, umbrella, a retired couple: draws, one filled button", async (
+ 
+ // ---- Policy terms status ----------------------------------------------------------------------------------------------------
+ const status = async (policies) => { const r = await renderPage(url("property"), fam(policies), T); return textOf(r.root.all().find((e) => e.classList?.contains("fold-status") && /entered|missing|blank/.test(textOf(e)))); };
+-test("Policy terms: 'rebuild cost or liability missing', else 'deductible blank', else 'all entered'", async () => {
+-  assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, deductible: 1000 }]), "rebuild cost or liability missing");
++// (ux x1, p10-03: the part's status is at most 20 characters, so the home's two blank boxes say "home figures blank")
++test("Policy terms: 'home figures blank', else 'deductible blank', else 'all entered'", async () => {
++  assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, deductible: 1000 }]), "home figures blank");
+   assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, rebuildCost: 400000, liability: 300000 }]), "deductible blank");
+   assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, rebuildCost: 400000, liability: 300000, deductible: 1000 }, { id: "c", kind: "auto", name: "Car", benefit: 300000 }]), "deductible blank");
+   assert.equal(await status([{ id: "h", kind: "home", name: "Home", benefit: 400000, rebuildCost: 400000, liability: 300000, deductible: 1000 }, { id: "c", kind: "auto", name: "Car", benefit: 300000, deductible: 0 }]), "all entered");
+diff --git a/tests/ux-x1-property.test.mjs b/tests/ux-x1-property.test.mjs
+new file mode 100644
+index 0000000..d0976de
+--- /dev/null
++++ b/tests/ux-x1-property.test.mjs
+@@ -0,0 +1,151 @@
++// tests/ux-x1-property.test.mjs -- batch ux track x1 (usability review 2026-11-26, p10-01, p10-02, p10-03): Auto, home,
++// umbrella opens on its answer, "A lawsuit could reach $X more than your insurance covers", with no tiles; the liability
++// check's arithmetic is in "How this is worked out"; "Policy terms" is an item part; an empty plan gets no renters check.
++// Invented households only (qa/).
++import test from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++import { fileURLToPath, pathToFileURL } from "node:url";
++import { emptyPlan, migrate } from "../core/schema/migrate.js";
++import { renderPage, textOf, FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { ARCHETYPES } from "../qa/households/lib/catalog.mjs";
++import { compute, HOME_LIABILITY_DEFAULT } from "../modules/insurance/property/compute.js";
++import { money as fmtMoney } from "../core/format.js";
++
++FakeElement.prototype.getBoundingClientRect ??= () => ({ top: 100, bottom: 200 });
++FakeElement.prototype.scrollIntoView ??= () => {};
++globalThis.window ??= { innerHeight: 844 };
++
++const T = "2026-11-26";
++const URL_ = new URL("../modules/insurance/property/view.js", import.meta.url).href;
++const money = (n) => fmtMoney(Math.round(n), "USD");
++const CAR = { id: "car", name: "Car", kind: "auto", benefit: 100000, premium: 600, period: "annual" };
++const HOME = { id: "home", name: "Homeowners", kind: "home", benefit: 410000, premium: 2160, period: "annual" };
++const fam = (policies) => { const p = migrate(familyPlan(T)); p.insurance = { policies }; return p; };
++const shut = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p.tagName === "DETAILS" && !p.hasAttribute("open")) return true; return false; };
++const filled = (root) => root.all().filter((e) => ((e.tagName === "A" && e.classList.contains("btn") && !e.classList.contains("secondary"))
++  || (e.tagName === "BUTTON" && e.getAttribute("type") === "submit")) && !shut(e)).map((e) => textOf(e).trim());
++const firstCard = (root) => root.all().find((e) => e.classList?.contains("card"));
++const h1Of = (root) => textOf(root.all().find((e) => e.tagName === "H1")).trim();
++const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
++const ledeWords = (root) => words(textOf(firstCard(root).all().find((e) => e.tagName === "P")));
++const checksCard = (root) => root.all().find((e) => e.classList?.contains("card") && /^The checks/.test(textOf(e).trim())) ?? null;
++const partOf = (root, id) => root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === id) ?? null;
++
++test("(a) the empty plan: the hero as before, one filled button, no 'The checks' card (nothing says where anyone lives)", async () => {
++  const r = await renderPage(URL_, emptyPlan(), T);
++  assert.equal(h1Of(r.root), "Your home, your car, a lawsuit");
++  assert.deepEqual(filled(r.root), ["Add your policies"]);
++  assert.equal(checksCard(r.root), null);
++  assert.doesNotMatch(textOf(r.root), /renters/i);
++  // compute still suggests it (module.test.mjs pins that): only the view leaves it out
++  assert.ok(compute(emptyPlan(), { today: T }).checks.some((c) => c.id === "renters"));
++});
++
++test("(b) the family with a $100,000 car policy and a home policy with no liability limit: the gap is the headline", async () => {
++  const plan = fam([CAR, HOME]);
++  const d = compute(plan, { today: T });
++  const r = await renderPage(URL_, plan, T);
++  assert.equal(h1Of(r.root), `A lawsuit could reach ${money(d.uncovered)} more than your insurance covers`);
++  assert.equal(money(d.uncovered), "$28,100");
++  const card = firstCard(r.root);
++  assert.ok(card.classList.contains("hero"));
++  assert.equal(card.all().filter((e) => e.classList?.contains("stat")).length, 0, "no tiles");
++  assert.match(textOf(card), /It could reach \$128,100, your net worth outside retirement accounts; your liability coverage is \$100,000, the lower of car and home\. The home policy's limit is taken as \$100,000 until you enter it under Policy terms\./);
++  assert.equal(HOME_LIABILITY_DEFAULT, 100000);
++  assert.ok(ledeWords(r.root) <= 40, `${ledeWords(r.root)} words`);
++  assert.equal(filled(r.root).length, 1);
++  // the liability check is the headline: not in the list, its words whole in "How this is worked out"
++  const liab = d.checks.find((c) => c.id === "liability");
++  assert.doesNotMatch(textOf(checksCard(r.root)), new RegExp(liab.title.replace(/[$.]/g, "\\$&")));
++  const how = partOf(r.root, "how");
++  assert.ok(how && !how.hasAttribute("open"));
++  assert.match(textOf(how), /How this is worked out net worth and limits/);
++  assert.ok(textOf(how).includes(liab.text), "compute's liability text word for word");
++  // the suggestion row is still there when compute makes one; the list keeps compute's order
++  const listed = d.checks.filter((c) => c.id !== "liability").map((c) => c.title);
++  let at = -1;
++  const list = textOf(checksCard(r.root)).toLowerCase();
++  for (const t of listed) { const i = list.indexOf(t.toLowerCase()); assert.ok(i > at, t); at = i; }
++  assert.match(textOf(checksCard(r.root)), /Worth adding: an umbrella policy of \$1,000,000/);
++});
++
++test("(c) an umbrella large enough that nothing is left over: the covered headline", async () => {
++  const plan = fam([CAR, HOME, { id: "u", name: "Umbrella", kind: "umbrella", benefit: 1000000, premium: 300, period: "annual" }]);
++  const d = compute(plan, { today: T });
++  assert.equal(d.uncovered, 0);
++  const r = await renderPage(URL_, plan, T);
++  assert.equal(h1Of(r.root), "Your liability coverage is enough for what a lawsuit could reach");
++  assert.match(textOf(firstCard(r.root)), new RegExp(`your liability coverage is \\${money(d.liabilityCover)}`));
++  assert.ok(ledeWords(r.root) <= 40);
++  assert.equal(filled(r.root).length, 1);
++});
++
++test("(d) only an umbrella on file: no '$0 of coverage', the headline names what a lawsuit could reach", async () => {
++  const plan = fam([{ id: "u", name: "Umbrella", kind: "umbrella", benefit: 1000000, premium: 300, period: "annual" }]);
++  const d = compute(plan, { today: T });
++  assert.equal(d.liabilityCover, 0);
++  const r = await renderPage(URL_, plan, T);
++  assert.equal(h1Of(r.root), `A lawsuit could reach ${money(d.exposed)}; no car or home policy is on file`);
++  assert.match(textOf(firstCard(r.root)), /Add the car or home policy, so this page can check what stands in the way\./);
++  assert.doesNotMatch(textOf(firstCard(r.root)), /\$0\b/);
++  assert.equal(filled(r.root).length, 1);
++  assert.equal(partOf(r.root, "how"), null, "no liability check, no 'How this is worked out'");
++});
++
++test("(e) 'Policy terms' is an item part: a short status, a Save writes only its terms and leaves it shut, opening writes nothing", async () => {
++  const plan = fam([CAR, HOME]);
++  const r = await renderPage(URL_, plan, T);
++  const terms = partOf(r.root, "terms");
++  assert.ok(terms, "a part"); assert.equal(terms.dataset.kind, "item");
++  const status = textOf(terms.all().find((e) => e.classList?.contains("fold-status"))).trim();
++  assert.equal(status, "home figures blank"); assert.ok(status.length <= 20);
++  assert.equal(r.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset?.part === undefined).length, 0, "no <details> by hand");
++  // opening it writes nothing
++  terms.setAttribute("open", ""); terms.dispatch?.("toggle");
++  assert.equal(r.saved.length, 0);
++  const box = terms.all().find((e) => e.tagName === "INPUT" && e.getAttribute("name") === "liability");
++  box.value = "300000";
++  box.closest("form").dispatch("submit");
++  assert.equal(r.saved.length, 1);
++  const after = r.saved[0], before = migrate(structuredClone(plan));
++  const h = after.insurance.policies.find((x) => x.id === "home");
++  assert.equal(h.liability, 300000);
++  const { liability, rebuildCost, deductible, ...rest } = h;
++  const { liability: _l, rebuildCost: _r, deductible: _d, ...restBefore } = before.insurance.policies.find((x) => x.id === "home");
++  assert.deepEqual(rest, restBefore);
++  assert.deepEqual(after.insurance.policies.find((x) => x.id === "car"), before.insurance.policies.find((x) => x.id === "car"));
++  const { insurance: _a, ...o1 } = after, { insurance: _b, ...o2 } = before;
++  assert.deepEqual(o1, o2, "nothing outside the policies changed");
++  const again = await renderPage(URL_, after, T);
++  assert.ok(!partOf(again.root, "terms").hasAttribute("open"), "shut after a Save");
++});
++
++test("(f) every household in qa/fixtures and the base plans of qa/households draws, and its figures are compute's", async () => {
++  const ROOT = fileURLToPath(new URL("..", import.meta.url));
++  const out = [];
++  const dir = path.join(ROOT, "qa", "fixtures");
++  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith("-plan.mjs")).sort()) {
++    const m = await import(pathToFileURL(path.join(dir, f)).href);
++    for (const [name, fn] of Object.entries(m)) if (typeof fn === "function" && /Plan$/.test(name)) out.push({ name, plan: fn(T) });
++  }
++  for (const a of ARCHETYPES) out.push({ name: `${a.id}/base`, plan: a.build() });
++  out.push({ name: "empty", plan: emptyPlan() });
++  for (const { name, plan: raw } of out) {
++    for (const policies of [null, [CAR, HOME]]) {
++      const plan = migrate(structuredClone(raw));
++      if (policies) plan.insurance = { policies: structuredClone(policies) };
++      const d = compute(plan, { today: T });
++      const r = await renderPage(URL_, plan, T);
++      const t = textOf(r.root);
++      assert.equal(filled(r.root).length, 1, `${name}: one filled button`);
++      if (d.hasAny && d.auto) {
++        assert.ok(h1Of(r.root).includes(d.uncovered > 0.5 ? money(d.uncovered) : "enough"), `${name}: ${h1Of(r.root)}`);
++        assert.ok(t.includes(money(d.exposed)) && t.includes(money(d.liabilityCover)), `${name}: the lede's figures`);
++        assert.ok(ledeWords(r.root) <= 40, `${name}: ${ledeWords(r.root)} words`);
++      }
++    }
++  }
++});
+-- 
+2.43.0
+

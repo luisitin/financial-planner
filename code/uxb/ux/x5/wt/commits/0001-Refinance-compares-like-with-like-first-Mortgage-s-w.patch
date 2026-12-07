@@ -1,0 +1,503 @@
+From 4f22f1c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 16:43:01 +0000
+Subject: [PATCH] Refinance compares like with like first; Mortgage's what-if
+ is its one step
+
+Review findings p4-refi-default-term, p4-refi-figures-ghost, p4-mortgage-headline-static and kit j66 (S18).
+- Refinance: the term box starts at the years left (sameEndYears, a new pure export: 230 months is 19), its help says
+  what 30 years would do, the hero's muted line says the years left; the blank-costs tile says "in The figures below".
+- Mortgage: one filled "Try paying a little extra" brings the what-if into view and writes nothing; a hero line says
+  the extra's end date while one is typed (the headline never changes); "What if I pay more?" with plainer help; a
+  renter's hero is marked does-not-apply (covers Refinance).
+- What lenders see: "Open my payoff plan" and "Add your debts" are filled.
+compute() of both pages unchanged. first-view.known.json: S18 gone for the three pages.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |   1 +
+ modules/debt/mortgage/README.md        |  12 +++
+ modules/debt/mortgage/view.js          |  27 +++++--
+ modules/debt/ratios/README.md          |   5 ++
+ modules/debt/ratios/module.test.mjs    |   4 +-
+ modules/debt/ratios/view.js            |   7 +-
+ modules/debt/refinance/README.md       |  15 ++++
+ modules/debt/refinance/compute.js      |   6 ++
+ modules/debt/refinance/module.test.mjs |  24 +++---
+ modules/debt/refinance/view.js         |  19 +++--
+ tests/first-view.known.json            |   5 +-
+ tests/ux-x5-home-loan.test.mjs         | 108 +++++++++++++++++++++++++
+ 12 files changed, 201 insertions(+), 32 deletions(-)
+ create mode 100644 tests/ux-x5-home-loan.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8528c6e..334ad29 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Refinance compares like with like first and Mortgage's what-if says its answer at the top (review p4-refi-default-term, p4-refi-figures-ghost, p4-mortgage-headline-static, kit j66): for the invented family Refinance reads "Your mortgage: $265,000 at 6.25%, $1,980 a month, 19 years 2 months left. Type an offer below." with the term box at 19 and the help "your loan has 19 years 2 months left; 19 years keeps about the same end date, 30 years lowers the payment but usually costs more interest", so 5.5% first reads "$104 less a month and $27,491 less interest over the whole loan." (not "$86,476 more interest"), and blank closing costs read "Type the closing costs in “The figures” below to see when they are paid back."; Mortgage's hero has a filled "Try paying a little extra" that brings up "What if I pay more?" (help: "A what-if only: nothing is saved here; the extra you really pay is set on Debts.") and, while 200 is typed, "With $200 more a month: paid off in January 2043." under "Paid off in January 2046"; What lenders see draws "Open my payoff plan" and "Add your debts" filled; a renter's Mortgage and Refinance keep no filled button, now marked as pages that do not apply.
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+ - [design:claude-b] Will the money last? names where things lead and what they count: "More on this" reads "Could you stop sooner?" over "Goal seek", "How likely is it to last?" over "Chance the money lasts", "Compare two plans?" over "Scenario compare" ("What if history repeated?" keeps no page name under it for now: "If history repeated" would take the invented family's first view to 161 words of its 160, because the shortened caption "Savings each year, in today's dollars" is not counted); the health line reads "Health insurance comes on top: Medicare, about $870 a month from 65." (a test first proves the bad-run figure is spending before health insurance); a dip says how low it goes ("Lowest: about $460,000 in 2031." on Pat and Lee both at 62); in "What this answer rests on" the left-over row's button reads "Say where it goes" and its line "Right now we count it as spent: lasts to the end", and under Social Security claimed at 70 with less left: "Waiting to 70 gives bigger checks for life, but savings pay more until then. When to start Social Security counts the checks over your lives, which can favour 70."
+diff --git a/modules/debt/mortgage/README.md b/modules/debt/mortgage/README.md
+index 705320a..f9040c8 100644
+--- a/modules/debt/mortgage/README.md
++++ b/modules/debt/mortgage/README.md
+@@ -157,3 +157,15 @@ The page ends with the "More on this" card its sister pages have (links() from c
+ ### After the critics (d2 fix, 2026-11-29)
+ "On your payoff plan it ends in ..." only once a plan is saved on Pay off debts. The biweekly tile alone (before an extra is
+ typed) sits in a card titled "Another way".
++
++## The what-if is the page's one step (ux x5, 2026-12-07, claude-b; tests `tests/ux-x5-home-loan.test.mjs`)
++Review finding p4-mortgage-headline-static and kit j66 (S18): typing 200 in "Extra each month" left the top of the page alone
++and added a tile far below, and the page had no filled button.
++- the hero ends with one filled "Try paying a little extra": it scrolls the what-if card into view (block center) and focuses
++  the box "extra"; it writes nothing. With a saved payoff plan the outlined "Open my payoff plan" stands beside it.
++- a hero line, empty and hidden until an extra above 0 is typed: "With $200 more a month: paid off in <month year>." (in
++  "N years M months" without a date); the headline "Paid off in January 2046" never changes (it is what is true if nothing changes).
++- the card is "What if I pay more?" and the box's help "on top of the required payment. A what-if only: nothing is saved here;
++  the extra you really pay is set on Debts."
++- `homeLoanEmpty()` marks a renter's hero `data-no-filled="does-not-apply"` (design log 2026-11-26 'Empty debt pages'); it
++  covers Refinance, which draws the same hero. compute() unchanged.
+diff --git a/modules/debt/mortgage/view.js b/modules/debt/mortgage/view.js
+index 31b9f83..0ca5996 100644
+--- a/modules/debt/mortgage/view.js
++++ b/modules/debt/mortgage/view.js
+@@ -21,7 +21,8 @@ export const renting = (plan) => !(plan.accounts ?? []).some((a) => a?.type ===
+  */
+ export function homeLoanEmpty(ctx, { title, back, what }) {
+   const { ui, plan } = ctx;
+-  if (renting(plan)) return ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title),
++  // marked: the design log chose no filled button for a renter here (2026-11-26 'Empty debt pages'; qa/first-view-lib.mjs NO_FILLED)
++  if (renting(plan)) return ui.h("section", { class: "card accent hero", dataset: { noFilled: "does-not-apply" } }, ui.h("h1", {}, title),
+     ui.h("p", { class: "lede" }, `This page is for a home loan. You rent, so there is nothing to work out here yet.`),
+     ui.row(ui.h("a", { class: "btn secondary", href: "#/goals/house" }, "Saving to buy a home ›")));
+   return ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, title),
+@@ -61,6 +62,12 @@ export function render(root, ctx) {
+   // only once a plan is saved on Pay off debts (d2-P7: "On your payoff plan it ends in March 2039" stood here while Pay off
+   // debts, with no plan saved, said "Mortgage gone by January 2046")
+   if (plan.debtPlan?.order) try { rolled = twoDates(plan, { today: fmt.today() })[m.id] ?? null; } catch { rolled = null; }
++  // the what-if's answer said in the hero while an extra is typed (ux x5, p4-mortgage-headline-static: typing 200 left the
++  // top alone and added a tile far below); the headline itself stays what is true if nothing changes. Filled by drawAnswers.
++  const extraLine = ui.h("p", { "aria-live": "polite", hidden: true, dataset: { extraLine: "" } });
++  // the page's one step (ux x5, j66): brings the what-if into view with its box ready; it writes nothing
++  let whatIf = null, extra = null;
++  const tryExtra = ui.button("Try paying a little extra", () => { whatIf?.scrollIntoView?.({ block: "center" }); extra?.input?.focus?.({ preventScroll: true }); });
+   // the headline is the answer (d2 item 6, p4-mortgage-headline): when it is paid off and the interest still to come
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, headWords(d, monthYear, monthsText)),
+@@ -68,11 +75,12 @@ export function render(root, ctx) {
+     // the home it is on, when there is more than one loan or it is a rental's (UX 6)
+     d.home && (d.others?.length || d.home.rental) ? ui.h("p", { class: "muted" }, `On ${d.home.name}${d.home.rental ? ", which you rent out" : ""}`) : null,
+     ui.h("p", { class: "muted small" }, `${m.name}: ${fmt.money(m.balance, cur)} left at ${rateText(fmt, m.rate)} interest, ${fmt.money(m.payment, cur)} a month${m.escrow > 0.5 ? `, of which ${fmt.money(m.escrow, cur)} is property tax and home insurance${m.escrowOurs ? " (our guess)" : ""}; the other ${fmt.money(m.toLoan, cur)} pays the loan` : ""}.`),
++    extraLine,
+     // the payoff plan's date, which the Timeline and the Plan summary show: said here with the reason (round 4, 2026-11-02)
+     pick,
+     rolled ? ui.h("p", {}, `On your payoff plan it ends in ${monthYear(rolled.plan)} instead: ${rolled.from.length ? `once the ${listWords(rolled.from)} ${rolled.from.length > 1 ? "are" : "is"} paid off, ${rolled.from.length > 1 ? "their payments move" : "its payment moves"} onto ${d.others?.length ? "this loan" : "the mortgage"}` : "the plan's payments move onto it"}${rolled.extra > 0 ? `, with the ${fmt.money(rolled.extra, cur)} extra a month` : ""}.`) : null,
+-    // its own 44 px row, not a 19 px link at the end of the sentence (FF8)
+-    rolled ? ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
++    // its own 44 px row, not a 19 px link at the end of the sentence (FF8); the what-if's button first, the one filled
++    ui.row(tryExtra, rolled ? ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan") : null),
+   ));
+   // how the years left were worked out, in one plain line, and a way to change the year the home was bought
+   const st = d.start;
+@@ -128,16 +136,21 @@ export function render(root, ctx) {
+   // The what-if boxes are the kit's money boxes ($ in front, commas) and change only the answers under them, as you type: the
+   // whole page used to be rebuilt when a box was left, so the tap on the next box was lost and the keyboard closed (x-1, x-4)
+   // $0 shows as an empty box with a grey 0 (typing 200 into a box holding 0 read "0200")
+-  const extra = ui.moneyBox({ name: "extra", value: d.withExtra.extra || "", placeholder: "0", min: 0, label: "Extra each month" });
++  extra = ui.moneyBox({ name: "extra", value: d.withExtra.extra || "", placeholder: "0", min: 0, label: "Extra each month" });
+   const lump = ui.moneyBox({ name: "lump", value: state.lump || "", min: 0, placeholder: "e.g. 20,000", label: "Lump sum" });
+-  root.append(ui.card("What if", ui.h("div", { class: "form" },
+-    ui.field("Extra each month", extra.box, "on top of the required payment; the Debts page keeps the extra you really pay"),
++  whatIf = ui.card("What if I pay more?", ui.h("div", { class: "form" },
++    ui.field("Extra each month", extra.box, "on top of the required payment. A what-if only: nothing is saved here; the extra you really pay is set on Debts."),
+     // plain words (spec 13.1, C10): what the money does first; "recast", the word a lender uses, in the help line
+     ui.field("Pay a lump sum to lower the monthly payment", lump.box, "the lender works out a lower payment with the same end date (a \"recast\"); lenders charge a small fee")),
+-  ));
++  );
++  root.append(whatIf);
+   const answers = ui.h("div");
+   root.append(answers);
+   const drawAnswers = (x) => {
++    // the hero's line: what the extra typed does to the end date, empty at 0
++    const w = x.withExtra;
++    extraLine.textContent = w.extra > 0 ? `With ${fmt.money(w.extra, cur)} more a month: ${w.endDate ? `paid off in ${monthYear(w.endDate)}` : Number.isFinite(w.months) ? `paid off in ${monthsText(w.months)}` : "still not paid off at this payment"}.` : "";
++    extraLine.hidden = !(w.extra > 0);
+     // a tile alone gets a title (d2-P20: "Half a payment every two weeks" sat in an untitled card under "What if")
+     const alone = !(x.withExtra.extra > 0) && !x.recast && !x.pmi?.rental && !x.pmi?.applies;
+     answers.replaceChildren(ui.card(alone ? "Another way" : null, ui.h("div", { "aria-live": "polite" }, ui.row(
+diff --git a/modules/debt/ratios/README.md b/modules/debt/ratios/README.md
+index 407785e..3e1130a 100644
+--- a/modules/debt/ratios/README.md
++++ b/modules/debt/ratios/README.md
+@@ -97,3 +97,8 @@ The headline leads with the worst verdict, in its row's words ("Lenders would se
+ lot"), and the line under it then says the debt payments in full ("Your debt payments, not counting rent, are 21% of your
+ income: over the guideline for renters."). The fold's status is "what each one means". No debts: "You have no debts here.
+ Nothing for a lender to worry about."
++
++## The next step is filled (ux x5, 2026-12-07, claude-b; tests `tests/ux-x5-home-loan.test.mjs`)
++Kit j66 (S18): the first view had no filled button once there was income. "Add your debts" (income, no debts) and "Open my
++payoff plan" (cards over 30% of their limits) are now filled; on an empty plan "Add your income" stays the one filled with
++"Add your debts" outlined beside it. compute() unchanged.
+diff --git a/modules/debt/ratios/module.test.mjs b/modules/debt/ratios/module.test.mjs
+index e9bd2a1..350f0f3 100644
+--- a/modules/debt/ratios/module.test.mjs
++++ b/modules/debt/ratios/module.test.mjs
+@@ -147,8 +147,8 @@ test("simple first: the family's first view is the answer, the card-use line and
+   assert.deepEqual(parts.map((x) => [x.id, x.kind, x.title, x.status, x.open]), [["numbers", "more", "3 more numbers", "", false], ["how", "how", "How this is worked out", "what each one means", false]]);
+   assert.match(parts[0].text, /Income a month/); assert.match(parts[0].text, /You owe in total/);
+   assert.match(parts[1].text, /Card limits in use/); assert.match(parts[1].text, /rules of thumb from US lending/);
+-  // no filled button once there is an answer; "More on this" asks the credit score question
+-  assert.ok(!root.querySelectorAll("a").some((a) => a.className === "btn"));
++  // ux x5 (j66, S18): exactly one filled button once there is an answer, the way on from the card-use line; "More on this" asks the credit score question
++  assert.deepEqual(root.querySelectorAll("a").filter((a) => a.className === "btn").map((a) => a.textContent), ["Open my payoff plan"]);
+   assert.ok(root.querySelectorAll("a").some((a) => a.getAttribute("href") === "#/debt/credit-score" && /What is my credit score\?/.test(a.textContent)));
+   assert.ok(first.split(" ").length <= 160, String(first.split(" ").length));
+ });
+diff --git a/modules/debt/ratios/view.js b/modules/debt/ratios/view.js
+index 5a50369..a4e8655 100644
+--- a/modules/debt/ratios/view.js
++++ b/modules/debt/ratios/view.js
+@@ -65,11 +65,12 @@ export function render(root, ctx) {
+     ui.h("p", { class: d.hasIncome && d.hasDebts ? "lede" : null }, sentenceOf(d, fmt.pct)),
+     // with no income there is nothing to work out yet: what to do first, as buttons, and no $0 tiles or dashes (DP-7)
+     !d.hasIncome ? ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, "Add your income"), !d.hasDebts ? ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/ratios" }, "Add your debts") : null) : null,
+-    d.hasIncome && !d.hasDebts ? ui.row(ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/ratios" }, "Add your debts")) : null,
++    // filled: the page's one next step once there is income (ux x5, j66: it was outlined, so the page had none)
++    d.hasIncome && !d.hasDebts ? ui.row(ui.h("a", { class: "btn", href: "#/balance/liabilities?add=credit&back=debt/ratios" }, "Add your debts")) : null,
+     housingLine ? ui.h("p", {}, housingLine) : null,
+     cardsLine ? ui.h("p", {}, cardsLine) : null,
+-    // its own 44 px button under the sentence (FF8: a 16 px link)
+-    cardsLine ? ui.row(ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
++    // its own 44 px button under the sentence (FF8: a 16 px link), filled: the page's one step (ux x5, j66)
++    cardsLine ? ui.row(ui.h("a", { class: "btn", href: "#/debt/payoff" }, "Open my payoff plan")) : null,
+   ));
+   if (!d.hasIncome) return;
+ 
+diff --git a/modules/debt/refinance/README.md b/modules/debt/refinance/README.md
+index ed4a0f2..4457da8 100644
+--- a/modules/debt/refinance/README.md
++++ b/modules/debt/refinance/README.md
+@@ -307,3 +307,18 @@ opens the short debt form on Debts set to Mortgage and comes back here (`#/balan
+ ## More on this (d2 item 11, 2026-11-29, claude-b)
+ The page ends with the "More on this" card its sister pages have (links() from core/ui/more.js; one shut row on a step of the path):
+ "What would paying the mortgage faster save?" (Mortgage) and "How would a lender see my debts?" (What lenders see).
++
++## Like with like first (ux x5, 2026-12-07, claude-b; tests `tests/ux-x5-home-loan.test.mjs`)
++Review findings p4-refi-default-term, p4-refi-figures-ghost. The box "New term in years" used to start at 30, so the invented
++family's first compare stretched a loan with 19 years 2 months left by eleven years and read "$475 less a month, but $86,476
++more interest and 10 years 10 months longer." It now starts at the years left:
++- `sameEndYears(months)` (compute.js, pure, new export): `min(40, max(1, round(months / 12)))` for finite months > 0, else 30.
++  19 years 2 months left, 230 months: round(19.17) = 19. compute() itself is unchanged (a blank term is still 30 there), and a
++  save keeps `termYears ?? 30`; only the form's first value moved. A shared link with a term starts from the link's term.
++- the box's help: "your loan has 19 years 2 months left; 19 years keeps about the same end date, 30 years lowers the payment but
++  usually costs more interest" (so the 19-year figure is never read as the only choice); the hero's muted line: "Your mortgage:
++  $265,000 at 6.25%, $1,980 a month, 19 years 2 months left." (both only when the months left are known).
++- the family at 5.5% as drawn (19 years): "$104 less a month and $27,491 less interest over the whole loan."; the green
++  "Compared: 5.5% over 19 years." line and bothSides() stay (design log 2026-11-26).
++- the tile "Costs paid back in" with the costs blank: "Type the closing costs in “The figures” below to see when they are
++  paid back." ("under" read as a heading above; the part is drawn below the answer).
+diff --git a/modules/debt/refinance/compute.js b/modules/debt/refinance/compute.js
+index c541416..53ce856 100644
+--- a/modules/debt/refinance/compute.js
++++ b/modules/debt/refinance/compute.js
+@@ -19,6 +19,12 @@ import { compute as computeMortgage } from "../mortgage/compute.js";
+ /** A closing-cost box left blank (absent, null, "" or not a number): not typed yet, which is not $0. */
+ export const blankCost = (x) => x === null || x === undefined || x === "" || !Number.isFinite(Number(x));
+ 
++/**
++ * The new term that keeps about the same end date as the loan you have: its months left in whole years, 1 to 40
++ * (230 months, 19 years 2 months left: 19). Months not known (or 0 or less): 30, the usual new loan. The form's first value.
++ */
++export const sameEndYears = (months) => { const m = Number(months); return Number.isFinite(m) && m > 0 ? Math.min(40, Math.max(1, Math.round(m / 12))) : 30; };
++
+ export function compute(plan, params = {}) {
+   const today = params.today ?? null;
+   const m = computeMortgage(plan, { today });
+diff --git a/modules/debt/refinance/module.test.mjs b/modules/debt/refinance/module.test.mjs
+index 31b6358..0bdc7fb 100644
+--- a/modules/debt/refinance/module.test.mjs
++++ b/modules/debt/refinance/module.test.mjs
+@@ -316,7 +316,8 @@ test("first view: nothing new before an offer is compared; once one is, the comp
+   // to type an offer (a person critic's P3: the part asked the same questions again under other names)
+   const none = await livePage(await family());
+   assert.equal(none.part("offers"), undefined, "no comparison before an offer is compared");
+-  assert.match(none.first(), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. Type an offer below\. The offer/);
++  // ux x5 (p4-refi-default-term): the muted line says the years left (new words only)
++  assert.match(none.first(), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\. Type an offer below\. The offer/);
+   assert.ok(!/Compare two offers/.test(none.text()));
+   assert.ok(!/usually 2 to 5%/.test(none.text()), "no unsourced share of the loan on screen");
+   // an offer compared: one shut row, nothing of it on the first view, one tap away
+@@ -360,7 +361,8 @@ test("the part asks in the page's own words: the same labels as the offer above,
+ test("two offers saved and none compared above: the hero says their answer, not \u201cType an offer below.\u201d", async () => {
+   await fresh();
+   const both = await livePage(await withRefi({ offers: [ONE, TWO], keep: 7 }));
+-  assert.match(both.first(), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. Your saved offers: over 7 years, offer 1 costs \$3,309 less than offer 2; offer 2 would cost less if you move or pay it off within 3 years 9 months\. The offer/);
++  // ux x5 (p4-refi-default-term): the muted line says the years left (new words only)
++  assert.match(both.first(), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\. Your saved offers: over 7 years, offer 1 costs \$3,309 less than offer 2; offer 2 would cost less if you move or pay it off within 3 years 9 months\. The offer/);
+   assert.ok(!/Type an offer below/.test(both.first()));
+   assert.match(both.part("offers").querySelector(".fold-status").textContent, /set by you/);
+   await fresh();
+@@ -369,7 +371,7 @@ test("two offers saved and none compared above: the hero says their answer, not
+   assert.ok(!/Type the other offer|Type an offer below/.test(one.first()));
+   // nothing saved: as before
+   await fresh();
+-  assert.match((await livePage(await family())).first(), /a month\. Type an offer below\./);
++  assert.match((await livePage(await family())).first(), /a month, 19 years 2 months left\. Type an offer below\./);   // ux x5: the years left (new words only)
+ });
+ 
+ test("offer 1 starts from the offer compared above; chips and boxes change the answer at once and save nothing until Save these offers", async () => {
+@@ -506,7 +508,7 @@ test("R8: once an offer is compared the answer leads; its four boxes fold into T
+   const first = page.first();
+   // d2 item 4, d2-P3: when the whole loan costs more, both sides in one sentence are the headline, the verdict under it,
+   // and the same sentence in amber first in "What this offer does" (where the page lands after Compare)
+-  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. A close call\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\. What this offer does /);
++  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. A close call\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\. What this offer does /);   // ux x5: the years left (new words only)
+   assert.match(page.text(), /What this offer does (These figures are for the offer you last compared\. Tap Compare to see the one typed below\. )?\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. \$265,000 at 5\.50%/);
+   assert.ok(!/Offered rate per year|Type an offer below|under the boxes/.test(first), "no boxes on the first view");
+   assert.match(first, /The figures 5\.5%, 30 years › Compare two offers ›/);
+@@ -525,7 +527,8 @@ test("with no offer saved, offer 1 follows the offer compared above; once offers
+   await fresh();
+   const page = await livePage(await family());
+   assert.equal(page.part("offers"), undefined, "the offer's own boxes first");
+-  typeIn(page, "rate", "5.5"); typeIn(page, "closingCosts", "6,000");
++  // ux x5 (p4-refi-default-term): the term box starts at the years left (19); this test compares the 30-year offer it always did
++  typeIn(page, "rate", "5.5"); typeIn(page, "termYears", "30"); typeIn(page, "closingCosts", "6,000");
+   submitOf(page, "rate");
+   page.draw();
+   assert.match(page.body("offers"), /Offer 1: 5\.5%, 30 years, no points, costs paid at closing Change/);
+@@ -615,9 +618,9 @@ test("r2: the single offer's words, one per case: the headline, the years you st
+   const words = (x) => [headline(x, fmt, "USD"), stayWords(x, fmt, "USD"), ...paidBack(x, fmt, "USD")];
+   assert.deepEqual(words(d(undefined)), ["Pays for itself if the closing costs are under $6,567",
+     "Over the 7 years you plan to stay you pay $6,567 less interest, so it pays for itself if the closing costs come to less than that.",
+-    "Not known yet", "Type the closing costs under \u201cThe figures\u201d to see when they are paid back."]);
++    "Not known yet", "Type the closing costs in \u201cThe figures\u201d below to see when they are paid back."]);   // ux x5: new words (p4-refi-figures-ghost)
+   assert.deepEqual(words(d(undefined, { rate: 0.065 })), ["Not worth it", "Over the 7 years you plan to stay you pay $11,982 more interest, even before any closing costs.",
+-    "Not known yet", "Type the closing costs under \u201cThe figures\u201d to see when they are paid back."]);
++    "Not known yet", "Type the closing costs in \u201cThe figures\u201d below to see when they are paid back."]);   // ux x5: new words (p4-refi-figures-ghost)
+   // typed: as before
+   assert.deepEqual(words(d(0)), ["Worth it", "Over the 7 years you plan to stay, you come out $6,567 ahead after the closing costs.", "0 months", "$0 of closing costs"]);
+   assert.deepEqual(words(d(6000)), ["A close call", "Over the 7 years you plan to stay, you come out $567 ahead after the closing costs.", "13 months", "$6,000 of closing costs"]);
+@@ -632,13 +635,14 @@ test("r2: the single offer's words, one per case: the headline, the years you st
+ test("r2 the page: a blank box is saved blank and said in words; a typed 0 is saved 0 and is no costs", async () => {
+   await fresh();
+   const page = await livePage(await family());
+-  typeIn(page, "rate", "5.5");
++  // ux x5 (p4-refi-default-term): the term box starts at the years left (19); this test compares the 30-year offer it always did
++  typeIn(page, "rate", "5.5"); typeIn(page, "termYears", "30");
+   submitOf(page, "rate"); page.draw();
+   assert.equal(page.plan().debtPlan.refinance.closingCosts, null, "blank stays blank");
+   const first = page.first();
+-  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. Pays for itself if the closing costs are under \$6,567\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month\./);
++  assert.match(first, /^\$475 less a month, but \$86,476 more interest and 10 years 10 months longer\. Pays for itself if the closing costs are under \$6,567\. Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\./);   // ux x5: the years left (new words only)
+   assert.match(first, /Over the 7 years you plan to stay you pay \$6,567 less interest, so it pays for itself if the closing costs come to less than that\./);
+-  assert.match(first, /Not known yet Costs paid back in Type the closing costs under \u201cThe figures\u201d to see when they are paid back\./);
++  assert.match(first, /Not known yet Costs paid back in Type the closing costs in \u201cThe figures\u201d below to see when they are paid back\./);   // ux x5: new words (p4-refi-figures-ghost)
+   // the box itself says a blank is fine (a person critic's P5)
+   assert.match(page.body("figures"), /Closing costs \$ from the lender's quote: fees, points, appraisal\. Leave blank if you do not know yet\./);
+   assert.ok(!/(^|\s)0 months|\$0 of closing costs|Worth it|ahead after the closing costs/.test(first), first);
+diff --git a/modules/debt/refinance/view.js b/modules/debt/refinance/view.js
+index 028eb61..388ef14 100644
+--- a/modules/debt/refinance/view.js
++++ b/modules/debt/refinance/view.js
+@@ -3,7 +3,7 @@
+ // lenders' quotes with points, a lender credit and the costs paid or added to the loan, side by side. Inside "The
+ // figures", "Share these figures" builds a link that carries only the offer (core/share-link.js); opened on any phone it
+ // is compared with that phone's own mortgage for the visit, and only "Keep these" (asked first, with Undo) saves it.
+-import { compute, twoOffers, offerInputs, keepOf, blankCost, KEEP_CHIPS, TERM_CHIPS, POINT_CHIPS, TIE } from "./compute.js";
++import { compute, sameEndYears, twoOffers, offerInputs, keepOf, blankCost, KEEP_CHIPS, TERM_CHIPS, POINT_CHIPS, TIE } from "./compute.js";
+ import { parts, choice, links } from "../../../core/ui/more.js";
+ import { homeLoanEmpty } from "../mortgage/view.js";
+ import { defineShare, visitOf, sharedTop, shareBlock, visitGo, VISIT_TAIL, NO_LINK } from "../../../core/share-link.js";
+@@ -12,7 +12,8 @@ import { defineShare, visitOf, sharedTop, shareBlock, visitGo, VISIT_TAIL, NO_LI
+  * What a link may carry from this page (core/share-link.js): the offer, never the mortgage it is compared with (the other
+  * phone compares it with its own: the `note` said after a share) and not "Compare two offers" (its offers and years stay
+  * on the phone they were typed on). Ranges are the form's own; the costs up to $10 million. A box the link leaves out
+- * is not a guess here (blank costs mean "not known yet", a blank term or stay the form's 30 and 7), hence its own `rest`.
++ * is not a guess here (blank costs mean "not known yet", a blank term starts at the
++ * years left on the loan, sameEndYears, or 30 when they are not known; a blank stay the form's 7), hence its own `rest`.
+  */
+ export const SHARE_SPEC = defineShare({ page: "debt/refinance", path: ["debtPlan", "refinance"],
+   note: "The other phone compares the offer with its own mortgage.",
+@@ -64,9 +65,13 @@ export function render(root, ctx) {
+     return;
+   }
+   const rf = plan.debtPlan?.refinance ?? {};
++  // the term box starts at the years left on the loan, so the first compare is like with like (ux x5, p4-refi-default-term:
++  // at 30 years the family's first answer was "$86,476 more interest"); its help says what 30 years would do instead
++  const left = Number.isFinite(d.current.months) && d.current.months > 0 ? fmt.yearsMonthsWords(d.current.months) : null;
++  const sameEnd = sameEndYears(d.current.months);
+   const FIELDS = [
+     { key: "rate", label: "Offered rate per year", type: "percent", required: true, min: 0, max: 30, help: "e.g. 5.5 for 5.5%" },
+-    { key: "termYears", label: "New term in years", type: "number", required: true, min: 1, max: 40, step: "1" },
++    { key: "termYears", label: "New term in years", type: "number", required: true, min: 1, max: 40, step: "1", ...(left ? { help: `your loan has ${left} left; ${sameEnd} years keeps about the same end date, 30 years lowers the payment but usually costs more interest` } : {}) },
+     { key: "closingCosts", label: "Closing costs", type: "money", min: 0, help: "from the lender's quote: fees, points, appraisal. Leave blank if you do not know yet." },
+     { key: "yearsStaying", label: "Years you expect to keep this home", type: "number", min: 1, max: 40, step: "1", help: "the comparison only counts interest over these years" },
+   ];
+@@ -81,9 +86,9 @@ export function render(root, ctx) {
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, d.needsOffer ? "Refinance" : both?.costsMore ? both.text : headline(d, fmt, cur)),
+     both ? ui.h("p", { class: "lede" }, both.costsMore ? `${headline(d, fmt, cur)}.` : both.text) : null,
+-    ui.h("p", { class: both ? "muted small" : "lede" }, `Your mortgage: ${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.current.rate, 2)}, ${fmt.money(d.current.payment, cur)} a month.${d.needsOffer ? savedLine ?? " Type an offer below." : ""}`),
++    ui.h("p", { class: both ? "muted small" : "lede" }, `Your mortgage: ${fmt.money(d.current.balance, cur)} at ${fmt.pct(d.current.rate, 2)}, ${fmt.money(d.current.payment, cur)} a month${left ? `, ${left} left` : ""}.${d.needsOffer ? savedLine ?? " Type an offer below." : ""}`),
+   ));
+-  const offerForm = ui.form(FIELDS, { rate: rf.rate ?? null, termYears: rf.termYears ?? 30, closingCosts: rf.closingCosts ?? null, yearsStaying: rf.yearsStaying ?? 7 }, (v) => {
++  const offerForm = ui.form(FIELDS, { rate: rf.rate ?? null, termYears: rf.termYears ?? sameEnd, closingCosts: rf.closingCosts ?? null, yearsStaying: rf.yearsStaying ?? 7 }, (v) => {
+     // a shared link: compared for this visit (the offer goes into the address), never saved
+     if (sv.live) { pending = true; const r = visitGo(ctx, SHARE_SPEC, v); if (r !== true) { pending = false; if (r) ui.fieldError(offerForm.querySelector?.(`[name="${r}"]`), NO_LINK); } return; }
+     pending = true;
+@@ -191,12 +196,12 @@ export function stayWords(d, fmt, cur) {
+ /**
+  * The tile "Costs paid back in": [value, the line under it].
+  *   the payment does not go down -> ["never", "the payment does not go down"]
+- *   costs left blank             -> ["Not known yet", "Type the closing costs under “The figures” to see when they are paid back."]
++ *   costs left blank             -> ["Not known yet", "Type the closing costs in “The figures” below to see when they are paid back."]
+  *   costs typed (0 included)     -> ["13 months", "$6,000 of closing costs"]
+  */
+ export function paidBack(d, fmt, cur) {
+   if (!(d.monthlySaving > 0)) return ["never", "the payment does not go down"];
+-  if (d.costsMissing) return ["Not known yet", `Type the closing costs under \u201c${FIGURES}\u201d to see when they are paid back.`];
++  if (d.costsMissing) return ["Not known yet", `Type the closing costs in \u201c${FIGURES}\u201d below to see when they are paid back.`];
+   return [`${d.breakEvenMonths} month${d.breakEvenMonths === 1 ? "" : "s"}`, `${fmt.money(d.offer.closingCosts, cur)} of closing costs`];
+ }
+ /** The title of the part that holds the offer's boxes once it is compared (core/ui/more.js kind "figures"). */
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 95c2363..a69a646 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -27,10 +27,9 @@
+   "cashflow/subscriptions": {"checks":{"S18":1}},
+   "debt/credit-cards": {"plan":{"words":280,"figs":35},"checks":{"S17":2,"S18":2}},
+   "debt/credit-score": {"checks":{"S17":4}},
+-  "debt/mortgage": {"plan":{"boxes":2},"checks":{"S18":2}},
++  "debt/mortgage": {"plan":{"boxes":2}},
+   "debt/payoff": {"checks":{"S17":4,"S18":1}},
+-  "debt/ratios": {"checks":{"S18":3}},
+-  "debt/refinance": {"plan":{"boxes":4},"checks":{"S18":1}},
++  "debt/refinance": {"plan":{"boxes":4}},
+   "estate/beneficiaries": {"checks":{"S17":3,"S19":1},"hero":60},
+   "estate/digital": {"empty":{"words":130},"checks":{"S17":4}},
+   "estate/documents": {"plan":{"words":370},"empty":{"words":270},"checks":{"S19":4},"hero":50},
+diff --git a/tests/ux-x5-home-loan.test.mjs b/tests/ux-x5-home-loan.test.mjs
+new file mode 100644
+index 0000000..0cb4d8d
+--- /dev/null
++++ b/tests/ux-x5-home-loan.test.mjs
+@@ -0,0 +1,108 @@
++// tests/ux-x5-home-loan.test.mjs -- batch ux, track x5 (p4-refi-default-term, p4-refi-figures-ghost, p4-mortgage-headline-static,
++// kit j66): Refinance compares like with like first (the term box starts at the years left), Mortgage's what-if is the page's one
++// step and says its answer in the hero, What lenders see draws its next step filled. Drawn for the invented households of qa/.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { textOf, renderPage } from "../qa/fixtures/fake-dom.mjs";
++import * as L from "../qa/first-view-lib.mjs";
++import * as fmt from "../core/format.js";
++import { sameEndYears, compute as refiOf } from "../modules/debt/refinance/compute.js";
++import { bothSides, headline } from "../modules/debt/refinance/view.js";
++
++await L.loadApp();
++const T = L.TODAY;   // 2026-11-13
++const REFI = new URL("../modules/debt/refinance/view.js", import.meta.url).href;
++const hero = (root) => root.all().find((e) => String(e.className).includes("hero"));
++const h1 = (root) => textOf(hero(root).all().find((e) => e.tagName === "H1"));
++const box = (root, name) => root.all().find((e) => e.getAttribute?.("name") === name);
++const filled = (root) => root.all().filter((e) => L.isFilled(e) && !L.unseen(e)).map((e) => textOf(e));
++
++test("sameEndYears: the months left in whole years, 1 to 40; not known: 30", () => {
++  assert.equal(sameEndYears(230), 19);   // 19 years 2 months left
++  assert.equal(sameEndYears(NaN), 30);
++  assert.equal(sameEndYears(600), 40);
++  assert.equal(sameEndYears(5), 1);
++  assert.equal(sameEndYears(0), 30);
++  assert.equal(sameEndYears(Infinity), 30);
++});
++
++test("Refinance, family: the term box starts at the years left and says what 30 would do; Compare as drawn saves 19 and the hero says its figures", async () => {
++  const d = await L.draw("debt/refinance", "family");
++  assert.ok(!d.error, d.error);
++  assert.equal(box(d.root, "termYears").value, "19");
++  assert.match(textOf(hero(d.root)), /^Refinance Your mortgage: \$265,000 at 6\.25%, \$1,980 a month, 19 years 2 months left\. Type an offer below\.$/);
++  assert.match(textOf(d.root), /New term in years your loan has 19 years 2 months left; 19 years keeps about the same end date, 30 years lowers the payment but usually costs more interest/);
++  assert.equal(d.calls.update, 0, "drawing writes nothing");
++  const rate = box(d.root, "rate"); rate.value = "5.5"; rate.dispatch("input"); rate.dispatch("change");
++  rate.closest("form").dispatch("submit");
++  assert.equal(d.calls.update, 1);
++  const saved = JSON.parse(d.calls.saved[0]);
++  assert.equal(saved.debtPlan.refinance.termYears, 19);
++  assert.equal(saved.debtPlan.refinance.rate, 0.055);
++  // the hero reads what the refinance compute gives at 19 years
++  const x = refiOf(saved, { today: T });
++  assert.equal(x.offer.termYears, 19);
++  const both = bothSides(x, fmt, "USD");
++  assert.equal(both.costsMore, false, "at the same end date the whole loan costs less");
++  const pg = await renderPage(REFI, saved, T);
++  assert.equal(h1(pg.root), headline(x, fmt, "USD"));
++  assert.equal(textOf(hero(pg.root).all().find((e) => e.className === "lede")), both.text);
++  assert.match(both.text, /^\$\d[\d,]* less a month and \$\d[\d,]* less interest over the whole loan\.$/);
++  // closing costs left blank: the tile says where to type them
++  assert.match(pg.text(), /Not known yet Costs paid back in Type the closing costs in “The figures” below to see when they are paid back\./);
++});
++
++test("Mortgage, family: one filled button, 'Try paying a little extra'; a tap brings the box up and writes nothing; typing 200 says the date in the hero", async () => {
++  const d = await L.draw("debt/mortgage", "family");
++  assert.ok(!d.error, d.error);
++  assert.deepEqual(filled(d.root), ["Try paying a little extra"]);
++  const top = h1(d.root);
++  assert.equal(top, "Paid off in January 2046");
++  const extra = box(d.root, "extra");
++  let focused = null, scrolled = null;
++  extra.focus = (o) => { focused = o; };
++  const card = extra.closest(".card");
++  assert.equal(textOf(card.querySelector("h2")), "What if I pay more?");
++  card.scrollIntoView = (o) => { scrolled = o; };
++  d.root.all().find((e) => e.tagName === "BUTTON" && textOf(e) === "Try paying a little extra").click();
++  assert.deepEqual(focused, { preventScroll: true });
++  assert.deepEqual(scrolled, { block: "center" });
++  assert.equal(d.calls.update, 0, "the button writes nothing");
++  assert.match(textOf(d.root), /What if I pay more\? Extra each month \$ on top of the required payment\. A what-if only: nothing is saved here; the extra you really pay is set on Debts\./);
++  const line = d.root.all().find((e) => e.dataset?.extraLine !== undefined);
++  assert.equal(line.hidden, true);
++  extra.value = "200"; extra.dispatch("input");
++  assert.equal(line.hidden, false);
++  assert.match(textOf(line), /^With \$200 more a month: paid off in [A-Z][a-z]+ \d{4}\.$/);
++  assert.equal(line.closest(".hero"), hero(d.root), "the line is in the hero");
++  assert.equal(h1(d.root), top, "the headline stays what is true if nothing changes");
++  extra.value = ""; extra.dispatch("input");
++  assert.equal(line.hidden, true);
++  assert.equal(textOf(line), "");
++  assert.equal(d.calls.update, 0, "typing writes nothing");
++});
++
++test("Mortgage and Refinance for a renter: the hero is marked as a page that does not apply; the empty plan keeps its filled Add your mortgage", async () => {
++  for (const key of ["debt/mortgage", "debt/refinance"]) {
++    const r = await L.draw(key, "renterDebt");
++    assert.equal(L.noFilledReason(r.root), "does-not-apply", key);
++    assert.deepEqual(filled(r.root), [], key);
++    for (const who of ["empty", "retiredCouple"]) {
++      const e = await L.draw(key, who);
++      assert.equal(L.noFilledReason(e.root), null, `${key} ${who}`);
++      assert.deepEqual(filled(e.root), ["Add your mortgage"], `${key} ${who}`);
++    }
++  }
++});
++
++test("What lenders see: one filled button, the next step", async () => {
++  for (const [who, want] of [["family", ["Open my payoff plan"]], ["renterDebt", ["Open my payoff plan"]], ["retiredCouple", ["Add your debts"]], ["empty", ["Add your income"]]]) {
++    const d = await L.draw("debt/ratios", who);
++    assert.ok(!d.error, d.error);
++    assert.deepEqual(filled(d.root), want, who);
++  }
++  const r = await L.draw("debt/ratios", "renterDebt");
++  assert.match(h1(r.root), /^Lenders would see 85% of your card limits in use: hurts a lot$/);
++  const e = await L.draw("debt/ratios", "empty");
++  assert.ok(e.root.all().some((x) => x.tagName === "A" && x.className === "btn secondary" && textOf(x) === "Add your debts"), "Add your debts stays outlined beside Add your income");
++});
+-- 
+2.43.0
+

@@ -1,0 +1,4 @@
+# x5 check (4f22f1c on af7d3f0)
+Finding closed. Diff limited to the allowed files; compute() unchanged (one new export sameEndYears); homeLoanEmpty only gained a dataset. Commit trailer has Agent: claude-b + the two lines, no model name. One CHANGELOG line. Known.json lines lower only. design-log.md matches the build.
+Checks: the module tests of debt/refinance, mortgage, ratios, property/home, guide, glossary; tests ux-x5, ud-d2-debts, ud-d2-invariance, golden-debt, loans-escrow, followups-rental, debt-pages, home-purchase, first-view*, more, modules, wording*, static-host: 0 fail (12 todo, claude-a wording items). npm run check OK; leak-guard OK. Persona sweep (fake DOM): one filled button per first view as the brief says.
+Screenshots read: refinance compared 390, mortgage extra 390: fine. No live app run of other states (empty/one account/dark/reload) beyond the builder's shots and the fake-DOM sweep.

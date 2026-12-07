@@ -1,0 +1,387 @@
+From 41acd51 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 16:21:59 +0000
+Subject: [PATCH 2/2] Year by year: the ledger behind one tap when nothing is
+ saved; the next step in the hero
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Usability review 2026-11-26, p7-cf-empty, p7-cf-intro and p7-cf-nextlink (batch ux, track x6).
+Under "we can't say yet" the ledger, unchanged, is one shut How this is worked out part with every
+year in it, opening itself for a change, the open year or a green line (R9). With an answer the
+hero's one filled button is "Which account pays first? ›"; the tap line says what a tap shows and
+changes; "More on this" ends the page. tests/ux-x6-words-back.mjs takes the drawing back for the
+stored digests of the y2 and year-change invariance tests. First-view check S18 is 0 for this page.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                 |  1 +
+ modules/retirement/cash-flow/README.md       | 16 ++++
+ modules/retirement/cash-flow/module.test.mjs | 15 ++--
+ modules/retirement/cash-flow/view.js         | 39 ++++++--
+ tests/first-view.known.json                  |  1 -
+ tests/ux-x6-cash-flow.test.mjs               | 95 ++++++++++++++++++++
+ tests/ux-x6-words-back.mjs                   | 40 +++++++++
+ tests/year-change-invariance.test.mjs        |  2 +
+ 8 files changed, 196 insertions(+), 13 deletions(-)
+ create mode 100644 tests/ux-x6-cash-flow.test.mjs
+ create mode 100644 tests/ux-x6-words-back.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index ac2ba2d..f5aadec 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Year by year no longer draws a ledger of nothing: with nothing saved (the invented renter Riley) it reads the "we can't say yet" sentence over "Add what you own ›", then "Change the view" and a shut "How this is worked out · 31 years" that opens on "Nothing is saved yet, so each year below counts only what comes in against what you plan to spend." and the years as before (it opens by itself for a change or a green line); with an answer the hero ends in a filled "Which account pays first? ›" (Withdrawal order), the ledger opens with "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once.", and "More on this" ends the page with "What if markets repeat history?" (If history repeated) and "Will the money last?".
+ - [design:claude-b] Financial independence never shows grey bars where figures go: while the age is worked out it reads "Working out when Ana could stop work..." over "This takes a moment: the plan is replayed through many good and bad runs of years.", then "Ana would need to work until 67 if Bo works until 62" / "Stopping at 67 (2 years past the 65 planned), the money lasts even in a bad run of years." / "You would have about $1,336,100 by 2057, in today's dollars." (29 words, was 72); the Social Security line and "If the next years are about average, stopping at 62 would do, with little to spare." are in How this is worked out, and "More on this" ends the page: "How long should the money last?" (How long to plan for), "What if markets repeat history?" (If history repeated), and "How could I reach my savings before 59½?" only for a stop before 60.
+ - [design:claude-b] Our guesses for you and Step-by-step guides each end in one clear next step (review p1-guesses-contradict, S18, kit j63 item 7): Our guesses' headline is the answer ("3 to look over", "All looked over", "Nothing guessed yet"), and for the invented family it reads "Nothing to look over / Every figure you were asked for is one you typed. The tax your paychecks take out is worked out from your pay until you type it." with a filled "Type it on Federal estimate ›" and an outlined "Back to the Dashboard" (it said "Every figure in your plan is one you typed." while Your plan tagged the tax as estimated; a retired couple with no paycheck reads only the first sentence over a filled "Back to the Dashboard"); the guides list carries the path's next step as its filled button under the lede ("Continue your plan: Your month ›", "Set up my plan ›" on an empty plan, "See your plan ›" once done), and its lede is "Each guide takes you through a few pages in order. Stop any time; it remembers where you were."
+ - [design:claude-b] Your plan agrees with the rest of the app (review j1-order, p1-guesses-contradict, j1-third, p1-plan-long, p1-time-promises): "What to do next" keeps What to do with spare money's order, acts first and guides after, so the invented Riley-like renter with a 22% card reads "1 Pay down the cards first / Visa card about 22% a year. Put $840 a month on it and it is gone by about February 2027.", "2 Ask if your employer adds money when you save for retirement", "3 Build your emergency fund to 6 months" (it put the fund first); "In short" says what its date counts ("debt-free by October 2031 at what you pay now"), the tax as a bill ("about $5,253 of tax to pay in April") and, with nothing on Our guesses for you, "The tax is estimated from your pay." in place of "Some of this rests on our guesses." ("Make it fit you better" then says "The tax your paychecks take out is worked out from your pay until you type it." with "Type it on Federal estimate ›", no "See our guesses", and a retiree with no paycheck has no "(our guess)" on the tax); with the questions done the headline is the Dashboard's sentence ("Your month works. Your emergency fund is thin.", never "You're in good shape." over a red or amber row: "This year's tax needs a look first.") over the bar and a small "Your plan so far · step 2 of 8"; Get started calls the person using the app "you", never by their own name; the empty page says "Your plan starts with a few easy questions" / "About five minutes for those, about 20 for your whole plan. Stop any time."; the answer groups under "Right now" fold with "2 answers" unless they hold an amber, red or missing answer (the Riley-like page is about 2,330 px at 320 px; the invented family's groups all hold an amber or red answer, so its page stays about 2,670 px: the gain is for calmer households).
+diff --git a/modules/retirement/cash-flow/README.md b/modules/retirement/cash-flow/README.md
+index 8480a51..19ba2c8 100644
+--- a/modules/retirement/cash-flow/README.md
++++ b/modules/retirement/cash-flow/README.md
+@@ -230,3 +230,19 @@ The page opened with three dollar totals and then about 37 run-on rows (4,793 px
+ No figure moved: the y2 invariance (module.test.mjs) and tests/year-change-invariance.test.mjs still meet their stored digests,
+ with the changed words put back by tests/uh-h3-words-back.mjs. Asked for but not built: the fold's title "All years" (the
+ first-view check allows only the vocabulary's "N more years"; qa/ is outside this track).
++
++## Nothing saved: the ledger behind a tap; the next step in the hero (usability review 2026-11-26, p7-cf-empty, p7-cf-intro, p7-cf-nextlink; track ux/x6, builder claude-b)
++- Under "we can't say yet" (`d.unknown`: renterDebt, persona sam) the hero is unchanged (the unknown sentence and its one filled
++  "Add what you own ›"), "Change the view" stays first, and the ledger, exactly as before, is one shut part of core/ui/more.js:
++  kind how, "How this is worked out", status "N years" (every year the ledger covers, the collapsed tail included; 31 for
++  renterDebt). Its body is built at once and opens with `UNKNOWN_LEDGER`: "Nothing is saved yet, so each year below counts only
++  what comes in against what you plan to spend." Inside it every year is drawn (no inner "N more years" part: a part inside a
++  part). It opens itself for a year with a change mark, the open year, a green line or the line of changes in years not listed
++  (docs/OPTIONAL.md R9).
++- The answer known: the hero gains one filled button, `ORDER_BUTTON` "Which account pays first? ›" (Withdrawal order), the step
++  the caption's withdrawal order leads to. First-view check S18 is 0 for this page now.
++- `TAP_WORDS`: "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once."
++- "More on this" (`WAY_ON`) last on the page whenever the page draws: "What if markets repeat history?" (If history repeated)
++  and "Will the money last?".
++- No figure moved (compute.js untouched). The older digests of the drawn page are met through tests/ux-x6-words-back.mjs,
++  chained before tests/uh-h3-words-back.mjs. Tests: tests/ux-x6-cash-flow.test.mjs, module.test.mjs (tap line pins).
+diff --git a/modules/retirement/cash-flow/module.test.mjs b/modules/retirement/cash-flow/module.test.mjs
+index 5bf42a4..7da41f2 100644
+--- a/modules/retirement/cash-flow/module.test.mjs
++++ b/modules/retirement/cash-flow/module.test.mjs
+@@ -146,7 +146,8 @@ test("change this year: the figures move as the engine counts each kind (today's
+ test("change this year: tap a year, Spend more, Save: the plan holds that happening, the row says it, the green line names the new answer, Undo takes it out", async () => {
+   const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+   const s = await yearPage(familyPlan(TY));
+-  assert.match(s.text(), /Years from retirement on every year Tap a year to change it\. /, "how to change a year: first in the ledger, its own line");
++  // (ux/x6, p7-cf-intro: the line says what a tap shows and changes)
++  assert.match(s.text(), /Years from retirement on every year Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once\. /, "how to change a year: first in the ledger, its own line");
+   assert.match(s.text(), /Left: savings at year end\. Money comes out of cash first/);
+   const btn = s.row(2060).querySelector(".cf-row");
+   assert.equal(btn.getAttribute("aria-expanded"), "false");
+@@ -365,7 +366,7 @@ test("change this year: the words of the green line, one sentence per case, and
+   assert.equal(hiddenSaid("A new roof in 2040: $40,000 out of savings"), "Your changes in years not listed here: A new roof in 2040: $40,000 out of savings.");
+   assert.equal(hiddenSaid("A new roof in 2040: $40,000 out of savings", { byFilter: true }), "Your changes in years not listed here: A new roof in 2040: $40,000 out of savings. Choose every year under Years to see it.");
+   assert.equal(hiddenSaid("x; y", { byFilter: true, many: true }), "Your changes in years not listed here: x; y. Choose every year under Years to see them.");
+-  assert.equal(TAP_WORDS, "Tap a year to change it.");
++  assert.equal(TAP_WORDS, "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once.");   // (ux/x6, p7-cf-intro)
+   assert.deepEqual(Object.values(CHIP), ["Spend more", "Spend less", "Money coming in once", "A big cost once"]);
+ });
+ 
+@@ -480,7 +481,8 @@ test("critic F4 and F5: money in says where it goes; a change in a year with no
+   // before retirement, with Years from retirement on: the line names it and the way to see it
+   const p = familyPlan(TY); p.retirement.happenings = [{ id: "h1", kind: "out", year: 2040, name: "A new roof", amount: 40000 }];
+   const h = await yearPage(p);
+-  assert.match(h.text(), /Tap a year to change it\. Your changes in years not listed here: A new roof in 2040: \$40,000 out of savings\. Choose every year under Years to see it\. /);
++  // (ux/x6, p7-cf-intro: the tap line in its new words)
++  assert.match(h.text(), /Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once\. Your changes in years not listed here: A new roof in 2040: \$40,000 out of savings\. Choose every year under Years to see it\. /);
+   const years = h.root.all().find((e) => e.tagName === "SELECT" && e.getAttribute("aria-label") === "Years");
+   years.value = "all"; years.dispatch("change");
+   h.draw();
+@@ -567,7 +569,8 @@ test("y2 (b) nothing saved (Riley): a year with nothing left reads Left: not kno
+   // (uh/h3, p7-cashflow-wall: the record's second line is "Spending $X · From savings $Y", the $0 pieces left out)
+   assert.match(s.text(y), /^2067 · age 65 Left: not known yet Spending \$[\d,]+( · From savings \$[\d,]+)? \$[\d,]+ of spending not covered this year$/);
+   // the folded run of years: "Left: not known yet" and what is not covered, with no "nothing left" under it
+-  const tail = s.root.all().filter((e) => e.tagName === "LI").at(-1);
++  // (ux/x6, p7-cf-nextlink: "More on this" is last on the page now; the folded run is the last year record's list item)
++  const tail = s.root.all().filter((e) => e.tagName === "LI" && e.parentNode?.className === "records").at(-1);
+   assert.match(s.text(tail), /^2068 to 2097 Left: not known yet about \$[\d,]+ of spending a year not covered$/);
+   // the table (a wider screen): the Left cell of 2067 is "not known yet" under the column's heading, and the line under it has no
+   // "nothing left"
+@@ -632,7 +635,9 @@ test("y2 (b) invariance: the figures for every household, and the words wherever
+     const s = await yearPage(plan, { route: { rest: [], query: {}, name } });
+     // (uh/h3, p7-cashflow-wall: the headline, the phone records and two folds read in new words; tests/uh-h3-words-back.mjs puts them back)
+     const { h3PageBack } = await import("../../../tests/uh-h3-words-back.mjs");
+-    const words = safe(() => { s.draw(); return h3PageBack(s.root, s.now, TY); });
++    // (ux/x6, p7-cf-*: the hero's button, "More on this", the tap line and the unknown ledger's part; tests/ux-x6-words-back.mjs)
++    const { x6Back } = await import("../../../tests/ux-x6-words-back.mjs");
++    const words = safe(() => { s.draw(); x6Back(s.root); return h3PageBack(s.root, s.now, TY); });
+     now[name] = { figures: await y2Digest([real, nominal]), words: await y2Digest(words), unknown: !!real?.unknown, ready: real?.ready !== false };
+   }
+   if (process.env.PRINT_Y2) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at 398a01e (y2 leftovers); PRINT_Y2=1 writes them again: only on that code", plans: now }, null, 1)}\n`); return; }
+diff --git a/modules/retirement/cash-flow/view.js b/modules/retirement/cash-flow/view.js
+index fb107a1..1c24fd0 100644
+--- a/modules/retirement/cash-flow/view.js
++++ b/modules/retirement/cash-flow/view.js
+@@ -8,7 +8,7 @@ import { needItem } from "../../../core/words.js";
+ import { compute, yearChanges, yearMarks, yearOffers, yearChange, yearFacts, lessRoom, removeYearChange } from "./compute.js";
+ import { saveHappening, nextId, check as checkHappening, lineWords, drawSets, AMOUNT_CEILING, MONTHLY_CEILING } from "../happenings.js";
+ import { answerOf, answerChangeWords } from "../levers.js";
+-import { part, parts } from "../../../core/ui/more.js";
++import { part, parts, links } from "../../../core/ui/more.js";
+ /** The page's own question inside the "we can't say yet" sentence (projection unknownWords). */
+ export const UNKNOWN_WHAT = "whether the money lasts";
+ /**
+@@ -179,8 +179,19 @@ export function viewStatus({ real = true, from = "retirement" } = {}) {
+   return from === "all" ? "every year" : "";
+ }
+ 
+-/** "Tap a year to change it.": its own line first in the ledger (critic of item 32, P2), with a chevron on each phone record. */
+-export const TAP_WORDS = "Tap a year to change it.";
++/** How to change a year: its own line first in the ledger (critic of item 32, P2), with a chevron on each phone record. It says
++ * what a tap shows and what it can change, in the chips' own words (usability review 2026-11-26, p7-cf-intro: "Tap a year to change
++ * it." said neither). */
++export const TAP_WORDS = "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once.";
++/** The hero's one filled button once the answer is known: the step the caption's withdrawal order leads to (p7-cf-nextlink). */
++export const ORDER_BUTTON = "Which account pays first? ›";
++/** Under "we can't say yet" the ledger is one shut part (p7-cf-empty); its first line says what the years count. */
++export const UNKNOWN_LEDGER = "Nothing is saved yet, so each year below counts only what comes in against what you plan to spend.";
++/** "More on this", last on the page (p7-cf-nextlink). */
++export const WAY_ON = Object.freeze([
++  { href: "#/retirement/historical", ask: "What if markets repeat history?", says: "If history repeated" },
++  { href: "#/retirement/projection", ask: "Will the money last?" },
++]);
+ 
+ // the plan's own withdrawal order, not a fixed one (stress test 2026-11-11: the key named one order whatever Withdrawal order chose)
+ // the same names as Which account to draw from first: taxable, pre-tax, Roth (review of the cash-flow key)
+@@ -219,7 +230,9 @@ export function render(root, ctx) {
+     // the answer in words from the page's own figures (usability review 2026-11-26, p7-cashflow-wall); nothing saved for
+     // retirement and nothing going in: the projection's own "we can't say yet" (whole-app sweep x3), and no totals beside it
+     ui.h("p", { class: "lede" }, headWords(d, money)),
+-    d.unknown ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›")) : null,
++    d.unknown ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›"))
++      // the answer known: the next step, which account pays first (usability review 2026-11-26, p7-cf-nextlink, first-view S18)
++      : ui.row(ui.h("a", { class: "btn", href: "#/retirement/withdrawal-order" }, ORDER_BUTTON)),
+   ));
+   const rowsAll = state.from === "all" ? d.rows : d.rows.filter((r) => r.retired);
+   // the two choices behind one quiet row (p7-cashflow-wall); a choice keeps the row open on the drawing it causes
+@@ -418,7 +431,8 @@ export function render(root, ctx) {
+   // green line and a year the money does not cover (red) stay in sight, in their place (docs/OPTIONAL.md R9)
+   const keepIt = (r) => !!marks[r.year] || state.open === r.year || noticeYear === r.year || (!!r.shortfall && !d.unknown);
+   const firstRows = rows.filter((r, i) => i < FIRST_YEARS || keepIt(r));
+-  const restRows = firstRows.length + 3 > rows.length ? [] : rows.filter((r) => !firstRows.includes(r));
++  // under "we can't say yet" the whole ledger is one shut part: every year in it, no part inside the part (p7-cf-empty)
++  const restRows = d.unknown || firstRows.length + 3 > rows.length ? [] : rows.filter((r) => !firstRows.includes(r));
+   const shownRows = restRows.length ? firstRows : rows;
+   const tailLi = tailRow ? ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: `rec-title${bad}` }, `${tailRow.first} to ${tailRow.last}`), ui.h("span", { class: `rec-value${bad}` }, d.unknown ? LEFT_UNKNOWN_RECORD : `${money(0)} left`)), ui.h("div", { class: `rec-sub${bad}` }, shortWords(money(tailRow.short), { unknown: !!d.unknown, every: true }))) : null;
+   const records = ui.h("div", { class: "only-narrow cf-narrow" },
+@@ -430,7 +444,7 @@ export function render(root, ctx) {
+   page.append(parts(ctx, { id: "view", kind: "item", title: VIEW_TITLE, says: viewStatus(state), open: viewOpen || byFilter || null,
+     body: [ui.h("p", { class: "muted small" }, VIEW_HELP),
+       ui.h("form", { class: "form", onSubmit: (e) => e?.preventDefault?.() }, ui.field("Show amounts in", realSel), ui.field("Years", fromSel))] }));
+-  page.append(ui.card(null,
++  const ledger = [
+     // a green line whose year has no row now (the money runs out before it): at the top of the ledger
+     notice,
+     // how to change a year, first in the ledger (critic of item 32, P2); a chevron on each phone record says it too
+@@ -444,5 +458,16 @@ export function render(root, ctx) {
+     // the whole plan's totals, which the headline said before p7-cashflow-wall, under the years and only when the page can
+     // answer (critic P2)
+     d.unknown ? null : ui.h("p", { class: "muted small cf-totals", style: { margin: "12px 0 0" } }, totalsWords(d, money)),
+-  ));
++  ];
++  if (!d.unknown) page.append(ui.card(null, ...ledger));
++  else {
++    // (usability review 2026-11-26, p7-cf-empty: under "we can't say yet" a ledger of years "of spending not covered" followed the
++    // sentence) the ledger, as it was, inside one shut part with every year it covers in its status; built at once. It opens for a
++    // year with a change, the open year, a green line or the line of changes in years not listed (docs/OPTIONAL.md R9)
++    const inSight = rows.some((r) => keepIt(r)) || !!notice || noticeYear !== null || !!hiddenLine;
++    page.append(parts(ctx, { id: "ledger", kind: "how", says: `${rowsAll.length} years`, open: inSight || null,
++      body: [ui.h("p", { class: "muted small cf-unknown" }, UNKNOWN_LEDGER), ...ledger.filter(Boolean)] }));
++  }
++  // the way on, last on the page (p7-cf-nextlink)
++  page.append(links(ctx, WAY_ON.map((r) => ({ ...r }))));
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index ac2a513..9907346 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -80,7 +80,6 @@
+   "property/vehicles": {"plan":{"figs":27},"checks":{"S17":2,"S18":1,"S19":3},"hero":50},
+   "reports/export": {"checks":{"S18":3,"S19":1},"hero":60},
+   "retirement/buckets": {"plan":{"words":210,"figs":12},"checks":{"S17":2,"S18":2}},
+-  "retirement/cash-flow": {"checks":{"S18":2}},
+   "retirement/claiming": {"checks":{"S17":6,"S18":1}},
+   "retirement/contributions": {"checks":{"S19":1},"hero":50},
+   "retirement/early-access": {"checks":{"S17":2,"S18":3,"S19":1},"hero":50},
+diff --git a/tests/ux-x6-cash-flow.test.mjs b/tests/ux-x6-cash-flow.test.mjs
+new file mode 100644
+index 0000000..172ee78
+--- /dev/null
++++ b/tests/ux-x6-cash-flow.test.mjs
+@@ -0,0 +1,95 @@
++// tests/ux-x6-cash-flow.test.mjs -- usability review 2026-11-26, batch ux, track x6, on Year by year (retirement/cash-flow):
++//   p7-cf-empty: for a plan with nothing saved the page said it could not answer and then drew a ledger of years "of spending not
++//     covered". The ledger is one shut part "How this is worked out · N years" now, built at once, every year in it; it opens for
++//     a change, the open year or a green line (docs/OPTIONAL.md R9).
++//   p7-cf-intro: the tap line says what a tap shows and changes.
++//   p7-cf-nextlink: the answer known, the hero's one filled button "Which account pays first? ›"; "More on this" last on the page.
++// The pages are drawn as the shell draws them (qa/first-view-lib: the real UI kit on the stand-in DOM, the clock at its TODAY).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { migrate } from "../core/schema/migrate.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import * as personas from "../qa/fixtures/setup-personas.mjs";
++import { TAP_WORDS, ORDER_BUTTON, UNKNOWN_LEDGER, WAY_ON } from "../modules/retirement/cash-flow/view.js";
++import { compute } from "../modules/retirement/cash-flow/compute.js";
++
++const T = "2026-11-13";
++let L = null;
++async function drawn(plan) {
++  L = L ?? await import("../qa/first-view-lib.mjs");
++  const app = await L.loadApp();
++  app.plans.x6 = migrate(structuredClone(plan));
++  const d = await L.draw("retirement/cash-flow", "x6");
++  assert.ok(!d.error, d.error);
++  return d.root;
++}
++const all = (el) => [el, ...el.all()];
++const text = (el) => (el.tagName ? (el.tagName === "STYLE" ? "" : el.childNodes.map(text).join(" ")) : String(el.data ?? "")).replace(/\s+/g, " ").trim();
++const isOpen = (d) => d.hasAttribute("open");
++const ledgerOf = (root) => all(root).find((e) => e.tagName === "DETAILS" && e.dataset.part === "ledger") ?? null;
++/** Filled buttons outside every shut part, as first-view check S18 reads them. */
++const filled = (root) => {
++  const out = [];
++  const go = (n) => { if (!n.tagName) return; if (n.tagName === "DETAILS" && !isOpen(n)) return; if (L.isFilled(n)) out.push(text(n)); n.childNodes.forEach(go); };
++  go(root);
++  return out;
++};
++const linkRows = (root) => { const c = all(root).find((e) => e.tagName === "SECTION" && e.dataset.links !== undefined); return c ? c.all().filter((e) => e.tagName === "A").map((a) => a.getAttribute("href")) : null; };
++const sam = () => personas.finishSetup("sam", personas.sam(T), T);
++
++test("p7-cf-empty: nothing saved (renterDebt, sam): the ledger sits in one shut part with its title and status; every year in it, nothing red, no part inside", async () => {
++  for (const [who, plan] of [["renterDebt", renterDebtPlan()], ["sam", sam()]]) {
++    const root = await drawn(plan);
++    const d = compute(migrate(structuredClone(plan)), { today: T });
++    assert.ok(d.unknown, `${who}: the page cannot answer`);
++    const p = ledgerOf(root);
++    assert.ok(p, `${who}: the ledger part`);
++    assert.equal(isOpen(p), false, `${who}: shut`);
++    const n = d.rows.filter((r) => r.retired).length;
++    assert.equal(text(p.querySelector("summary")), `How this is worked out ${n} years ›`);
++    const body = p.querySelector(".fold-body");
++    assert.equal(text(body.children[0]), UNKNOWN_LEDGER);
++    assert.match(text(body), /of spending not covered this year/, `${who}: the rows are in the drawing`);
++    assert.match(text(body), /Left: not known yet about \$[\d,]+ of spending a year not covered/);
++    assert.equal(p.all().filter((e) => e.tagName === "DETAILS").length, 0, `${who}: no part inside the part`);
++    assert.deepEqual(all(root).filter((e) => /\bbad\b/.test(e.className)).map(text), [], `${who}: nothing red`);
++    // the hero as it was: the unknown sentence and its one filled button; Change the view first
++    assert.deepEqual(filled(root), ["Add what you own ›"]);
++    const parts = all(root).filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => e.dataset.part);
++    assert.deepEqual(parts, ["view", "ledger"]);
++    assert.equal(all(root).filter((e) => e.tagName === "SECTION" && e.dataset.parts !== undefined && !e.all().some((x) => x.tagName === "DETAILS")).length, 0);
++  }
++  assert.equal(text(ledgerOf(await drawn(renterDebtPlan())).querySelector(".fold-status")), "31 years");
++});
++
++test("p7-cf-empty, R9: nothing saved with a change of one year: the ledger part is open", async () => {
++  const p = renterDebtPlan();
++  p.retirement.happenings = [...(p.retirement.happenings ?? []), { id: "h1", kind: "out", year: 2067, name: "A new roof", amount: 5000 }];
++  const root = await drawn(p);
++  const part = ledgerOf(root);
++  assert.ok(part && isOpen(part), "open: a change is never inside a shut part");
++  assert.match(text(part), /changed/);
++  const later = renterDebtPlan();
++  later.retirement.happenings = [{ id: "h2", kind: "out", year: 2080, name: "A new roof", amount: 5000 }];
++  assert.ok(isOpen(ledgerOf(await drawn(later))), "a change in the folded years: its line is in sight");
++});
++
++test("p7-cf-nextlink: family and retiredCouple have one filled button, Which account pays first?; More on this last; the tap line", async () => {
++  assert.equal(ORDER_BUTTON, "Which account pays first? ›");
++  assert.equal(TAP_WORDS, "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once.");
++  assert.deepEqual(WAY_ON.map((r) => r.href), ["#/retirement/historical", "#/retirement/projection"]);
++  for (const plan of [familyPlan(T), retiredCouplePlan()]) {
++    const root = await drawn(plan);
++    assert.deepEqual(filled(root), [ORDER_BUTTON]);
++    const btn = all(root).find((e) => e.tagName === "A" && text(e) === ORDER_BUTTON);
++    assert.equal(btn.getAttribute("href"), "#/retirement/withdrawal-order");
++    assert.ok(btn.closest(".hero"), "in the hero");
++    assert.deepEqual(linkRows(root), ["#/retirement/historical", "#/retirement/projection"]);
++    const page = all(root).find((e) => /\bcf-root\b/.test(e.className));
++    assert.ok(page.children.at(-1).dataset.links !== undefined, "last on the page");
++    assert.ok(all(root).some((e) => e.tagName === "P" && text(e) === TAP_WORDS));
++    assert.equal(ledgerOf(root), null, "the answer known: the ledger is not folded");
++  }
++});
+diff --git a/tests/ux-x6-words-back.mjs b/tests/ux-x6-words-back.mjs
+new file mode 100644
+index 0000000..3d63534
+--- /dev/null
++++ b/tests/ux-x6-words-back.mjs
+@@ -0,0 +1,40 @@
++// tests/ux-x6-words-back.mjs -- what usability batch ux, track x6 (2026-11-26 review: p7-cf-empty, p7-cf-intro, p7-cf-nextlink)
++// changed on purpose on Year by year (retirement/cash-flow), taken back to the drawing tests/uh-h3-words-back.mjs reads, for the
++// older invariance tests that digest the drawn page (modules/retirement/cash-flow/module.test.mjs "y2 (b) invariance",
++// tests/year-change-invariance.test.mjs). Chained before h3's helpers. No figure is put back: words and nodes only.
++//   - The hero's new row with the filled "Which account pays first? ›" (withdrawal order) is lifted out.
++//   - "More on this" at the foot of the page is lifted out.
++//   - The tap line "Tap a year to see more, or to change it: ..." was "Tap a year to change it.".
++//   - Under "we can't say yet" the ledger sat in its own card; it is one shut part "How this is worked out" now: the part's
++//     summary, its first line and the methods link are lifted out, and the ledger stands in a plain card again.
++const NEW_TAP = "Tap a year to see more, or to change it: spend more or less, or add money in or a cost that happens once.";
++const OLD_TAP = "Tap a year to change it.";
++
++const cls = (n, c) => String(n?.className ?? "").split(/\s+/).includes(c);
++const textOf = (n) => (n?.tagName ? n.childNodes.map(textOf).join("") : String(n?.data ?? ""));
++
++/** Takes the drawn page `root` (the stand-in DOM) back to its drawing before x6, in place; returns root. */
++export function x6Back(root) {
++  if (!root?.all) return root;
++  const all = () => root.all();
++  // the hero's new button row
++  for (const a of all().filter((e) => e.tagName === "A" && e.getAttribute("href") === "#/retirement/withdrawal-order" && e.closest?.(".hero"))) {
++    const row = a.parentNode;
++    if (row && !cls(row, "hero") && row.children.length === 1) row.remove(); else a.remove();
++  }
++  // "More on this"
++  for (const s of all().filter((e) => e.tagName === "SECTION" && e.dataset?.links !== undefined)) s.remove();
++  // the tap line
++  for (const p of all().filter((e) => e.tagName === "P" && textOf(e) === NEW_TAP)) p.replaceChildren(OLD_TAP);
++  // the unknown ledger: out of its part, into a plain card
++  const ledger = all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "ledger");
++  if (ledger) {
++    const body = ledger.children.find((c) => cls(c, "fold-body"));
++    const kids = (body?.childNodes ?? []).filter((c) => !(c.tagName === "P" && cls(c, "cf-unknown")) && !(c.tagName === "A" && c.dataset?.methods !== undefined));
++    const section = ledger.closest?.("section") ?? ledger.parentNode;
++    section.className = "card";
++    delete section.dataset.parts;
++    section.replaceChildren(...kids);
++  }
++  return root;
++}
+diff --git a/tests/year-change-invariance.test.mjs b/tests/year-change-invariance.test.mjs
+index 3bfe2e7..fbb5edb 100644
+--- a/tests/year-change-invariance.test.mjs
++++ b/tests/year-change-invariance.test.mjs
+@@ -24,6 +24,7 @@ import { compute as projection, retirementUnknown } from "../modules/retirement/
+ import { compute as cashFlow } from "../modules/retirement/cash-flow/compute.js";
+ import { answerOf } from "../modules/retirement/levers.js";
+ import { h3HeroBack, h3RowsBack } from "./uh-h3-words-back.mjs";
++import { x6Back } from "./ux-x6-words-back.mjs";   // (ux/x6, p7-cf-*: the hero's button, "More on this", the tap line, the unknown ledger's part)
+ 
+ const ROOT = fileURLToPath(new URL("..", import.meta.url));
+ const T = "2026-11-16";
+@@ -50,6 +51,7 @@ async function page(plan) {
+   try {
+     const r = await renderPage(VIEW, structuredClone(plan), T);
+     // (uh/h3, p7-cashflow-wall: the headline and the phone records read in new words; tests/uh-h3-words-back.mjs puts them back)
++    x6Back(r.root);
+     if (r.root.all().some((e) => /\bcf-narrow\b/.test(e.className))) return { hero: h3HeroBack(r.root, plan, T), rows: h3RowsBack(r.root, plan, T) };
+     const hero = r.root.querySelector(".hero");
+     const list = r.root.all().find((e) => e.tagName === "UL" && /\brecords\b/.test(e.className)) ?? null;
+-- 
+2.43.0
+
