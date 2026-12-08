@@ -49,7 +49,7 @@
   "overview/benchmarks": {"plan":{"words":210,"figs":15}},
   "overview/dashboard": {"plan":{"figs":10}},
   "overview/guide": {"plan":{"words":310},"empty":{"words":240}},
-  "overview/pages": {"empty":{"words":3970,"figs":4},"checks":{"S18":4}},
+  "overview/pages": {"empty":{"words":220},"checks":{"S18":4}},
   "overview/plan": {"plan":{"words":230}},
   "overview/quick": {"plan":{"words":340},"empty":{"words":330}},
   "property/home": {"plan":{"words":290,"figs":26,"boxes":4}},

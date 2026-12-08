@@ -1,9 +1,11 @@
 // modules/overview/pages/view.js -- searchable directory of every page, grouped by topic,
-// with status and phase. Routes: #/overview/pages, #/overview/pages/phase-<n>,
-// #/overview/pages/ready, #/overview/pages/soon.
+// with status and phase. Routes: #/overview/pages (the topics, one row each), #/overview/pages/topic-<group id> (one
+// topic's pages), and in the build view #/overview/pages/phase-<n>, #/overview/pages/ready, #/overview/pages/soon.
 import { PHASES, phaseOf } from "../../../core/phases.js";
 import { matches } from "../../../core/search.js";
 import { matchScore } from "../../../core/search.js";   // its own line: the gate before main moves edits the line above as it stands (qa/flows/static-skew.mjs)
+import { respell, respellLine } from "../../../core/search.js";   // one slip forgiven when nothing matches (vc-c1), on its own line as above
+import { topicRows, andList } from "./compute.js";
 /** The short line under a page another topic lists first (d1-P8: "Debts" stood bare among rows that each say what the page is
  * for); three words, and the head line two fewer, so the page's first view says no more than before (tests/first-view.known.json). */
 const ALSO_LINE = { "balance/liabilities": "Loans and cards" };
@@ -16,8 +18,15 @@ export function render(root, ctx) {
   // the search is kept in the address (?q=), so Back to this page finds the same word and results (stress test 2026-11-11,
   // p-overview-home/x-2)
   let q = typeof route.query?.q === "string" ? route.query.q : "";
+  // two levels (vc-c2, p1-pages-wall): with no word typed the page lists the topics, one row each; a topic's row opens
+  // #/overview/pages/topic-<id>, that topic's pages with their full sentences. An unknown topic draws the topics.
+  const topicId = initial.startsWith("topic-") ? initial.slice(6) : null;
+  const offered = () => [...modules.values()].filter((m) => features.enabled(m) && ctx.shown(m));
+  const rows = () => topicRows(offered(), GROUPS, "overview/pages", isReady);
+  const one = topicId ? GROUPS.find((g) => g.id === topicId && rows().some((r) => r.id === g.id)) ?? null : null;
+  const quiet = (href, text) => ui.h("a", { href, style: { display: "inline-flex", alignItems: "center", minHeight: "44px", fontWeight: "600" } }, text);
 
-  const search = ui.h("input", { type: "search", value: q, placeholder: "Search pages, e.g. mortgage, Roth, budget", "aria-label": "Search pages" });
+  const search = ui.h("input", { type: "search", value: q, placeholder: "e.g. mortgage, Roth", "aria-label": "Search pages" });
   const chipDefs = [["all", "All"], ["ready", "Ready now"], ["soon", "Coming soon"]];
   const chips = ui.h("div", { class: "chips" });
   const phaseSel = ui.h("select", { "aria-label": "Phase", style: { width: "auto", minHeight: "44px", padding: "4px 10px", borderRadius: "999px", fontSize: "13px", fontWeight: "600" }, onChange: () => { filter = phaseSel.value === "" ? "all" : `phase-${phaseSel.value}`; draw(); } },
@@ -32,8 +41,26 @@ export function render(root, ctx) {
     phaseSel.value = filter.startsWith("phase-") ? filter.slice(6) : "";
     phaseSel.classList.toggle("on", filter.startsWith("phase-"));
     list.innerHTML = "";
-    const qq = q.trim().toLowerCase();
+    let qq = q.trim().toLowerCase();
     let shown = 0;
+    // the topics, one row each: only 'All' with no word typed (the build view's other filters list flat, as before)
+    if (!qq && filter === "all" && !one) {
+      const tr = rows();
+      list.append(ui.card("By topic", ui.h("ul", { class: "page-list" }, tr.map((r) => ui.h("li", {}, ui.h("a", { href: `#/overview/pages/topic-${r.id}`, class: "row-link" },
+        ui.h("span", { class: "ic ic-sm" }, r.icon),
+        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.title), ui.h("div", { class: "d" }, `${build ? `${r.ready} of ${r.count} ready` : `${r.count} page${r.count === 1 ? "" : "s"}`}, like ${andList(r.like)}`))))))));
+      shown = tr.reduce((n, r) => n + r.count, 0);
+      head.textContent = `${shown} pages.`;
+      return;
+    }
+    // nothing matches: one slip forgiven (core/search.js respell); the list is drawn for the word the pages use
+    let fix = null;
+    if (qq) {
+      const topicOf = (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "";
+      const pool = offered().filter((m) => (filter === "ready" ? isReady(m) : filter === "soon" ? !isReady(m) : true));
+      fix = respell(pool, qq, { groupTitle: (m) => topicOf(m) });
+      if (fix) qq = fix.query;
+    }
     // pages named for the word come first, in one short card above the topics (x-2: "mortgage" listed Life timeline
     // before the page called Mortgage, which sat under the keyboard). Named = core/search.js matchScore under 1: the
     // page's name or one of its phrases holds the word as whole words, never inside another word ("car" is not
@@ -49,6 +76,7 @@ export function render(root, ctx) {
         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, m.title), ui.h("div", { class: "d" }, m.purpose ?? ""))))))));
     }
     for (const g of GROUPS) {
+      if (one && !qq && filter === "all" && g.id !== one.id) continue;   // one topic's screen
       const pages = [...modules.values()].filter((m) => m.group === g.id && features.enabled(m) && ctx.shown(m)).sort((a, b) => (a.order ?? 100) - (b.order ?? 100)).filter((m) => {
         if (filter === "ready" && !isReady(m)) return false;
         if (filter === "soon" && isReady(m)) return false;
@@ -73,11 +101,18 @@ export function render(root, ctx) {
           build ? ui.h("span", { class: "st" }, ready ? ui.h("span", { class: "pill ok" }, "ready") : ui.h("span", { class: "pill" }, `soon · phase ${m.phase ?? "?"}`)) : null));
       }))));
     }
-    const shownQ = `“${q.trim()}”`;
+    const shownQ = `“${fix ? fix.query : q.trim()}”`;
     if (!shown) list.append(ui.card(null, ui.muted(qq ? `No page matches ${shownQ}. Try another word, like mortgage, Roth or budget.` : "No pages match this filter.")));
     const p = filter.startsWith("phase-") ? phaseOf(filter.slice(6)) : null;
-    head.textContent = qq ? (shown ? `${shown} page${shown === 1 ? "" : "s"} match${shown === 1 ? "es" : ""} ${shownQ}.` : "")
+    if (one && !qq && filter === "all") { head.textContent = `${one.icon} ${one.title}: ${shown} page${shown === 1 ? "" : "s"}.`; return drawNext(); }
+    head.textContent = qq ? (shown ? `${fix ? `${respellLine(fix)} ` : ""}${shown} page${shown === 1 ? "" : "s"} match${shown === 1 ? "es" : ""} ${shownQ}.` : "")
       : p ? `Phase ${p.n}: ${p.title}. ${p.blurb}` : (filter === "ready" ? "Pages you can use today." : filter === "soon" ? "Pages that are planned. Open one to leave notes on what it should do." : `${shown} pages.`);
+  }
+  // the foot of a topic's screen: on to the next topic that has pages, or back to the topics after the last
+  function drawNext() {
+    const tr = rows();
+    const next = tr[tr.findIndex((r) => r.id === one.id) + 1];
+    list.append(ui.h("p", {}, next ? quiet(`#/overview/pages/topic-${next.id}`, `Next topic: ${next.title} ›`) : quiet("#/overview/pages", "‹ All topics")));
   }
   // the word goes into the address once typing rests (Safari allows 100 address changes in 30 seconds; one per key would
   // use them up and break Back with the menu open: wave 1, breaker S4), and at once when the box is left or a result opened
@@ -89,7 +124,8 @@ export function render(root, ctx) {
   search.addEventListener("input", () => { q = search.value; draw(); clearTimeout(keep); keep = setTimeout(keepWord, 400); });
   search.addEventListener("change", keepWord);
   list.addEventListener("click", () => { if (keep) keepWord(); }, true);
-  root.append(ui.card(null, search, ui.h("div", { style: { height: "10px" } }), build ? chips : null, head));
+  if (one) root.append(ui.h("p", { style: { margin: "0 0 8px" } }, quiet("#/overview/pages", "‹ All topics")));
+  root.append(ui.card(null, ui.field("Find a page", search), ui.h("div", { style: { height: "10px" } }), build ? chips : null, head));
   root.append(list);
   draw();
   return () => clearTimeout(keep);   // leaving the page: a word still waiting is not written over the next page's address
