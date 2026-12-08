@@ -20,7 +20,7 @@ dates), hints: [{ kind, text, ids, amount }] }`.
 `compute(plan)` -> `{ accounts: [{ id, name, type, label, liability, lines, last }], records (latest last day first,
 with the account's name and `liability`), ready (an account with transactions) }`.
 Also exported: `recordOf(result, input, { id, today })`, `saveRecord(list, record)`, `nextStart(plan, accountId)`,
-`digitSwaps(cents)`, `NEAR_DAYS`, `MAX_HINTS`.
+`digitSwaps(cents)`, `NEAR_DAYS`, `MAX_HINTS`, `suggestPeriod(plan, accountId, today)` (below).
 
 ## Formulas
 All in cents, so sums do not drift.
@@ -133,3 +133,22 @@ A removed check's green line stands where its row stood, in "Statements checked"
   help stays, as it says something new).
 - The answer leads: "It matches: your transactions agree with the statement", or "Off by $58.88: the statement ends
   lower"; the ideas card is called "Where to look".
+
+## Where the account stands, the days filled in, the answer first (usability batch va, track a8, p11-reconcile-form-first, 2026-11-26)
+- Nothing on file: "Nothing to check yet", one line ("Once your bank's transactions are in the app, this page checks them against a
+  statement and shows what could explain any difference.") and the filled "Import a bank file".
+- With lines, the first card's heading is where the account stands, from the page's own figures: "Chase checking was last
+  checked up to 9/30/2026, ending at $2,103.77." or "Chase checking has not been checked against a statement yet." Then the
+  "Type four things ..." sentence, unchanged. The card title "Your statement" and the "Last statement checked" line went
+  (the heading says it); "The first day and starting balance below are filled in from it; make sure they match your new
+  statement." stays, only when they were.
+- `suggestPeriod(plan, accountId, today)` -> `{ from, to, month ("YYYY-MM") } | null`, pure. With a saved check: from =
+  `nextStart`'s first day, to = the last day of the month that day falls in, when that month has ended before `today`
+  (else null, and the form keeps `nextStart`'s first day alone). Without one: the latest calendar month that ended before
+  `today` in which the account has a line, its first to its last day. The page fills only the date boxes still empty with
+  it and says once, under the last day: "Filled in for October; change them to your statement's own dates." (the year
+  is added when it is not this year). A card's statement rarely ends on the month's last day, so the words invite a
+  change; a wrong cycle shows as a gap, never as a write. A balance is never filled from a guess, only from a saved check.
+- After Check the answer card is drawn first (scrolled to as before), then "Where to look", then the form, still open to
+  change a number, then the lines. Pressing Check still writes nothing.
+- Tests: tests/va-a8-answer-first.test.mjs.

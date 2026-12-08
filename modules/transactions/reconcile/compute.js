@@ -137,6 +137,29 @@ export function nextStart(plan, accountId) {
   return last ? { from: addDays(last.to, 1), startBalance: last.endBalance } : null;
 }
 
+/** The last day of the month `iso` (YYYY-MM-DD) falls in. */
+const monthEnd = (iso) => { const [y, m] = iso.split("-").map(Number); return isoOf(y, m + 1, 0); };
+
+/**
+ * The statement days to suggest for an account, a suggestion only (a card's statement rarely ends on the month's last day):
+ * - with a saved check: from = nextStart's first day, to = the last day of the month `from` falls in, when that month has
+ *   ended before `today`; otherwise null (the form keeps nextStart's day alone);
+ * - without one: the latest calendar month that ended before `today` in which the account has a line, first to last day.
+ * Never a balance. -> { from, to, month ("YYYY-MM") } | null
+ */
+export function suggestPeriod(plan, accountId, today) {
+  if (!isDate(today) || !accountId) return null;
+  const s = nextStart(plan, accountId);
+  if (s) {
+    if (!isDate(s.from)) return null;
+    const to = monthEnd(s.from);
+    return to < today ? { from: s.from, to, month: s.from.slice(0, 7) } : null;
+  }
+  const month = (plan.transactions ?? []).filter((t) => t?.accountId === accountId && isDate(t.date) && monthEnd(t.date) < today)
+    .reduce((m, t) => (!m || t.date.slice(0, 7) > m ? t.date.slice(0, 7) : m), null);
+  return month ? { from: `${month}-01`, to: monthEnd(`${month}-01`), month } : null;
+}
+
 /**
  * compute(plan) -> { accounts: [{ id, name, type, label, liability, lines (transactions on file), last (latest saved
  * reconciliation, the newest saved on a tie) }] (accounts with transactions first), records: saved reconciliations,

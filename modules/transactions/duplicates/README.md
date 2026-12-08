@@ -32,3 +32,12 @@ the line that stays and saying so.
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Remove the copy" and "Remove all N copies" happen at once (no pop-up); the green line carries one Undo (ui.undoable) that brings the copies back with their comments as they were: "The copy is back, as before."
+
+## Never a verdict on nothing, one filled button (usability batch va, track a8, p11-duplicates-empty, kit j71, 2026-11-26)
+- No lines on file: "Nothing to check yet", "Import a bank file first; this page then looks for lines that came in twice."
+  and the filled "Import a bank file" (#/transactions/import). Lines and no pairs: "No duplicates" with its line, and the
+  filled "See where the money went" (#/cashflow/spending).
+- One pair: its "Remove the copy" is the filled button. Two or more: each row's "Remove the copy" is outlined and
+  "Remove all N copies" is the one filled button. It was red (danger); it is the accent colour now because it carries its
+  Undo (the 2026-11-26 "Remove with Undo" entry: bulk writes happen at once, with an Undo), so nothing it does is final.
+  "Keep both" stays outlined. `dropCopies` and the comment-keeping words are unchanged. Tests: tests/va-a8-answer-first.test.mjs.

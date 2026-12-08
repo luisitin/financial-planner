@@ -3,7 +3,6 @@
   "ai/assistant": {"checks":{"S19":4},"hero":50},
   "ai/critic": {"checks":{"S19":4},"hero":60},
   "ai/glossary": {"plan":{"words":640},"empty":{"words":610},"checks":{"S17":12,"S18":4}},
-  "ai/notes": {"checks":{"S19":4},"hero":60},
   "balance/assets": {"plan":{"boxes":4}},
   "balance/liabilities": {"plan":{"figs":24}},
   "balance/liquidity": {"plan":{"words":200,"boxes":2},"checks":{"S18":1}},
@@ -85,6 +84,5 @@
   "taxes/capital-gains": {"plan":{"boxes":4}},
   "taxes/estimated": {"plan":{"words":170}},
   "taxes/hsa-fsa": {"empty":{"words":130}},
-  "taxes/withholding": {"checks":{"S17":6,"S19":1},"hero":50},
-  "transactions/duplicates": {"checks":{"S18":4}}
+  "taxes/withholding": {"checks":{"S17":6,"S19":1},"hero":50}
 }

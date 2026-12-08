@@ -1113,6 +1113,7 @@ test("y2 (f) the note box is marked as one the page empties itself once it has u
 });
 // (f) invariance: the page's words are those of 398a01e for every household (only the box's mark is new). Written with
 // PRINT_Y2=1 on 398a01e's code.
+const { notesWordsBack } = await import("../../../tests/va-a8-notes-words-back.mjs");
 test("y2 (f) invariance: the Voice notes page's words for every household are those of 398a01e", async () => {
   const fs = await import("node:fs");
   const file = new URL("./y2-invariance.json", import.meta.url);
@@ -1120,6 +1121,7 @@ test("y2 (f) invariance: the Voice notes page's words for every household are th
   for (const [name, plan] of await y2Plans(TY2)) {
     let words;
     try { words = (await notesPage(plan)).text(); } catch (e) { words = `THROW ${e.message}`; }
+    words = notesWordsBack(words);   // va/a8 changed the first card and the box's help on purpose: their old words put back
     now[name] = await y2Digest(words);
   }
   if (process.env.PRINT_Y2) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at 398a01e (y2 leftovers); PRINT_Y2=1 writes them again: only on that code", plans: now }, null, 1)}\n`); return; }

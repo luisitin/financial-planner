@@ -416,3 +416,16 @@ loan, $12,000 at 6%, $410 a month. Nothing reaches the plan before "Add these de
 ## Ideas / not yet
 - Speech to text on the PC (Whisper through the server), so the sound never leaves home.
 - Categories for money spent, from the Categorize page's rules.
+
+## One line on top, the examples by the box (usability batch va, track a8, p11-notes-copy, kit j60, 2026-11-26)
+- The first card: "Say or type what happened, and I will write it down for you to check" and "Nothing is saved until you
+  tap Add." (about 20 words; it was a 51-word paragraph of four examples).
+- The note card has no title (the box keeps aria-label "Your note"). Its placeholder is one example ("e.g. spent 42
+  dollars at Corner Market yesterday"); its help holds the other three and "One thing per sentence works best."
+- Where the browser can listen, the speech-privacy sentence stays in sight under the buttons, never folded: a person sees
+  that some browsers send the sound away before tapping "Speak instead". Its last sentence ("The keyboard's microphone
+  works on any phone.") stays too, because the help line no longer says to use the keyboard's microphone.
+- After a note is read, the first card of what was found is scrolled into view (as before).
+- modules/ai/notes/y2-invariance.json is never written again: tests/va-a8-notes-words-back.mjs puts the old first card,
+  the "Your note" title and the old help line back in the drawn words before the y2 (f) digest is compared.
+  New words: tests/va-a8-answer-first.test.mjs.

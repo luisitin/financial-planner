@@ -3,7 +3,7 @@
 // file add up to the same change. A gap comes with what could explain it, and a link to the page that fixes it; a
 // match can be saved, so the next statement starts where this one ended. Pressing Check changes nothing; only
 // "Save as checked" and "Remove" change the plan.
-import { compute, reconcile, recordOf, saveRecord, nextStart } from "./compute.js";
+import { compute, reconcile, recordOf, saveRecord, nextStart, suggestPeriod } from "./compute.js";
 import { signedAmount } from "../ledger/compute.js";
 import { bankFileAccounts } from "../import/compute.js";
 
@@ -49,8 +49,8 @@ export function render(page, ctx) {
   const days = (from, to) => `${fmt.date(from)} to ${fmt.date(to)}`;
 
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Check a statement"),
-      ui.h("p", { class: "lede" }, "Once your bank's transactions are in the app, this page checks them against a bank or card statement: type the statement's dates and balances and it shows whether the two agree, and what could explain any difference."),
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Nothing to check yet"),
+      ui.h("p", { class: "lede" }, "Once your bank's transactions are in the app, this page checks them against a statement and shows what could explain any difference."),
       ui.row(ui.h("a", { class: "btn", href: "#/transactions/import" }, "Import a bank file"))));
     return;
   }
@@ -70,6 +70,11 @@ export function render(page, ctx) {
   const belowZero = (end) => (acct?.liability ? `The card owed me money at the ${end} (a credit balance)` : `The ${end === "start" ? "starting" : "ending"} balance was below zero (overdrawn)`);
   const abs = (n) => (n === null || n === undefined || n === "" ? n : Math.abs(Number(n)));
   const one = listed.length === 1;   // the only account: chosen and said in words, no box (ug/g1)
+  // the days filled in where still empty: the last month that ended with a line on file, or the month after the last check
+  // (a suggestion: the words under the dates ask for the statement's own); never a balance (va/a8, p11-reconcile-form-first)
+  const sug = !input.from || !input.to ? suggestPeriod(plan, input.accountId, fmt.today()) : null;
+  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const monthName = sug ? `${monthNames[Number(sug.month.slice(5, 7)) - 1]}${sug.month.slice(0, 4) === String(fmt.today()).slice(0, 4) ? "" : ` ${sug.month.slice(0, 4)}`}` : "";
   const options = listed.map((a) => ({ value: a.id, label: `${a.name} (${a.lines} ${a.lines === 1 ? "transaction" : "transactions"})` }));
   const form = ui.form([
     ...(one ? [] : [{ key: "accountId", label: "Account", type: "select", options }]),
@@ -77,10 +82,10 @@ export function render(page, ctx) {
     { key: "startBalance", label: "Starting balance", type: "money", required: true, help: acct?.liability ? "called \"Previous balance\" on most card statements: what you owed on the first day, like 640.22" : "often called \"Beginning balance\", like 2,103.77" },
     // the rare case asked in words, so the balances keep the phone's number pad, which has no minus key (stress test T8)
     { key: "startNeg", label: belowZero("start"), type: "checkbox", more: true },
-    { key: "to", label: "Last day on the statement", type: "date", required: true },
+    { key: "to", label: "Last day on the statement", type: "date", required: true, ...(sug ? { help: `Filled in for ${monthName}; change them to your statement's own dates.` } : {}) },
     { key: "endBalance", label: "Ending balance", type: "money", required: true, ...(acct?.liability ? { help: "called \"New balance\": what you owed on the last day" } : {}) },
     { key: "endNeg", label: belowZero("end"), type: "checkbox", more: true },
-  ], { ...input, startBalance: abs(input.startBalance), startNeg: Number(input.startBalance) < 0, endBalance: abs(input.endBalance), endNeg: Number(input.endBalance) < 0 }, (v) => {
+  ], { ...input, from: input.from || sug?.from || "", to: input.to || sug?.to || "", startBalance: abs(input.startBalance), startNeg: Number(input.startBalance) < 0, endBalance: abs(input.endBalance), endNeg: Number(input.endBalance) < 0 }, (v) => {
     // ticked (or a typed minus) makes the balance negative; signedAmount is the Ledger's rule for a line typed by hand
     input = { accountId: v.accountId ?? input.accountId, from: v.from, to: v.to, startBalance: signedAmount(v.startNeg ? "out" : "in", v.startBalance), endBalance: signedAmount(v.endNeg ? "out" : "in", v.endBalance) };
     rerender();
@@ -89,12 +94,15 @@ export function render(page, ctx) {
   form.querySelector("select[name=accountId]")?.addEventListener("change", (e) => { input = fresh(e.target.value); rerender(); });
   const last = acct?.last;
   const prefilled = !!last && input.from === nextStart(plan, acct.id)?.from;
-  root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Your statement"),
+  // the first card says where the account stands as an answer; the result of a Check is drawn above it (the answer first)
+  const statementCard = ui.h("section", { class: "card" },
+    ui.h("h1", {}, last ? `${acct.name} was last checked up to ${fmt.date(last.to)}, ending at ${money(last.endBalance)}.` : `${acct.name} has not been checked against a statement yet.`),
     ui.h("p", { class: "muted small" }, `Type four things from your ${one ? `${acct.name} ` : ""}statement (its first and last day, its starting and ending balance) and this page checks them against your transactions.`),
-    last ? ui.h("p", { class: "muted small" }, `Last statement checked: ${days(last.from, last.to)}, ending at ${money(last.endBalance)}.${prefilled ? " The first day and starting balance below are filled in from it; make sure they match your new statement." : ""}`) : null,
-    form));
+    prefilled ? ui.h("p", { class: "muted small" }, "The first day and starting balance below are filled in from it; make sure they match your new statement.") : null,
+    form);
 
   const r = input.to ? reconcile(plan, input) : null;
+  if (!r?.ready) root.append(statementCard);
   if (r && !r.ready) root.append(ui.notice("error", r.why === "dates" ? "The last day must be on or after the first day. Check both dates on the statement." : "Type both balances from the statement."));
   if (r?.ready) {
     const n = r.lines.length;
@@ -139,6 +147,8 @@ export function render(page, ctx) {
         ui.h("div", { class: "rec-sub" }, `${h.text[0].toUpperCase()}${h.text.slice(1)}.`),
         linksOf(h))))));
     }
+    // the form stays open under the answer and where to look, to change a number and check again
+    root.append(statementCard);
 
     if (n) {
       const owe = r.liability;

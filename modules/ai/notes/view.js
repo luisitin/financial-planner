@@ -85,13 +85,13 @@ export function render(page, ctx) {
   focus = null;
   if (near === null) root.append(...notices);
 
-  root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "Voice notes"),
-    ui.h("p", { class: "lede" }, "Say or type what happened, the way you would tell a friend: \"spent 42 dollars at Corner Market yesterday\", \"my savings is at 12,400\", \"rent is due on the 1st\", \"I owe 4,000 on my Visa at 24 percent\". You check each entry, and nothing is saved until you tap Add.")));
+  root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "Say or type what happened, and I will write it down for you to check"),
+    ui.h("p", { class: "lede" }, "Nothing is saved until you tap Add.")));   // the examples sit with the box (va/a8, p11-notes-copy)
 
   // the note. The page empties it itself once it has used what is typed (tidy() below), so the shell's typing memory lets a save
   // here have the last word on it (data-page-clears, core/place.js): after the last Add the box stays empty, never "Not saved yet"
   // with the note back in it (recheck leftover y2 (f)); with no save, a note typed before a reload still comes back
-  const box = ui.h("textarea", { class: "vn-note", rows: 4, "aria-label": "Your note", placeholder: "Type or speak your note here", "data-page-clears": "", onInput: (e) => { text = e.target.value; } });
+  const box = ui.h("textarea", { class: "vn-note", rows: 4, "aria-label": "Your note", placeholder: "e.g. spent 42 dollars at Corner Market yesterday", "data-page-clears": "", onInput: (e) => { text = e.target.value; } });
   box.value = text;
   live = { box, redraw };
   const readBtn = ui.button(inflight ? "Reading your note…" : "Read my note", () => read());
@@ -112,11 +112,11 @@ export function render(page, ctx) {
       try { r.start(); } catch { listening = false; rec = null; redraw(); }
     }, { class: "secondary" });
   }
-  root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Your note"),
-    ui.field("What happened", box, "On a phone, tap the microphone on your keyboard and speak. One thing per sentence works best."),
+  root.append(ui.h("section", { class: "card" },
+    ui.field("What happened", box, "Also: “my savings is at 12,400”, “rent is due on the 1st”, “I owe 4,000 on my Visa at 24 percent”. One thing per sentence works best."),
     text.trim() && !inflight ? ui.h("div", { class: "vn-clear" }, ui.button("Clear the box", () => { text = ""; redraw(); }, { class: "secondary small" })) : null,
     ui.row(readBtn, speakBtn), hint,
-    SR ? ui.h("p", { class: "muted small" }, "\"Speak instead\" uses your browser's own speech to text; some browsers, Chrome among them, send the sound to their maker's servers to do it. The keyboard's microphone works on any phone.") : null,
+    SR ? ui.h("p", { class: "muted small" }, "\"Speak instead\" uses your browser's own speech to text; some browsers, Chrome among them, send the sound to their maker's servers to do it. The keyboard's microphone works on any phone.") : null,   // kept: the help line no longer says it (va/a8)
     advice && !entries.length ? ui.notice(advice.kind, advice.text) : null));
 
   function read() {
