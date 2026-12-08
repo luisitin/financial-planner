@@ -144,7 +144,7 @@ export function staleSentence(s, d) {
   return personOf(d, s).stale ? "That was over a year ago: your bank or card app may show a newer one." : null;
 }
 /** The empty page's one sentence. */
-export const emptySentence = () => "Type your score and the date you saw it. Your bank or card app often shows it for free.";
+export const emptySentence = () => "Type your score. Your bank or card app often shows it for free.";
 /** The green line after a save: the new answer, with its band when it has one. */
 export function savedSentence(d, s) {
   const name = personOf(d, s).name;

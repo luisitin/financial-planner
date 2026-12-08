@@ -78,7 +78,7 @@ Simple first (`docs/OPTIONAL.md`), one sentence per case (R5), each with a test:
 
 | case | headline (`h1`) | under it |
 |---|---|---|
-| no score yet | "What is your credit score?" | "Type your score and the date you saw it. Your bank or card app often shows it for free." and the form, open: Score, Whose (only with two adults); The day you saw it (today) and Which kind (FICO / VantageScore / Not sure) under More details (optional); one filled button, Save |
+| no score yet | "What is your credit score?" | "Type your score. Your bank or card app often shows it for free." and the form, open: Score, Whose (only with two adults); The day you saw it (today) and Which kind (FICO / VantageScore / Not sure) under More details (optional); one filled button, Save |
 | FICO | "Ana's score: 712" ("Your score" for the unnamed first adult) | "Seen November 2, 2026: good on FICO's scale (670 to 739)." |
 | VantageScore | as above | "Seen November 2, 2026: VantageScore calls 661 to 780 prime, lower rates than near prime." |
 | Not sure | as above | "Seen November 2, 2026. Your app names the kind of score (FICO or VantageScore): pick it with your next score to see what it means." (no band words) |

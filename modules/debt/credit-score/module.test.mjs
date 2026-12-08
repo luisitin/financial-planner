@@ -111,7 +111,8 @@ test("one sentence per case: FICO, VantageScore, Not sure, a score over a year o
   // the empty page
   d = compute(familyPlan(T), { today: T });
   assert.equal(d.empty, true); assert.equal(headlineOf(d), "Your credit score");
-  assert.equal(emptySentence(), "Type your score and the date you saw it. Your bank or card app often shows it for free.");
+  // (the date box is under "More details (optional)" now, so the sentence no longer names it)
+  assert.equal(emptySentence(), "Type your score. Your bank or card app often shows it for free.");
 });
 
 // ---------------------------------------------------------------- the one lever: Credit cards' figure
@@ -295,7 +296,7 @@ const filled = (root) => root.querySelectorAll("button").filter((b) => b.getAttr
 // the kind under More details (optional); new words only
 test("gap #18, test 5: the empty page: one sentence, the form with its four boxes (two folded), one filled button, nothing made up", async () => {
   const { root, first, parts } = await draw(familyPlan(T));
-  assert.match(first, /^What is your credit score\? Type your score and the date you saw it\. Your bank or card app often shows it for free\./);
+  assert.match(first, /^What is your credit score\? Type your score\. Your bank or card app often shows it for free\./);
   const form = root.querySelector("form");
   assert.ok(form, "the form is open while there is no score");
   const boxes = form.all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName));
