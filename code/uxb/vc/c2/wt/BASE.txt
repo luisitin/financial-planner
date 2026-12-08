@@ -1,6 +1,9 @@
 worktree: $SP/uxb/vc/c2/wt
 base (a commit on the shared branch): 2e76f67
-head when packaged: 2e76f67
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 97e3800
+commits above base: 3 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 8f9e-1964-1c55-5450-c3e3-bab7-2c90-3e3b-5e2a-ff63
+tree: a7c4-bece-7e12-5772-80dd-e36b-b2d8-0176-1e11-3e0d
+  97e3800 All pages: a title that ends in a question mark goes last in a topic's line
+  bc3f395 All pages lists the topics first, one topic per screen
+  5618023 Find a page forgives one slip and knows more everyday questions

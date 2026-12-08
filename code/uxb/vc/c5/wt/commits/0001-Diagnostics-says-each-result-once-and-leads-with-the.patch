@@ -1,0 +1,465 @@
+From d0bff00 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 05:37:40 +0000
+Subject: [PATCH 1/2] Diagnostics says each result once and leads with the
+ answer; Settings' PC connection agrees with it
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Review p13-diag-duplicates, p13-settings-connection-vs-diagnostics, p13-hero-answer-shape, kit j73 item 5 (S18).
+- diagnostics/compute.js: diagnosisHead({ empty, issues, failed }), the first card's headline.
+- diagnostics/view.js: headline as the verdict, a line that promises no confirm, "Every page's answers",
+  detail cards only when they hold something, one filled button, grey AI pill when nobody set one up,
+  "Pages in the app" in the technical fold, the fold's status wraps at 320 px.
+- settings/view.js: the PC connection fold reads "Checking…" then api.ready()'s answer, one ask shared
+  with the token help.
+- tests/vc-c5-pc-status.test.mjs; tests/first-view.known.json diagnostics line lowered.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                               |   1 +
+ modules/system/diagnostics/README.md       |  26 +++-
+ modules/system/diagnostics/compute.js      |  13 ++
+ modules/system/diagnostics/module.test.mjs |  13 +-
+ modules/system/diagnostics/view.js         |  52 ++++----
+ modules/system/settings/README.md          |   9 ++
+ modules/system/settings/view.js            |  10 +-
+ tests/first-view.known.json                |   2 +-
+ tests/vc-c5-pc-status.test.mjs             | 139 +++++++++++++++++++++
+ 9 files changed, 238 insertions(+), 27 deletions(-)
+ create mode 100644 tests/vc-c5-pc-status.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1a0c195..e834a83 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Diagnostics says each result once and leads with the answer, and Settings' PC connection says what Diagnostics says (review p13-diag-duplicates, p13-settings-connection-vs-diagnostics, p13-hero-answer-shape; j73 item 5, S18): for the invented family the first card reads "No problems in your plan" / "Checks your plan and the parts of the app that keep and use it. Nothing changes unless you tap a fix, and each fix has an Undo." over the summary ("Every page's answers: All 147 work", the long-simulation sentence under it) and a filled "See your plan ›"; "Problems in your plan" and the pages card show only when there is something in them ("2 things in your plan to look at", the first fix filled, the rest outlined); an AI helper nobody set up that does not answer is grey; "Pages in the app" moved into "Versions and connection"; Settings > Advanced > "PC connection" reads "Checking…", then "Connected" or "Not connected" from whether the computer answers, as Diagnostics' "The PC" does.
+ - [design:claude-b] Risk: with no holdings, the note under the first card says "a typical mix" when the headline does (it said "your plan's mix" one line below "A typical mix").
+ - [design:claude-b] Backtest and Risk call a mix nobody chose "typical" and show one filled step (review p6-backtest-headline, p6-redesign-backtest, p6-risk-empty-confident, p6-unknown-class-hidden; j72, j89, j91, S17, S18, S19): under Backtest's sentence the invented family reads "Not adjusted for rising prices; the past is no forecast. Your plan's mix is a typical 70% in stocks until you set your own." over a filled "Set the mix you aim for ›" (with a target or holdings, a filled "How rough is the ride? ›"), the picture's low point reads "lowest, 1932", "Log scale, so equal slopes are equal growth rates." opens "9 more numbers", and "More on this" asks "Is my mix right?"; Risk reads "A typical mix (70% stocks): a bad year is the kind that comes about one year in six; ..." with a filled "Set the mix you aim for ›" ("Change the mix you aim for ›" with a target; "Add an investment account ›" or "Type your first fund ›" with no money), "How this is worked out" first says a bad year is a fall as big as the usual swing (13%), about one year in six, while any loss comes about one year in four, holdings with no kind say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with "Pick a kind for ACME ›", and "More on this" asks "How did this mix do in the past?" and "What if a crash comes as I retire?".
+ - [design:claude-b] Stress tests, What matters most and Export answer in their first card (review j3-19, j3-20, p12-06, p12-07, p12-15, p12-18, j8-save-copy; S17, S18, S19): Stress tests for Pat and Lee reads "Your plan survives all 12 shocks" / 'The closest call is "If Lee died this year": the money still lasts, with about $2,690 a month to spare.' and "Without any shock, if markets do as well as average, the money lasts to 2062 with about $1,128,000 left (today's dollars).", with one filled "What matters most? ›" ("What would it take? ›" when a shock runs out); an opened shock leads with "At worst" ("12% lower" / "than your plan's path, in 2026" for Ruth and Sam's crash like 2008), then Spending room, then "Left at the end" ("markets recovered, so more than with no shock" when it ends higher), and the page ends with "More on this"; What matters most keeps "Inflation moves your plan the most" and its limit sentence, adds the filled "How far each change could go ›" under them, opens "Which numbers matter most" with "Inflation: 2.0% instead of 3.0% raises the most it can pay by $1,980 a month; 4.0% cuts it by $1,310.", folds its two "how" cards into "How to read this and how it is worked out" and ends with "More on this"; Export for the invented family reads "Save a copy: your whole plan and 9 lists" / "Made on this device; nothing is sent anywhere. A spreadsheet opens the lists (CSV files)." with "A copy of the whole plan" right under it.
+diff --git a/modules/system/diagnostics/README.md b/modules/system/diagnostics/README.md
+index 16edc00..f80da21 100644
+--- a/modules/system/diagnostics/README.md
++++ b/modules/system/diagnostics/README.md
+@@ -11,13 +11,13 @@ the PC and the AI helper answer.
+ - Every loaded page (`ctx.modules`: its `compute`, `status`, `heavy`), the store (`backend()`, `sandbox()`), the PC
+   (`ctx.api.ready()`: the server's `/api/health`, its version, whether it holds the plan and asks for a sign-in code), the
+   AI helper (`ctx.ai.status()`, `settings()`), the browser (`navigator.onLine`, a test write to its storage).
+-- Writes only when a Fix is pressed and confirmed: the broken links, ids or rates listed below, in their own sections.
++- Writes only when a fix is tapped (at once, with an Undo: see below): the broken links, ids or rates listed below, in their own sections.
+ 
+ ## Outputs
+ `compute(plan, { today })` -> `{ issues: [{ key, level: "bad"|"warn", page, text, count, names, fix: null|{ label } }],
+ counts: { people, accounts, transactions, income, expenses, goals, debts, holdings }, size: { chars, share, warn },
+ schema: { plan, app, newer } }`. `applyFix(draft, key)` -> items changed. `checkPages(pages, plan, today)` ->
+-`{ ran, skipped, failed: [{ key, title, error }] }`.
++`{ ran, skipped, failed: [{ key, title, error }] }`. `diagnosisHead({ empty, issues, failed })` -> the first card's headline (below).
+ 
+ ## The checks (`compute`)
+ - **Links that point at nothing** (`LINKS`): income, retirement savings, pensions, annuities, the employer's shares
+@@ -104,3 +104,25 @@ in one plan).
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ A fix runs at once (no pop-up): the green line names the fix and what it touched ("Give them labels: done, for Checking and Savings (2 items changed).") with one Undo ("Your plan is back as it was before the fix.").
++
++## Each result once, the headline as the verdict (usability batch vc, track c5, 2026-11-26)
++Review p13-diag-duplicates, p13-settings-connection-vs-diagnostics, p13-hero-answer-shape and kit j73 item 5 (S18).
++- The first card's heading is `diagnosisHead({ empty, issues, failed })` (counts; `failed` is null until the page check
++  answers, then the heading is set again): "Your plan is empty", "No problems in your plan", "N things in your plan to look
++  at" ("1 thing ..."), and once pages fail "K pages could not work out their numbers" (with problems too: "N things to
++  look at; K pages ..."). It said "Is everything working?" and never answered. The computer and AI checks answer after
++  the first paint, so the heading says only what the plan check (and later the page check) knows.
++- The line under it: "Checks your plan and the parts of the app that keep and use it. Nothing changes unless you tap a
++  fix, and each fix has an Undo." (it promised a confirm that never comes since ue-e1). The summary row "Every page's
++  sums" is "Every page's answers".
++- Each result once: "Problems in your plan" is drawn only when the plan check found something, and the "Every page's
++  answers" card only when a page failed (an empty `div.dg-pages` keeps its place). "N pages in the app: ..." is a row
++  "Pages in the app" in the shut "Versions and connection" fold; "Pages that run long simulations check themselves when
++  you open them." joins the summary row's line when nothing failed.
++- One filled button (S18): the first problem's fix; later fixes are outlined (`secondary small`); with no fix anywhere the
++  first problem's "Open <page>" link is the filled one; with no problem (or none with a fix or page) a filled
++  "See your plan ›" (`#/overview/plan`) sits under the summary. The empty plan keeps its "Add the people".
++- The AI helper row reads `ai.settings()` first: one nobody set up (`source` "defaults") that does not answer is a grey
++  pill with the same words; amber only when this device or the computer's settings name one ("device", "properties").
++- Settings' folded "PC connection" now reads the same `api.ready()` as "The PC" here, with the same words.
++Tests: `module.test.mjs` (the headline), `tests/vc-c5-pc-status.test.mjs`.
+diff --git a/modules/system/diagnostics/compute.js b/modules/system/diagnostics/compute.js
+index d2549f0..463009d 100644
+--- a/modules/system/diagnostics/compute.js
++++ b/modules/system/diagnostics/compute.js
+@@ -338,3 +338,16 @@ export function checkPages(pages, plan, today) {
+   }
+   return { ran, skipped, failed };
+ }
++
++/**
++ * The first card's headline, the verdict of what the plan check knows (vc-c5). `issues` = how many things the plan check
++ * found, `failed` = how many pages could not work out their numbers (null until the page check has answered).
++ */
++export function diagnosisHead({ empty = false, issues = 0, failed = null } = {}) {
++  const n = Number(issues) || 0, k = Number(failed) || 0;
++  const things = (one) => `${n} ${n === 1 ? "thing" : "things"}${one ? " in your plan" : ""} to look at`;
++  const pages = `${k} ${k === 1 ? "page" : "pages"} could not work out ${k === 1 ? "its" : "their"} numbers`;
++  if (k > 0) return n > 0 ? `${things(false)}; ${pages}` : pages;
++  if (empty) return "Your plan is empty";
++  return n > 0 ? things(true) : "No problems in your plan";
++}
+diff --git a/modules/system/diagnostics/module.test.mjs b/modules/system/diagnostics/module.test.mjs
+index 23041a4..15c6ab6 100644
+--- a/modules/system/diagnostics/module.test.mjs
++++ b/modules/system/diagnostics/module.test.mjs
+@@ -1,6 +1,6 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { compute, applyFix, checkPages, LINKS, ID_LISTS, STORAGE_LIMIT, STORAGE_WARN } from "./compute.js";
++import { compute, applyFix, checkPages, diagnosisHead, LINKS, ID_LISTS, STORAGE_LIMIT, STORAGE_WARN } from "./compute.js";
+ import { familyPlan } from "../../../qa/fixtures/family-plan.mjs";
+ import { emptyPlan, SCHEMA_VERSION } from "../../../core/schema/migrate.js";
+ 
+@@ -175,3 +175,14 @@ test("every fix changes exactly as many items as its confirm question says", ()
+   for (const x of fixable) assert.equal(applyFix(structuredClone(p), x.key), x.changes ?? x.count, x.key);
+   assert.equal(issue(p, "link:beneficiaries.policy").names, "the list naming Bo");
+ });
++
++test("the headline: what the plan check knows, then how many pages failed once the page check answers (vc-c5)", () => {
++  assert.equal(diagnosisHead({ empty: true, issues: 0, failed: null }), "Your plan is empty");
++  assert.equal(diagnosisHead({ issues: 0, failed: null }), "No problems in your plan");
++  assert.equal(diagnosisHead({ issues: 1, failed: 0 }), "1 thing in your plan to look at");
++  assert.equal(diagnosisHead({ issues: 2, failed: null }), "2 things in your plan to look at");
++  assert.equal(diagnosisHead({ empty: true, issues: 0, failed: 3 }), "3 pages could not work out their numbers");
++  assert.equal(diagnosisHead({ issues: 2, failed: 1 }), "2 things to look at; 1 page could not work out its numbers");
++  const p = compute(emptyPlan(), { today: TODAY });
++  assert.equal(diagnosisHead({ empty: true, issues: p.issues.length, failed: null }), "Your plan is empty");
++});
+diff --git a/modules/system/diagnostics/view.js b/modules/system/diagnostics/view.js
+index c1af6b2..4499789 100644
+--- a/modules/system/diagnostics/view.js
++++ b/modules/system/diagnostics/view.js
+@@ -1,7 +1,7 @@
+ // modules/system/diagnostics/view.js -- DOM only. "Is everything working?": the plan's own check (with a fix where one is
+ // safe), every page's sums run on the plan, where the plan is kept, the PC and the AI helper; versions and connection
+ // details folded last.
+-import { compute, applyFix, checkPages, STORAGE_LIMIT } from "./compute.js";
++import { compute, applyFix, checkPages, diagnosisHead, STORAGE_LIMIT } from "./compute.js";
+ 
+ let pending = null;      // the confirmation shown on the next render
+ let pageCheck = null;    // { at (the plan's updatedAt), result } so a re-render does not run every page again
+@@ -11,6 +11,7 @@ const STYLE = `
+ .dg-root .pill.bad { color: var(--bad); border-color: var(--bad); background: var(--bad-soft); }
+ .dg-root .dg-err { font-family: ui-monospace, monospace; font-size: 12px; overflow-wrap: anywhere; color: var(--muted); }
+ .dg-root .rec-actions { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; }
++.dg-root .fold > summary .fold-status { white-space: normal; text-align: right; min-width: 0; flex: 0 1 45%; }
+ `;
+ 
+ export function render(page, ctx) {
+@@ -36,11 +37,17 @@ export function render(page, ctx) {
+     const li = ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, title), value), subEl);
+     return { li, set: (kind, text, more) => { value.replaceChildren(pill(kind, text)); if (more !== undefined) subEl.textContent = more; } };
+   };
+-  const L = { plan: line("Your plan"), pages: line("Every page's sums"), kept: line("Where your plan is kept"), pc: line("The PC"), ai: line("The AI helper") };
+-  root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Is everything working?"),
+-    ui.h("p", { class: "muted small" }, "A check of your plan and of the parts of the app that keep and use it. Nothing here changes your plan unless you press a button under a problem and confirm."),
++  const L = { plan: line("Your plan"), pages: line("Every page's answers"), kept: line("Where your plan is kept"), pc: line("The PC"), ai: line("The AI helper") };
++  // the headline is the verdict of what the plan check knows (vc-c5); the page check redraws it when it answers
++  const head = ui.h("h2", {}, diagnosisHead({ empty, issues: d.issues.length, failed: null }));
++  // one filled button on the page (S18): the first fix; else the first problem's page; else the next step, Your plan
++  const firstFix = d.issues.findIndex((x) => x.fix);
++  const firstPage = firstFix < 0 ? d.issues.findIndex((x) => x.page) : -1;
++  const nextStep = !empty && firstFix < 0 && firstPage < 0 ? ui.row(ui.h("a", { class: "btn", href: "#/overview/plan" }, "See your plan ›")) : null;
++  root.append(ui.h("section", { class: "card" }, head,
++    ui.h("p", { class: "muted small" }, "Checks your plan and the parts of the app that keep and use it. Nothing changes unless you tap a fix, and each fix has an Undo."),
+     empty ? ui.h("div", { class: "notice info" }, ui.h("p", {}, "Your plan is empty, so there is nothing to check yet. Start with the people in your household, then what you own, earn and spend."), ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people"))) : null,
+-    ui.h("ul", { class: "records" }, Object.values(L).map((x) => x.li))));
++    ui.h("ul", { class: "records" }, Object.values(L).map((x) => x.li)), nextStep));
+   if (empty) L.plan.set("", "Empty", "Nothing to check yet: add the people in your household first.");
+   else L.plan.set(d.issues.length ? (bad ? "bad" : "warn") : "ok", d.issues.length ? `${d.issues.length} to look at` : "No problems", d.issues.length ? "Listed below, with a fix where there is a safe one." : "The links checked between people, accounts, goals and policies point somewhere; dates are real dates; amounts are numbers.");
+   const backend = store.backend?.() ?? "local";
+@@ -48,10 +55,9 @@ export function render(page, ctx) {
+   L.kept.set(sandbox ? "accent" : backend === "server" ? "ok" : "warn", sandbox ? "Pretend plan" : backend === "server" ? "On your PC" : "This browser only",
+     sandbox ? "A pretend plan for trying things out, kept in this browser only; your real plan is untouched." : backend === "server" ? "Every device that connects to your PC sees the same plan; this browser keeps a copy for when it is offline." : "Other devices cannot see it, and clearing this browser's data would remove it: connect to your PC (Settings), or export a copy now and then.");
+ 
+-  // the plan's own check
++  // the plan's own check: a card only when it found something (the summary line says "No problems" once)
+   const problems = ui.card("Problems in your plan");
+-  if (!d.issues.length) problems.append(ui.notice("ok", "No problems found in your plan."));
+-  else problems.append(ui.h("ul", { class: "records" }, d.issues.map((x) => ui.h("li", {},
++  if (d.issues.length) problems.append(ui.h("ul", { class: "records" }, d.issues.map((x, i) => ui.h("li", {},
+     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${x.text}.`), ui.h("span", { class: "rec-value" }, pill(x.level === "bad" ? "bad" : "warn", x.level === "bad" ? "Problem" : "Check"))),
+     x.names ? ui.h("div", { class: "rec-sub" }, x.names) : null,
+     ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" },
+@@ -61,24 +67,25 @@ export function render(page, ctx) {
+         // the line names the fix and what it touched, not only a count (e1-P8)
+         const undo = ui.undoable(store, (q) => { const n = applyFix(q, x.key); text = `${x.fix.label}: done${x.names ? `, for ${x.names}` : ""} (${n === 1 ? "1 item" : `${n} items`} changed).`; });
+         pending = undo ? { text, undo } : "Nothing needed changing.";
+-      }, { class: "small" }) : null,
+-      x.page ? open(x.page) : null))))));
+-  if (!(empty && !d.issues.length)) root.append(problems);
++      }, { class: i === firstFix ? "small" : "secondary small" }) : null,
++      x.page ? (i === firstPage ? ui.h("a", { class: "btn small", href: `#/${x.page}` }, `Open ${titleOf(x.page)}`) : open(x.page)) : null))))));
++  if (d.issues.length) root.append(problems);
+ 
+-  // every page's sums on the plan (run once per version of the plan, after the page is shown)
+-  const pagesCard = ui.card("Every page's sums", ui.h("p", { class: "muted" }, "Running each page's numbers on your plan…"));
+-  root.append(pagesCard);
++  // every page's answers on the plan (run once per version of the plan, after the page is shown); a card only when a
++  // page failed, drawn in this place (the summary line says "All N work" once)
++  const pagesHost = ui.h("div", { class: "dg-pages" });
++  root.append(pagesHost);
+   const list = [...(modules?.values?.() ?? [])];
+   const byStatus = (s) => list.filter((m) => m.status === s).length;
+   const showPages = (r) => {
+-    L.pages.set(r.failed.length ? "bad" : "ok", r.failed.length ? `${r.failed.length} failed` : `All ${r.ran} work`, r.failed.length ? "Some pages could not work out their numbers: listed below." : `${r.ran} pages worked out their numbers from your plan without an error.`);
+-    pagesCard.replaceChildren(ui.h("h2", {}, "Every page's sums"),
+-      r.failed.length ? ui.h("ul", { class: "records" }, r.failed.map((f) => ui.h("li", {},
++    L.pages.set(r.failed.length ? "bad" : "ok", r.failed.length ? `${r.failed.length} failed` : `All ${r.ran} work`, r.failed.length ? "Some pages could not work out their numbers: listed below." : `${r.ran} pages worked out their numbers from your plan without an error. Pages that run long simulations check themselves when you open them.`);
++    head.textContent = diagnosisHead({ empty, issues: d.issues.length, failed: r.failed.length });
++    pagesHost.replaceChildren(...(!r.failed.length ? [] : [ui.card("Every page's answers",
++      ui.h("ul", { class: "records" }, r.failed.map((f) => ui.h("li", {},
+         ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, f.title), ui.h("span", { class: "rec-value" }, pill("bad", "Error"))),
+         ui.h("div", { class: "rec-sub" }, "This page could not work out its numbers from your plan. Open it to see what it shows; if it stays broken, the message below helps whoever fixes the app."),
+         ui.h("div", { class: "dg-err" }, f.error),
+-        ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, open(f.key, "Open the page")))))) : ui.notice("ok", `All ${r.ran} pages worked out their numbers from your plan.`),
+-      ui.h("p", { class: "muted small" }, `${list.length} pages in the app: ${[[byStatus("usable"), "ready"], [byStatus("stub"), "partly built"], [byStatus("planned"), "still to come"]].filter(([k]) => k > 0).map(([k, w]) => `${k} ${w}`).join(", ")}. Pages that run long simulations check themselves when you open them.`));
++        ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, open(f.key, "Open the page")))))))]));
+   };
+   const at = plan.meta?.updatedAt ?? "";
+   let timer = null;
+@@ -105,6 +112,7 @@ export function render(page, ctx) {
+   detail("Plan size", `about ${kb < 1024 ? `${Math.max(1, Math.round(kb))} KB` : `${(kb / 1024).toFixed(1)} MB`} of ${Math.round(STORAGE_LIMIT / 1024 / 1024)} MB`);
+   detail("This browser can keep data", storageOk ? "Yes" : "No");
+   detail("Online", navigator.onLine ? "Yes" : "No");
++  detail("Pages in the app", `${list.length}: ${[[byStatus("usable"), "ready"], [byStatus("stub"), "partly built"], [byStatus("planned"), "still to come"]].filter(([k]) => k > 0).map(([k, w]) => `${k} ${w}`).join(", ")}`);
+   root.append(ui.h("details", { class: "card fold fold-card" }, ui.h("summary", {}, ui.h("h2", {}, "Versions and connection"), foldStatus, ui.h("span", { class: "fold-chev" }, "›")),
+     details, ui.h("p", { class: "muted small" }, "For whoever looks after the app. The app's own tests run on the PC, not here.")));
+   (async () => {
+@@ -113,12 +121,14 @@ export function render(page, ctx) {
+     const h = api.health;
+     L.pc.set(ok ? "ok" : backend === "server" ? "bad" : "", ok ? "Connected" : "Not connected", ok ? `Your PC answers${h?.plan ? " and keeps your plan" : ""}.` : backend === "server" ? "Your plan is kept on the PC but it does not answer now: changes stay in this browser until it does." : "This app is not connected to a PC. That is fine on one device; Settings connects it.");
+     if (ok) { detail("App version", h?.version ?? "-"); detail("Server", api.base() || "-"); detail("Asks for a sign-in code", h?.authRequired ? "Yes" : "No"); }
++    // a helper nobody set up (the built-in defaults) that does not answer is grey; amber only when one was named (vc-c5)
++    const s = await ai.settings().catch(() => null);
++    const named = s?.source === "device" || s?.source === "properties";
+     let st = "off";
+     try { st = await ai.status(); } catch { st = "unreachable"; }
+     const on = String(st).startsWith("on");
+-    L.ai.set(on ? "ok" : st === "off" ? "" : "warn", on ? "Working" : st === "off" ? "Turned off" : st === "no models" ? "No model" : "Not answering",
++    L.ai.set(on ? "ok" : st === "off" || !named ? "" : "warn", on ? "Working" : st === "off" ? "Turned off" : st === "no models" ? "No model" : "Not answering",
+       on ? "The AI helper answers. It explains and sorts; your numbers never come from it." : st === "off" ? "Pages work without it; Settings turns it on." : st === "no models" ? "The AI program answers but has no model installed (see Settings)." : "The AI program does not answer: is it running on the PC? Pages work without it.");
+-    const s = await ai.settings().catch(() => null);
+     if (s) detail("AI helper", `${s.provider}${on ? `, ${String(st).replace(/^on \(|\)$/g, "")}` : ""}`);
+     foldStatus.textContent = `${ok ? "connected" : "not connected"}, AI ${on ? "on" : st === "off" ? "off" : "not answering"}`;
+   })();
+diff --git a/modules/system/settings/README.md b/modules/system/settings/README.md
+index 834f7c0..acaca5d 100644
+--- a/modules/system/settings/README.md
++++ b/modules/system/settings/README.md
+@@ -216,3 +216,12 @@ order with `on` and `total`; the fold says "N of M on", and N is the number Help
+ computer, System no longer lists Backups and Change log (they could not open here). No words about the computer or the
+ helper are added; the pills still say only when a page was switched. Not done: the gear icons of Backups and Change log are
+ those pages' own module.js (another lane).
++
++## The PC connection's status (usability batch vc, track c5, 2026-11-26)
++The folded "PC connection" said "Connected" whenever the plan was kept on the computer (`store.backend() === "server"`),
++even with the computer off, and "Not connected" in the sandbox while the computer answered; Diagnostics' "The PC" said the
++opposite in the same session (review p13-settings-connection-vs-diagnostics). The fold's status now starts "Checking…" and
++then says "Connected" / "Not connected" from `api.ready()` (GET /api/health), as Diagnostics does. The one `api.ready()`
++call Settings already made for the token help feeds both, under the same guard: when `api.health` is already there it is
++read (`health.ok`) and nothing is fetched. `whereKept(onPc)`, Save, "Test the connection" and the token help are as they
++were; nothing else moves. Tests: `tests/vc-c5-pc-status.test.mjs`.
+diff --git a/modules/system/settings/view.js b/modules/system/settings/view.js
+index b34e958..88260e8 100644
+--- a/modules/system/settings/view.js
++++ b/modules/system/settings/view.js
+@@ -177,8 +177,10 @@ export function render(root, ctx) {
+   // ---- PC connection (folded)
+   const serverOut = out();
+   const onPc = store.backend() === "server";
++  // whether the PC answers, as Diagnostics' "The PC" says it (vc-c5): where the plan is kept is whereKept's sentence below
++  const pcStatus = ui.h("span", { class: "fold-status" }, "Checking…");
+   const pcFold = ui.h("details", { class: "card fold fold-card" },
+-    ui.h("summary", {}, ui.h("h2", {}, "PC connection"), ui.h("span", { class: "fold-status" }, onPc ? "Connected" : "Not connected"), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
++    ui.h("summary", {}, ui.h("h2", {}, "PC connection"), pcStatus, ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
+     ui.h("div", { class: "fold-body" },
+       ui.muted("Once connected, your plan is saved on your PC, which also does the heavy math. If you opened this page from the PC's own address, leave the address blank."),
+       ui.form([
+@@ -199,7 +201,11 @@ export function render(root, ctx) {
+   // Once the PC answers: if it requires a token, say where to find it (design log 2026-09-15, pass 2).
+   const tokenHelp = root.querySelector("input[name=token]")?.closest("label")?.querySelector(".help");
+   const sayToken = () => { if (tokenHelp && api.health?.authRequired) tokenHelp.textContent = "Your PC asks for one. On the PC, run Show-Token to see it, then type it here once."; };
+-  sayToken(); if (!api.health) api.ready().then(sayToken).catch(() => {});
++  // one ask of the PC feeds the token help and the fold's status (no second fetch; none when it already answered)
++  const pcSays = (ok) => { pcStatus.textContent = ok ? "Connected" : "Not connected"; };
++  sayToken();
++  if (!api.health) Promise.resolve().then(() => api.ready()).then((ok) => { sayToken(); pcSays(!!ok); }).catch(() => pcSays(false));
++  else pcSays(!!api.health.ok);
+ 
+   // ---- AI assistant (folded)
+   const aiOut = out();
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 3793965..dd0505d 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -73,7 +73,7 @@
+   "scenarios/sensitivity": {"plan":{"words":180,"figs":18}},
+   "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
+   "system/assumptions": {"plan":{"words":210,"figs":26,"boxes":4},"empty":{"words":210,"figs":26},"checks":{"S17":1}},
+-  "system/diagnostics": {"empty":{"words":210},"checks":{"S18":3}},
++  "system/diagnostics": {"empty":{"words":180}},
+   "system/docs": {"checks":{"S18":4}},
+   "system/help": {"empty":{"words":190},"checks":{"S18":4}},
+   "system/methods": {"checks":{"S17":12,"S18":4}},
+diff --git a/tests/vc-c5-pc-status.test.mjs b/tests/vc-c5-pc-status.test.mjs
+new file mode 100644
+index 0000000..c69f381
+--- /dev/null
++++ b/tests/vc-c5-pc-status.test.mjs
+@@ -0,0 +1,139 @@
++// tests/vc-c5-pc-status.test.mjs -- the owner's usability review, vc-c5 (p13-diag-duplicates, p13-settings-connection-vs-
++// diagnostics, kit j73 item 5): Diagnostics says each result once, its headline is the verdict, one filled button; an AI
++// helper nobody set up is grey; Settings' "PC connection" says what Diagnostics' "The PC" says, read the same way.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import * as lib from "../qa/first-view-lib.mjs";
++import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { diagnosisHead, compute } from "../modules/system/diagnostics/compute.js";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { migrate } from "../core/schema/migrate.js";
++
++const flat = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
++const wait = (ms) => new Promise((r) => setTimeout(r, ms));
++const AI = (source, status = "unreachable") => ({ settings: async () => ({ provider: "ollama", host: "127.0.0.1", port: 11434, model: "", baseUrl: "", apiKey: "", source }),
++  status: async () => status, models: async () => [], chat: async () => { throw new Error("none"); }, set() { }, planSummary: () => "" });
++
++/** A page drawn as lib.draw draws it, with the PC, the store and the AI helper chosen here. */
++async function drawWith(key, plan, { ready = false, sandbox = true, backend = "local", ai = AI("defaults") } = {}) {
++  const app = await lib.loadApp();
++  const m = app.modules.get(key);
++  const calls = { update: 0 };
++  const store = { get: () => plan, update: () => { calls.update++; }, backend: () => backend, sandbox: () => sandbox, replace() { }, syncState: () => ({ state: backend }), eraseDevice() { } };
++  let asked = 0;
++  const ctx = {
++    route: { group: m.group, id: m.id, rest: [], query: {} }, plan, store, ui: app.ui, fmt: app.fmt, GROUPS: app.GROUPS, modules: app.modules,
++    api: { base: () => "", health: null, ready: () => { asked++; return Promise.resolve(ready); }, headers: () => ({}) }, ai,
++    features: { key: (x) => `${x.group}/${x.id}`, enabled: (x) => x.enabledByDefault !== false, set() { }, sourceOf: () => "default", overrides: {} }, isReady: (x) => x.status !== "planned",
++    view: app.viewMod.view, live: app.viewMod.reach, shown: (x) => app.viewMod.shown(x, (y) => y.status !== "planned"),
++    computeOf: (k, p) => app.modules.get(k)?.compute?.(plan, p ?? {}) ?? null, computeRemote: async (k, p) => app.modules.get(k)?.compute?.(plan, p ?? {}) ?? null,
++    go() { }, layer: () => () => { }, back: () => false, redraw() { }, guess: () => null, openSearch() { }, cameFrom: () => null, replace() { }, announce() { }, module: m,
++    derived: m.compute ? m.compute(plan, {}) : null,
++  };
++  const root = new FakeElement("div");
++  const done = await m.render(root, ctx);
++  await wait(120);
++  if (typeof done === "function") done();
++  return { root, calls, asked: () => asked };
++}
++const diagLine = (root, title) => root.all().find((e) => e.tagName === "LI" && flat(e.querySelector(".rec-title")?.textContent) === title);
++const pillOf = (li) => li.querySelector(".pill");
++const settingsPc = (root) => root.all().find((e) => e.tagName === "DETAILS" && flat(e.querySelector("h2")?.textContent) === "PC connection").querySelector(".fold-status");
++const filled = (root) => root.all().filter((e) => lib.isFilled(e));
++const h2s = (root) => root.all().filter((e) => e.tagName === "H2").map((e) => flat(e.textContent));
++
++test("diagnosisHead: the verdict of what the plan check and the page check know", () => {
++  assert.equal(diagnosisHead({ empty: true, issues: 0, failed: null }), "Your plan is empty");
++  assert.equal(diagnosisHead({ empty: false, issues: 0, failed: null }), "No problems in your plan");
++  assert.equal(diagnosisHead({ empty: false, issues: 0, failed: 0 }), "No problems in your plan");
++  assert.equal(diagnosisHead({ issues: 1, failed: null }), "1 thing in your plan to look at");
++  assert.equal(diagnosisHead({ issues: 3, failed: 0 }), "3 things in your plan to look at");
++  assert.equal(diagnosisHead({ empty: true, issues: 0, failed: 2 }), "2 pages could not work out their numbers");
++  assert.equal(diagnosisHead({ issues: 0, failed: 1 }), "1 page could not work out its numbers");
++  assert.equal(diagnosisHead({ issues: 2, failed: 4 }), "2 things to look at; 4 pages could not work out their numbers");
++});
++
++test("Settings' PC connection says what Diagnostics' The PC says, in every case, with one ask of the PC", async () => {
++  await lib.loadApp();
++  for (const ready of [true, false]) for (const sandbox of [true, false]) for (const backend of ["server", "local"]) {
++    const p = lib.planOf("family");
++    const s = await drawWith("system/settings", p, { ready, sandbox, backend });
++    const dg = await drawWith("system/diagnostics", lib.planOf("family"), { ready, sandbox, backend });
++    const said = flat(settingsPc(s.root).textContent);
++    assert.equal(said, flat(pillOf(diagLine(dg.root, "The PC")).textContent), `ready ${ready}, sandbox ${sandbox}, ${backend}`);
++    assert.equal(said, ready ? "Connected" : "Not connected");
++    assert.equal(s.asked(), 1, "one ask of the PC feeds the token help and the status");
++    assert.equal(s.calls.update + dg.calls.update, 0, "drawing writes nothing");
++    assert.equal(settingsPc(s.root).closest("details").hasAttribute("open"), false, "the fold stays shut");
++  }
++});
++
++test("Settings: while the PC has not answered the fold says Checking…; a PC that already answered is not asked again", async () => {
++  const src = fs.readFileSync(new URL("../modules/system/settings/view.js", import.meta.url), "utf8");
++  assert.match(src, /ui\.h\("span", \{ class: "fold-status" \}, "Checking…"\)/);
++  assert.match(src, /else pcSays\(!!api\.health\.ok\)/);
++});
++
++test("Diagnostics: each household and the empty plan, the headline, one filled button, no card that says nothing", async () => {
++  for (const who of lib.HOUSEHOLDS) {
++    const d = await lib.draw("system/diagnostics", who);
++    assert.equal(d.error, null, d.error);
++    const heads = h2s(d.root);
++    assert.equal(heads[0], who === "empty" ? "Your plan is empty" : "No problems in your plan", who);
++    const f = filled(d.root);
++    assert.equal(f.length, 1, `${who}: one filled button (${f.map((e) => flat(e.textContent)).join(" | ")})`);
++    assert.equal(flat(f[0].textContent), who === "empty" ? "Add the people" : "See your plan ›", who);
++    if (who !== "empty") assert.equal(f[0].getAttribute("href"), "#/overview/plan");
++    assert.deepEqual(lib.oneAction(lib.count(d.root), d.root), [], who);
++    assert.ok(!heads.includes("Problems in your plan"), who);
++    assert.ok(!heads.includes("Every page's sums") && !heads.includes("Every page's answers"), who);
++    assert.equal(flat(pillOf(diagLine(d.root, "Every page's answers")).textContent).startsWith("All "), true, who);
++    const words = flat(d.root.textContent);
++    assert.doesNotMatch(words, /confirm/i, who);
++    assert.doesNotMatch(words, /Is everything working\?|No problems found in your plan|Every page's sums/, who);
++    assert.match(words, /Pages that run long simulations check themselves when you open them\./, who);
++    const fold = d.root.all().find((e) => e.tagName === "DETAILS" && flat(e.querySelector("h2")?.textContent) === "Versions and connection");
++    assert.ok(fold && !fold.hasAttribute("open"), "the technical fold stays shut");
++    assert.equal(d.root.all().filter((e) => e.tagName === "DETAILS").at(-1), fold, "and last");
++    assert.ok(diagLine(fold, "Pages in the app"), "the count of pages lives in the fold");
++    assert.equal(d.calls.update, 0, "drawing writes nothing");
++  }
++});
++
++const TODAY = "2026-10-30";
++const plan = (fn) => { const p = familyPlan(TODAY); fn(p); return migrate(p); };
++
++test("Diagnostics: two things to fix, one filled fix and one outlined; an only problem with no fix, its page is the filled one", async () => {
++  const two = plan((q) => { q.income[0].personId = "p-gone"; q.goals[0].fundedBy = ["a-sav", "a-gone"]; });
++  assert.equal(compute(two, { today: lib.TODAY }).issues.filter((x) => x.fix).length, 2);
++  const d = await drawWith("system/diagnostics", two);
++  assert.equal(h2s(d.root)[0], "2 things in your plan to look at");
++  assert.ok(h2s(d.root).includes("Problems in your plan"));
++  const f = filled(d.root);
++  assert.equal(f.length, 1, f.map((e) => flat(e.textContent)).join(" | "));
++  assert.equal(f[0].tagName, "BUTTON");
++  const fixes = d.root.all().filter((e) => e.tagName === "BUTTON" && e.closest(".rec-actions"));
++  assert.equal(fixes.length, 2); assert.ok(fixes[1].classList.contains("secondary"), "the second fix is outlined");
++  assert.equal(d.calls.update, 0);
++
++  const nofix = plan((q) => { q.retirement.contributions[0].accountId = "a-gone"; });
++  const is = compute(nofix, { today: lib.TODAY }).issues;
++  assert.equal(is.length, 1); assert.equal(is[0].fix, null); assert.ok(is[0].page);
++  const e = await drawWith("system/diagnostics", nofix);
++  assert.equal(h2s(e.root)[0], "1 thing in your plan to look at");
++  const g = filled(e.root);
++  assert.equal(g.length, 1); assert.equal(g[0].tagName, "A"); assert.equal(g[0].getAttribute("href"), `#/${is[0].page}`);
++  assert.match(flat(g[0].textContent), /^Open /);
++});
++
++test("Diagnostics: an AI helper nobody set up is grey when it does not answer; one that was named is amber", async () => {
++  for (const [source, kind] of [["defaults", ""], ["device", "warn"], ["properties", "warn"]]) {
++    const d = await drawWith("system/diagnostics", lib.planOf("family"), { ai: AI(source) });
++    const pill = pillOf(diagLine(d.root, "The AI helper"));
++    assert.equal(flat(pill.textContent), "Not answering", source);
++    assert.equal(pill.classList.contains("warn"), kind === "warn", source);
++  }
++  const on = await drawWith("system/diagnostics", lib.planOf("family"), { ai: AI("defaults", "on (a model)") });
++  assert.ok(pillOf(diagLine(on.root, "The AI helper")).classList.contains("ok"));
++});
+-- 
+2.43.0
+

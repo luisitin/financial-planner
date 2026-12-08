@@ -1,0 +1,1 @@
+vc-c5 build notes: diagnostics each result once + headline (diagnosisHead), settings PC status from api.ready; first-view diag empty 210->180, S18 gone; 320 px overflow of Versions fold fixed; AI amber stays on PC because server DEFAULTS give ai.provider (source properties).

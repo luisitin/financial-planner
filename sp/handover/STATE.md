@@ -9,7 +9,32 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-08 04:35 UTC (newest)**
+**Update 2026-12-08 05:55 UTC (newest)**
+
+- Batch vc is BUILT and LANDING (background, started 05:50 UTC Tue 8 Dec): 7 commits onto 465fd2e: c1 5618023 (the
+  search), c2 bc3f395 + 97e3800 (mine: All pages puts a title ending in a question mark last in a topic's line; both
+  in c1's worktree), c3 64987ee, c4 4a27cd2, c5 d0bff00 + 46446cf (mine: the notes say the grey AI pill shows only on a
+  device with no computer). All five were checked (c5 "not ready" only for that note, now fixed) and passed
+  `cross-test.sh`. Notes script `$SP/land-vc-note.py` (dry-run OK). Logs: `$SP/land-vc-run.log` (done =
+  "LANDING-EXIT 0"), `$SP/land-mix-c1-c3-c4-c5.log` ("END main=<hash>"), `...-test.log`.
+  If it was cut off after the picks: in `$SP/land` (clean, 7 commits ahead of 465fd2e) run
+  `RESUME=1 bash $SP/land-track.sh mix c1,c3,c4,c5 $SP/land-vc-note.py "Usability review, batch vc: a search that
+  forgives a typing slip, All pages by topic, Backups, Change log, Assumptions, How we work out the answers, Diagnostics
+  and Settings"` in the background; if only main is behind, `bash $SP/land-main.sh`. c1 changes core/search.js,
+  core/address.js and core/app.js: if the gate's skew check or the live check fails, that is the first place to look.
+  After it is live: remove `$SP/uxb/vc/c?/wt` and `/tmp/planner-main-gate-*`.
+- NOTHING MORE IS STARTED THIS WEEK. Usage at 05:42 UTC Tue 8 Dec: week 95% (the five vc jobs cost two points),
+  five-hour 16%. What is left of the week goes to the vc landing, the pipeline page every 6 hours until the week resets
+  (Sun 13 Dec 08:00 UTC = 2:00 AM CST) and the final hand-over.
+- Every job planned from the second review is built: plan4.json's 68 jobs (j98 to j165). Next week starts from a new
+  look at the app (a third review), from the owner items on the pipeline page's waiting list if the owner answered, and
+  from the "later" lists in `$SP/uxb/plan4/notes-A.json` to `notes-E.json` (if the scratchpad is gone, the "Left for
+  later" lines of the 2026-11-26 design-log entries and the workboard's batch notes hold the same).
+- Pipeline page: `$SP/pipe-v69.py <file> <main hash> "<as-of>" <building|tests> "<usage>"` is written and dry-run for
+  the 06:31 UTC firing (window 6:31 PM Mon to 12:31 AM Tue CST, log base 174a3af, 41 commits to 465fd2e, 25 ranked
+  items). If vc is live by then its commits need items too (add them to ITEMS and BEHIND, and make vc's rail "live").
+
+**Update 2026-12-08 04:35 UTC**
 
 - Batch vb is LIVE: main = branch = 2e76f67e9ccf (pushed and the live site checked at 10:28 PM CST Mon 7 Dec; 193,807
   tests, fail 0). All 63 jobs of round 3 planned from the second review are now live. vb's worktrees are removed.

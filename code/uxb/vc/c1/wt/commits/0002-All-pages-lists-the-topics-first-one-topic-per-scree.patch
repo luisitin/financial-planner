@@ -1,0 +1,388 @@
+From bc3f395 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 05:31:35 +0000
+Subject: [PATCH 2/3] All pages lists the topics first, one topic per screen
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Review p1-pages-wall, j8-all-pages-long, j8-typo-search (All pages part).
+modules/overview/pages: with no word typed the page shows "Find a page" over the box and "158 pages.", then one card
+"By topic" with a row per topic ("💳 Debt" over "8 pages, like Debts, Pay off debts and Mortgage"); a row opens
+#/overview/pages/topic-<id>, that topic's card as before with "‹ All topics" above and "Next topic: ... ›" below.
+compute.js topicRows and andList. A word typed searches every page; nothing matching is respelled (core/search.js respell).
+First view of the empty plan 3,970 words to 220 (tests/first-view.known.json lowered).
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                           |  1 +
+ modules/overview/pages/README.md       | 36 ++++++++--
+ modules/overview/pages/compute.js      | 27 ++++++++
+ modules/overview/pages/module.test.mjs | 25 +++++++
+ modules/overview/pages/view.js         | 50 ++++++++++++--
+ tests/first-view.known.json            |  2 +-
+ tests/vc-c2-all-pages-topics.test.mjs  | 95 ++++++++++++++++++++++++++
+ 7 files changed, 224 insertions(+), 12 deletions(-)
+ create mode 100644 tests/vc-c2-all-pages-topics.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 8890c2c..2d83d82 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] All pages lists the topics first, one topic per screen (review p1-pages-wall, j8-all-pages-long, j8-typo-search): under "Find a page" (box "e.g. mortgage, Roth") and "158 pages." one card "By topic" holds a row per topic, such as "💳 Debt" over "8 pages, like Debts, Pay off debts and Mortgage" (about 220 words where there were about 3,970); a row opens that topic's pages with their full sentences under "‹ All topics" and the head "💳 Debt: 8 pages.", ending with "Next topic: Goals ›"; a word typed still searches every page, and "retirment" reads "No page matches “retirment”. Showing pages for “retirement”. 35 pages match “retirement”."
+ - [design:claude-b] Find a page forgives one slip and knows more everyday questions (review j8-typo-search, j8-search-intent, j8-save-copy, j8-help-findable): typing "retirment" in the menu or on Help reads "No page matches “retirment”. Showing pages for “retirement”." above the pages for retirement ("mortage", "insurence", "budgte" and "socal security" likewise; a word of 5 to 7 letters may be one letter off, 8 or more two); "what if I lose my job" now lists Best matches Emergency fund then Stress tests, "can we afford a house" House down payment, "save a copy" and "keep a copy" Export and Settings, "back up", "dark" and "night" Settings, "college savings" Education (529) and "how do I use this" Help; and "Page not found" for #/system/export or #/cashflow/incom says "Did you mean this page?" over the one row Export or Income.
+ - [design:claude-b] Risk: with no holdings, the note under the first card says "a typical mix" when the headline does (it said "your plan's mix" one line below "A typical mix").
+ - [design:claude-b] Backtest and Risk call a mix nobody chose "typical" and show one filled step (review p6-backtest-headline, p6-redesign-backtest, p6-risk-empty-confident, p6-unknown-class-hidden; j72, j89, j91, S17, S18, S19): under Backtest's sentence the invented family reads "Not adjusted for rising prices; the past is no forecast. Your plan's mix is a typical 70% in stocks until you set your own." over a filled "Set the mix you aim for ›" (with a target or holdings, a filled "How rough is the ride? ›"), the picture's low point reads "lowest, 1932", "Log scale, so equal slopes are equal growth rates." opens "9 more numbers", and "More on this" asks "Is my mix right?"; Risk reads "A typical mix (70% stocks): a bad year is the kind that comes about one year in six; ..." with a filled "Set the mix you aim for ›" ("Change the mix you aim for ›" with a target; "Add an investment account ›" or "Type your first fund ›" with no money), "How this is worked out" first says a bad year is a fall as big as the usual swing (13%), about one year in six, while any loss comes about one year in four, holdings with no kind say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with "Pick a kind for ACME ›", and "More on this" asks "How did this mix do in the past?" and "What if a crash comes as I retire?".
+diff --git a/modules/overview/pages/README.md b/modules/overview/pages/README.md
+index 3053efc..6823df1 100644
+--- a/modules/overview/pages/README.md
++++ b/modules/overview/pages/README.md
+@@ -1,14 +1,40 @@
+ # All pages  (`overview/pages`)
+ 
+ **Status:** usable
+-**Purpose:** the searchable directory of every page: grouped by topic, filterable by ready / coming soon / build phase, with each page's one-line purpose and whether the owner has left notes on it.
++**Purpose:** the searchable directory of every page: the topics first, then one topic's pages with each page's one-line purpose and whether the owner has left notes on it; in the build view also filterable by ready / coming soon / build phase.
+ 
+ ## Inputs
+ `plan.pageNotes` (to flag pages with notes); the module list from `ctx.modules`; route
+-`#/overview/pages/<filter>` where filter is `ready`, `soon` or `phase-<n>`.
++`#/overview/pages/<filter>` where filter is `topic-<group id>`, or in the build view `ready`, `soon` or `phase-<n>`.
+ 
+ ## Outputs
+-`noted`: set of page keys that carry notes.
++`noted`: set of page keys that carry notes. `compute.js` also exports two pure helpers for the view (no other reader):
++- `topicRows(pages, groups, selfKey = "overview/pages", isReady = () => true)` -> `[{ id, icon, title, count, ready, like }]`,
++  one per topic with at least one of the offered `pages`, in `groups` order. `count` is the topic's own pages (a page another
++  topic lists first through `groups[].also` is counted in its own topic only, as Help and the menu count it); `ready` how many
++  of them `isReady` passes; `like` the first three titles in the order the topic's screen lists them (`also` pages that are
++  ready first, then manifest `order`), leaving out `selfKey`. Debt: `{ count: 8, like: ["Debts", "Pay off debts", "Mortgage"] }`.
++- `andList(xs)`: "A", "A and B", "A, B and C".
++
++## Two screens (vc-c2, 2026-11-26: review p1-pages-wall, j8-all-pages-long, j8-typo-search)
++The page was one wall of every page with its sentence (about 17,600 px, 3,970 words on a phone). Now:
++- **The topics** (`#/overview/pages`, no word typed, filter "All"): the first card holds the box under the label "Find a page"
++  (placeholder "e.g. mortgage, Roth", `aria-label` "Search pages", which qa/flows/search-nav.js finds) and the head
++  "`${shown} pages.`", where `shown` is the sum of `topicRows` counts (the pages the same ctx offers). Then one card
++  "By topic": a row-link per topic to `#/overview/pages/topic-<id>`, the topic's icon, its title, and
++  "8 pages, like Debts, Pay off debts and Mortgage" (build view: "8 of 8 ready, like ..."). About 220 words.
++- **One topic** (`#/overview/pages/topic-<id>`; an unknown id draws the topics): a quiet "‹ All topics" link (44 px), the same
++  first card with the head "💳 Debt: 8 pages.", then the topic's card exactly as the one long list drew it (`also` rows first
++  with their short line, every page with its full sentence, the "your notes" pill), and at the foot "Next topic: Goals ›"
++  (the next topic with pages; after the last, "‹ All topics"). Opening a topic is a new address, so Back returns to the
++  topics; nothing is written to the plan.
++- **A word typed**, on either screen, searches every page as before ("Best match", the topic cards, "N pages match “...”.",
++  `?q=` in the address). The build view's "Ready now", "Coming soon" and phase filters still list flat by topic.
++- **One slip forgiven**: when nothing matches, `core/search.js` `respell(offered pages, word, { groupTitle })` (no `ignore`:
++  this page's matcher has none) looks for the word the pages use; on a fix the list is drawn for `fix.query` under
++  `respellLine(fix)` and the count ("No page matches “retirment”. Showing pages for “retirement”. 35 pages match
++  “retirement”."). With no fix the owner's card stays: "No page matches “zzqx”. Try another word, like mortgage, Roth or budget."
++  Not built: descriptions cut to one line (the owner chose full sentences, 2026-09-15).
+ 
+ ## Formulas
+ None.
+@@ -17,7 +43,9 @@ None.
+ Disabled pages (feature toggles) are hidden. Unknown phase counts as 10.
+ 
+ ## Tests
+-`module.test.mjs`: noted set.
++`module.test.mjs`: noted set; `topicRows` with the real manifests and GROUPS (Debt's `like`, counts add up, `also` order) and
++`andList`. `tests/vc-c2-all-pages-topics.test.mjs`: both screens drawn for every household, the Debt row's words, under 300
++words, Next topic, an unknown topic, "retirment" and "zzqx", no writes.
+ 
+ ## Ideas / not yet
+ - Sort by "most useful next" once alerts exist.
+diff --git a/modules/overview/pages/compute.js b/modules/overview/pages/compute.js
+index 7c5c14e..0b189c6 100644
+--- a/modules/overview/pages/compute.js
++++ b/modules/overview/pages/compute.js
+@@ -3,3 +3,30 @@
+ export function compute(plan) {
+   return { noted: new Set(Object.keys(plan.pageNotes ?? {})) };
+ }
++
++/**
++ * topicRows(pages, groups, selfKey, isReady) -> [{ id, icon, title, count, ready, like }], one per topic that has at least one
++ * of the offered `pages` (the caller's list: switched on and shown), in `groups` order (core/groups.js GROUPS).
++ * `count`: the topic's own pages (a page another topic lists first through `also` is counted in its own topic only, as Help
++ * and the menu count it: "Debt 8 pages"); `ready`: how many of them `isReady` says are ready; `like`: the first three titles
++ * in the order the topic's own screen lists them (`also` pages that are offered and ready first, then by manifest order),
++ * leaving out `selfKey` (All pages itself). The two-level All pages (vc-c2): the topics first, then one topic per screen.
++ */
++export function topicRows(pages, groups, selfKey = "overview/pages", isReady = () => true) {
++  const list = pages ?? [];
++  const keyOf = (m) => `${m.group}/${m.id}`;
++  const out = [];
++  for (const g of groups ?? []) {
++    const own = list.filter((m) => m.group === g.id).sort((a, b) => (a.order ?? 100) - (b.order ?? 100));
++    if (!own.length) continue;
++    const also = (g.also ?? []).map((k) => list.find((m) => keyOf(m) === k)).filter((m) => m && m.group !== g.id && isReady(m));
++    out.push({
++      id: g.id, icon: g.icon, title: g.title, count: own.length, ready: own.filter((m) => isReady(m)).length,
++      like: [...also, ...own].filter((m) => keyOf(m) !== selfKey).slice(0, 3).map((m) => m.title),
++    });
++  }
++  return out;
++}
++
++/** "A", "A and B", "A, B and C": the topic row's list of titles. */
++export const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+diff --git a/modules/overview/pages/module.test.mjs b/modules/overview/pages/module.test.mjs
+index 901f11d..70e3cfa 100644
+--- a/modules/overview/pages/module.test.mjs
++++ b/modules/overview/pages/module.test.mjs
+@@ -9,3 +9,28 @@ test("all-pages flags noted pages", () => {
+   assert.ok(compute(p).noted.has("retirement/monte-carlo"));
+   assert.equal(compute(emptyPlan()).noted.size, 0);
+ });
++
++// vc-c2: the topics first (topicRows), with the real manifests and topics, as the household's view offers them
++import { topicRows, andList } from "./compute.js";
++import { GROUPS } from "../../../core/groups.js";
++import registry from "../../registry.js";
++
++test("topicRows: own pages counted once, `also` first in `like`, All pages left out; andList joins plainly", async () => {
++  const pages = [];
++  for (const r of registry) { const m = (await r.load()).default; if (m.status !== "planned" && !m.placeholder && !m.builderOnly && m.enabledByDefault !== false) pages.push(m); }
++  const rows = topicRows(pages, GROUPS, "overview/pages", (m) => m.status !== "planned");
++  const debt = rows.find((r) => r.id === "debt");
++  assert.deepEqual(debt.like, ["Debts", "Pay off debts", "Mortgage"]);
++  assert.equal(debt.count, pages.filter((m) => m.group === "debt").length, "Debts is counted under Own and owe only");
++  assert.equal(debt.ready, debt.count);
++  const ov = rows.find((r) => r.id === "overview");
++  assert.deepEqual(ov.like.slice(0, 2), ["Dashboard", "Your plan"]);
++  assert.ok(!ov.like.includes("All pages"));
++  assert.equal(rows.reduce((n, r) => n + r.count, 0), pages.length, "every page in exactly one topic");
++  assert.deepEqual(rows.map((r) => r.id), GROUPS.map((g) => g.id).filter((id) => pages.some((m) => m.group === id)), "GROUPS order");
++  assert.equal(topicRows(pages, GROUPS, "overview/pages", () => false).find((r) => r.id === "debt").like[0], "Pay off debts", "an `also` page that is not ready is not listed first");
++  assert.deepEqual(topicRows([], GROUPS), []);
++  assert.equal(andList(["A"]), "A");
++  assert.equal(andList(["A", "B"]), "A and B");
++  assert.equal(andList(["A", "B", "C"]), "A, B and C");
++});
+diff --git a/modules/overview/pages/view.js b/modules/overview/pages/view.js
+index ba57240..b5ef6cb 100644
+--- a/modules/overview/pages/view.js
++++ b/modules/overview/pages/view.js
+@@ -1,9 +1,11 @@
+ // modules/overview/pages/view.js -- searchable directory of every page, grouped by topic,
+-// with status and phase. Routes: #/overview/pages, #/overview/pages/phase-<n>,
+-// #/overview/pages/ready, #/overview/pages/soon.
++// with status and phase. Routes: #/overview/pages (the topics, one row each), #/overview/pages/topic-<group id> (one
++// topic's pages), and in the build view #/overview/pages/phase-<n>, #/overview/pages/ready, #/overview/pages/soon.
+ import { PHASES, phaseOf } from "../../../core/phases.js";
+ import { matches } from "../../../core/search.js";
+ import { matchScore } from "../../../core/search.js";   // its own line: the gate before main moves edits the line above as it stands (qa/flows/static-skew.mjs)
++import { respell, respellLine } from "../../../core/search.js";   // one slip forgiven when nothing matches (vc-c1), on its own line as above
++import { topicRows, andList } from "./compute.js";
+ /** The short line under a page another topic lists first (d1-P8: "Debts" stood bare among rows that each say what the page is
+  * for); three words, and the head line two fewer, so the page's first view says no more than before (tests/first-view.known.json). */
+ const ALSO_LINE = { "balance/liabilities": "Loans and cards" };
+@@ -16,8 +18,15 @@ export function render(root, ctx) {
+   // the search is kept in the address (?q=), so Back to this page finds the same word and results (stress test 2026-11-11,
+   // p-overview-home/x-2)
+   let q = typeof route.query?.q === "string" ? route.query.q : "";
++  // two levels (vc-c2, p1-pages-wall): with no word typed the page lists the topics, one row each; a topic's row opens
++  // #/overview/pages/topic-<id>, that topic's pages with their full sentences. An unknown topic draws the topics.
++  const topicId = initial.startsWith("topic-") ? initial.slice(6) : null;
++  const offered = () => [...modules.values()].filter((m) => features.enabled(m) && ctx.shown(m));
++  const rows = () => topicRows(offered(), GROUPS, "overview/pages", isReady);
++  const one = topicId ? GROUPS.find((g) => g.id === topicId && rows().some((r) => r.id === g.id)) ?? null : null;
++  const quiet = (href, text) => ui.h("a", { href, style: { display: "inline-flex", alignItems: "center", minHeight: "44px", fontWeight: "600" } }, text);
+ 
+-  const search = ui.h("input", { type: "search", value: q, placeholder: "Search pages, e.g. mortgage, Roth, budget", "aria-label": "Search pages" });
++  const search = ui.h("input", { type: "search", value: q, placeholder: "e.g. mortgage, Roth", "aria-label": "Search pages" });
+   const chipDefs = [["all", "All"], ["ready", "Ready now"], ["soon", "Coming soon"]];
+   const chips = ui.h("div", { class: "chips" });
+   const phaseSel = ui.h("select", { "aria-label": "Phase", style: { width: "auto", minHeight: "44px", padding: "4px 10px", borderRadius: "999px", fontSize: "13px", fontWeight: "600" }, onChange: () => { filter = phaseSel.value === "" ? "all" : `phase-${phaseSel.value}`; draw(); } },
+@@ -32,8 +41,26 @@ export function render(root, ctx) {
+     phaseSel.value = filter.startsWith("phase-") ? filter.slice(6) : "";
+     phaseSel.classList.toggle("on", filter.startsWith("phase-"));
+     list.innerHTML = "";
+-    const qq = q.trim().toLowerCase();
++    let qq = q.trim().toLowerCase();
+     let shown = 0;
++    // the topics, one row each: only 'All' with no word typed (the build view's other filters list flat, as before)
++    if (!qq && filter === "all" && !one) {
++      const tr = rows();
++      list.append(ui.card("By topic", ui.h("ul", { class: "page-list" }, tr.map((r) => ui.h("li", {}, ui.h("a", { href: `#/overview/pages/topic-${r.id}`, class: "row-link" },
++        ui.h("span", { class: "ic ic-sm" }, r.icon),
++        ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.title), ui.h("div", { class: "d" }, `${build ? `${r.ready} of ${r.count} ready` : `${r.count} page${r.count === 1 ? "" : "s"}`}, like ${andList(r.like)}`))))))));
++      shown = tr.reduce((n, r) => n + r.count, 0);
++      head.textContent = `${shown} pages.`;
++      return;
++    }
++    // nothing matches: one slip forgiven (core/search.js respell); the list is drawn for the word the pages use
++    let fix = null;
++    if (qq) {
++      const topicOf = (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "";
++      const pool = offered().filter((m) => (filter === "ready" ? isReady(m) : filter === "soon" ? !isReady(m) : true));
++      fix = respell(pool, qq, { groupTitle: (m) => topicOf(m) });
++      if (fix) qq = fix.query;
++    }
+     // pages named for the word come first, in one short card above the topics (x-2: "mortgage" listed Life timeline
+     // before the page called Mortgage, which sat under the keyboard). Named = core/search.js matchScore under 1: the
+     // page's name or one of its phrases holds the word as whole words, never inside another word ("car" is not
+@@ -49,6 +76,7 @@ export function render(root, ctx) {
+         ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, m.title), ui.h("div", { class: "d" }, m.purpose ?? ""))))))));
+     }
+     for (const g of GROUPS) {
++      if (one && !qq && filter === "all" && g.id !== one.id) continue;   // one topic's screen
+       const pages = [...modules.values()].filter((m) => m.group === g.id && features.enabled(m) && ctx.shown(m)).sort((a, b) => (a.order ?? 100) - (b.order ?? 100)).filter((m) => {
+         if (filter === "ready" && !isReady(m)) return false;
+         if (filter === "soon" && isReady(m)) return false;
+@@ -73,12 +101,19 @@ export function render(root, ctx) {
+           build ? ui.h("span", { class: "st" }, ready ? ui.h("span", { class: "pill ok" }, "ready") : ui.h("span", { class: "pill" }, `soon · phase ${m.phase ?? "?"}`)) : null));
+       }))));
+     }
+-    const shownQ = `“${q.trim()}”`;
++    const shownQ = `“${fix ? fix.query : q.trim()}”`;
+     if (!shown) list.append(ui.card(null, ui.muted(qq ? `No page matches ${shownQ}. Try another word, like mortgage, Roth or budget.` : "No pages match this filter.")));
+     const p = filter.startsWith("phase-") ? phaseOf(filter.slice(6)) : null;
+-    head.textContent = qq ? (shown ? `${shown} page${shown === 1 ? "" : "s"} match${shown === 1 ? "es" : ""} ${shownQ}.` : "")
++    if (one && !qq && filter === "all") { head.textContent = `${one.icon} ${one.title}: ${shown} page${shown === 1 ? "" : "s"}.`; return drawNext(); }
++    head.textContent = qq ? (shown ? `${fix ? `${respellLine(fix)} ` : ""}${shown} page${shown === 1 ? "" : "s"} match${shown === 1 ? "es" : ""} ${shownQ}.` : "")
+       : p ? `Phase ${p.n}: ${p.title}. ${p.blurb}` : (filter === "ready" ? "Pages you can use today." : filter === "soon" ? "Pages that are planned. Open one to leave notes on what it should do." : `${shown} pages.`);
+   }
++  // the foot of a topic's screen: on to the next topic that has pages, or back to the topics after the last
++  function drawNext() {
++    const tr = rows();
++    const next = tr[tr.findIndex((r) => r.id === one.id) + 1];
++    list.append(ui.h("p", {}, next ? quiet(`#/overview/pages/topic-${next.id}`, `Next topic: ${next.title} ›`) : quiet("#/overview/pages", "‹ All topics")));
++  }
+   // the word goes into the address once typing rests (Safari allows 100 address changes in 30 seconds; one per key would
+   // use them up and break Back with the menu open: wave 1, breaker S4), and at once when the box is left or a result opened
+   let keep = null;
+@@ -89,7 +124,8 @@ export function render(root, ctx) {
+   search.addEventListener("input", () => { q = search.value; draw(); clearTimeout(keep); keep = setTimeout(keepWord, 400); });
+   search.addEventListener("change", keepWord);
+   list.addEventListener("click", () => { if (keep) keepWord(); }, true);
+-  root.append(ui.card(null, search, ui.h("div", { style: { height: "10px" } }), build ? chips : null, head));
++  if (one) root.append(ui.h("p", { style: { margin: "0 0 8px" } }, quiet("#/overview/pages", "‹ All topics")));
++  root.append(ui.card(null, ui.field("Find a page", search), ui.h("div", { style: { height: "10px" } }), build ? chips : null, head));
+   root.append(list);
+   draw();
+   return () => clearTimeout(keep);   // leaving the page: a word still waiting is not written over the next page's address
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 3793965..e470961 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -49,7 +49,7 @@
+   "overview/benchmarks": {"plan":{"words":210,"figs":15}},
+   "overview/dashboard": {"plan":{"figs":10}},
+   "overview/guide": {"plan":{"words":310},"empty":{"words":240}},
+-  "overview/pages": {"empty":{"words":3970,"figs":4},"checks":{"S18":4}},
++  "overview/pages": {"empty":{"words":220},"checks":{"S18":4}},
+   "overview/plan": {"plan":{"words":230}},
+   "overview/quick": {"plan":{"words":340},"empty":{"words":330}},
+   "property/home": {"plan":{"words":290,"figs":26,"boxes":4}},
+diff --git a/tests/vc-c2-all-pages-topics.test.mjs b/tests/vc-c2-all-pages-topics.test.mjs
+new file mode 100644
+index 0000000..5c48b23
+--- /dev/null
++++ b/tests/vc-c2-all-pages-topics.test.mjs
+@@ -0,0 +1,95 @@
++// tests/vc-c2-all-pages-topics.test.mjs -- All pages, topics first (batch vc, track c2; the owner's usability review,
++// p1-pages-wall, j8-all-pages-long and j8-typo-search's All pages part): the page was one wall of every page with its
++// sentence (about 17,600 px on a phone). With no word typed it now lists the topics, one row each ("💳 Debt" over
++// "8 pages, like Debts, Pay off debts and Mortgage"); a row opens #/overview/pages/topic-<id>, that topic's pages with
++// their full sentences (owner 2026-09-15), and "Next topic: ... ›" at the foot. A word typed still searches every page.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { draw, count, HOUSEHOLDS } from "../qa/first-view-lib.mjs";
++import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { render } from "../modules/overview/pages/view.js";
++import { topicRows } from "../modules/overview/pages/compute.js";
++
++const texts = (root, sel) => root.querySelectorAll(sel).map((e) => e.textContent);
++const offeredOf = (ctx) => [...ctx.modules.values()].filter((m) => ctx.features.enabled(m) && ctx.shown(m));
++async function at(rest = [], query = {}, who = "family") {
++  const d = await draw("overview/pages", who);
++  const root = new FakeElement("div");
++  render(root, { ...d.ctx, route: { ...d.ctx.route, rest, query } });
++  return { d, root };
++}
++
++test("the topics screen: one row per topic, the Debt row's words, no page's sentence, the box in the first card, under 300 words", async () => {
++  for (const who of HOUSEHOLDS) {
++    const d = await draw("overview/pages", who);
++    assert.equal(d.error, null, who);
++    const rows = topicRows(offeredOf(d.ctx), d.ctx.GROUPS, "overview/pages", d.ctx.isReady);
++    const links = d.root.querySelectorAll("a.row-link");
++    assert.equal(links.length, rows.length, who);
++    assert.deepEqual(links.map((a) => a.getAttribute("href")), rows.map((r) => `#/overview/pages/topic-${r.id}`), who);
++    const debt = links.find((a) => a.getAttribute("href") === "#/overview/pages/topic-debt");
++    assert.equal(debt.querySelector(".t").textContent, "Debt");
++    assert.equal(debt.querySelector(".d").textContent, "8 pages, like Debts, Pay off debts and Mortgage");
++    assert.ok(debt.querySelector(".ic").textContent.length > 0, "an icon on every row");
++    // no page's own sentence on this screen
++    const text = d.root.textContent;
++    for (const m of offeredOf(d.ctx)) if (m.purpose) assert.ok(!text.includes(m.purpose), `${who}: ${m.group}/${m.id}`);
++    // the box sits in the first card, under its visible label, and keeps the name the walks find it by
++    const first = d.root.querySelector(".card");
++    const box = first.querySelectorAll("input").find((e) => e.getAttribute("aria-label") === "Search pages");
++    assert.ok(box, who);
++    assert.equal(box.getAttribute("placeholder"), "e.g. mortgage, Roth");
++    assert.ok(first.textContent.includes("Find a page"));
++    // the head line counts the pages the same ctx offers, and the rows add up to it
++    const sum = rows.reduce((n, r) => n + r.count, 0);
++    assert.equal(sum, offeredOf(d.ctx).length, who);
++    assert.ok(first.textContent.includes(`${sum} pages.`), who);
++    assert.ok(count(d.root).words < 300, `${who}: ${count(d.root).words} words`);
++    assert.equal(d.calls.update, 0);
++    // the household's view: no soon, no phases, no "Ready now"
++    assert.ok(!/soon|Ready now|Any phase|phase/i.test(text), who);
++  }
++});
++
++test("Debt's screen: Debts first with its short line, 9 rows with full sentences, then 'Next topic: Goals ›'", async () => {
++  const { d, root } = await at(["topic-debt"]);
++  const rows = root.querySelectorAll("a.row-link");
++  assert.equal(rows.length, 9);
++  assert.equal(rows[0].getAttribute("href"), "#/balance/liabilities");
++  assert.equal(rows[0].querySelector(".d").textContent, "Loans and cards");
++  const payoff = d.ctx.modules.get("debt/payoff");
++  assert.ok(root.textContent.includes(payoff.purpose), "the full sentence, never cut");
++  const hrefs = root.querySelectorAll("a").map((a) => [a.getAttribute("href"), a.textContent]);
++  assert.deepEqual(hrefs[0], ["#/overview/pages", "‹ All topics"]);
++  assert.deepEqual(hrefs.at(-1), ["#/overview/pages/topic-goals", "Next topic: Goals ›"]);
++  assert.ok(root.textContent.includes("💳 Debt: 8 pages."));
++  assert.equal(d.calls.update, 0, "opening a topic writes nothing");
++});
++
++test("the last topic leads back to the topics; an unknown topic draws the topics list", async () => {
++  const { d } = await at();
++  const rows = topicRows(offeredOf(d.ctx), d.ctx.GROUPS, "overview/pages", d.ctx.isReady);
++  const { root: last } = await at([`topic-${rows.at(-1).id}`]);
++  const ls = last.querySelectorAll("a");
++  assert.equal(ls.at(-1).textContent, "‹ All topics");
++  const { root } = await at(["topic-nowhere"]);
++  assert.equal(root.querySelectorAll("a.row-link").length, rows.length);
++  assert.ok(!root.textContent.includes("‹ All topics"));
++});
++
++test("a slip typed: 'retirment' shows the one sentence and the pages for 'retirement'", async () => {
++  const { root } = await at([], { q: "retirment" });
++  const t = root.textContent;
++  assert.ok(t.includes("No page matches “retirment”. Showing pages for “retirement”."), t.slice(0, 200));
++  assert.ok(root.querySelectorAll("a.row-link").length > 0);
++  assert.ok(/\d+ pages match “retirement”\./.test(t));
++  // on a topic's screen the search covers every page too
++  const { root: r2 } = await at(["topic-debt"], { q: "retirment" });
++  assert.ok(r2.textContent.includes("Showing pages for “retirement”."));
++});
++
++test("nothing near: the owner's no-result card, word for word", async () => {
++  const { root } = await at([], { q: "zzqx" });
++  assert.ok(root.textContent.includes("No page matches “zzqx”. Try another word, like mortgage, Roth or budget."));
++  assert.equal(root.querySelectorAll("a.row-link").length, 0);
++});
+-- 
+2.43.0
+

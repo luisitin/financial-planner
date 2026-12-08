@@ -1,0 +1,45 @@
+From 46446cf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 05:43:06 +0000
+Subject: [PATCH 2/2] Diagnostics: the notes say where the grey AI pill shows
+
+The change list and the README said an AI helper nobody set up is grey. That
+holds on a device with no computer; with the computer connected its built-in
+default still counts as set up and the pill stays amber. The words now say so.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                         | 2 +-
+ modules/system/diagnostics/README.md | 2 ++
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index e834a83..e612fbc 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,7 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
+-- [design:claude-b] Diagnostics says each result once and leads with the answer, and Settings' PC connection says what Diagnostics says (review p13-diag-duplicates, p13-settings-connection-vs-diagnostics, p13-hero-answer-shape; j73 item 5, S18): for the invented family the first card reads "No problems in your plan" / "Checks your plan and the parts of the app that keep and use it. Nothing changes unless you tap a fix, and each fix has an Undo." over the summary ("Every page's answers: All 147 work", the long-simulation sentence under it) and a filled "See your plan ›"; "Problems in your plan" and the pages card show only when there is something in them ("2 things in your plan to look at", the first fix filled, the rest outlined); an AI helper nobody set up that does not answer is grey; "Pages in the app" moved into "Versions and connection"; Settings > Advanced > "PC connection" reads "Checking…", then "Connected" or "Not connected" from whether the computer answers, as Diagnostics' "The PC" does.
++- [design:claude-b] Diagnostics says each result once and leads with the answer, and Settings' PC connection says what Diagnostics says (review p13-diag-duplicates, p13-settings-connection-vs-diagnostics, p13-hero-answer-shape; j73 item 5, S18): for the invented family the first card reads "No problems in your plan" / "Checks your plan and the parts of the app that keep and use it. Nothing changes unless you tap a fix, and each fix has an Undo." over the summary ("Every page's answers: All 147 work", the long-simulation sentence under it) and a filled "See your plan ›"; "Problems in your plan" and the pages card show only when there is something in them ("2 things in your plan to look at", the first fix filled, the rest outlined); an AI helper nobody set up that does not answer is grey on a device with no computer (with the computer on, its built-in default still counts as set up and the pill stays amber); "Pages in the app" moved into "Versions and connection"; Settings > Advanced > "PC connection" reads "Checking…", then "Connected" or "Not connected" from whether the computer answers, as Diagnostics' "The PC" does.
+ - [design:claude-b] Risk: with no holdings, the note under the first card says "a typical mix" when the headline does (it said "your plan's mix" one line below "A typical mix").
+ - [design:claude-b] Backtest and Risk call a mix nobody chose "typical" and show one filled step (review p6-backtest-headline, p6-redesign-backtest, p6-risk-empty-confident, p6-unknown-class-hidden; j72, j89, j91, S17, S18, S19): under Backtest's sentence the invented family reads "Not adjusted for rising prices; the past is no forecast. Your plan's mix is a typical 70% in stocks until you set your own." over a filled "Set the mix you aim for ›" (with a target or holdings, a filled "How rough is the ride? ›"), the picture's low point reads "lowest, 1932", "Log scale, so equal slopes are equal growth rates." opens "9 more numbers", and "More on this" asks "Is my mix right?"; Risk reads "A typical mix (70% stocks): a bad year is the kind that comes about one year in six; ..." with a filled "Set the mix you aim for ›" ("Change the mix you aim for ›" with a target; "Add an investment account ›" or "Type your first fund ›" with no money), "How this is worked out" first says a bad year is a fall as big as the usual swing (13%), about one year in six, while any loss comes about one year in four, holdings with no kind say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with "Pick a kind for ACME ›", and "More on this" asks "How did this mix do in the past?" and "What if a crash comes as I retire?".
+ - [design:claude-b] Stress tests, What matters most and Export answer in their first card (review j3-19, j3-20, p12-06, p12-07, p12-15, p12-18, j8-save-copy; S17, S18, S19): Stress tests for Pat and Lee reads "Your plan survives all 12 shocks" / 'The closest call is "If Lee died this year": the money still lasts, with about $2,690 a month to spare.' and "Without any shock, if markets do as well as average, the money lasts to 2062 with about $1,128,000 left (today's dollars).", with one filled "What matters most? ›" ("What would it take? ›" when a shock runs out); an opened shock leads with "At worst" ("12% lower" / "than your plan's path, in 2026" for Ruth and Sam's crash like 2008), then Spending room, then "Left at the end" ("markets recovered, so more than with no shock" when it ends higher), and the page ends with "More on this"; What matters most keeps "Inflation moves your plan the most" and its limit sentence, adds the filled "How far each change could go ›" under them, opens "Which numbers matter most" with "Inflation: 2.0% instead of 3.0% raises the most it can pay by $1,980 a month; 4.0% cuts it by $1,310.", folds its two "how" cards into "How to read this and how it is worked out" and ends with "More on this"; Export for the invented family reads "Save a copy: your whole plan and 9 lists" / "Made on this device; nothing is sent anywhere. A spreadsheet opens the lists (CSV files)." with "A copy of the whole plan" right under it.
+diff --git a/modules/system/diagnostics/README.md b/modules/system/diagnostics/README.md
+index f80da21..35f61d3 100644
+--- a/modules/system/diagnostics/README.md
++++ b/modules/system/diagnostics/README.md
+@@ -124,5 +124,7 @@ Review p13-diag-duplicates, p13-settings-connection-vs-diagnostics, p13-hero-ans
+   "See your plan ›" (`#/overview/plan`) sits under the summary. The empty plan keeps its "Add the people".
+ - The AI helper row reads `ai.settings()` first: one nobody set up (`source` "defaults") that does not answer is a grey
+   pill with the same words; amber only when this device or the computer's settings name one ("device", "properties").
++  With the computer connected its built-in default reaches `ai.settings()` as "properties" too, so the pill stays amber
++  there even when nobody wrote a setting; telling the two apart needs `core/ai.js` or the server to say so (later).
+ - Settings' folded "PC connection" now reads the same `api.ready()` as "The PC" here, with the same words.
+ Tests: `module.test.mjs` (the headline), `tests/vc-c5-pc-status.test.mjs`.
+-- 
+2.43.0
+
