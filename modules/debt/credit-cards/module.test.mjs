@@ -57,7 +57,8 @@ test("round 8: paying only what the bank asks takes 16 to 19 years on the $4,500
 test("round 8: the page leads with what the bank asks, keeps the fixed payment as a second line, and points to the statement's box", async () => {
   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
   const text = await pageText(new URL("./view.js", import.meta.url), renterCards(), "2026-11-06");
-  assert.match(text, /If you pay only the minimum \(it gets smaller as you owe less\): about 16 to 19 years and \$8,900 to \$9,700 of interest/);
+  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
+  assert.match(text, /If you pay only the minimum: about 16 to 19 years and \$8,900 to \$9,700 of interest/);
   assert.match(text, /Keep paying \$150 even when the minimum drops: done in 4 years 7 months, \$3,610 of interest/);
   assert.match(text, /Minimum Payment Warning/);
   const p = renterCards(); p.debts[0].minPayment = 0;
@@ -123,7 +124,8 @@ test("review UX: one word for the bank's figure, the reason in the line, what ke
   const t = await cardsPage(renterCards(), "2026-11-06");
   // the rate is in the pill (20% or more): not again in the detail line
   assert.match(t, /Visa card \$4,500 90% of limit 29% interest minimum this month \$150 · limit \$5,000/);   // d2 item 9: name and amount on the first line; d2-P18: the rate as typed, with its word
-  assert.match(t, /If you pay only the minimum \(it gets smaller as you owe less\): about 16 to 19 years and \$8,900 to \$9,700 of interest\./);
+  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
+  assert.match(t, /If you pay only the minimum: about 16 to 19 years and \$8,900 to \$9,700 of interest\./);
   // $8,933 - $3,610 = $5,323 and $9,661 - $3,610 = $6,051 less
   assert.match(t, /Keep paying \$150 even when the minimum drops: done in 4 years 7 months, \$3,610 of interest, about \$5,300 to \$6,100 less\./);
   assert.match(t, /0% transfer \(an example: 15 months, 3% fee\): saves about \$931 over 15 months if you are approved and pay \$309 a month\./);
@@ -132,7 +134,8 @@ test("review UX: one word for the bank's figure, the reason in the line, what ke
   const p = renterCards(); p.debts[0].minPayment = 0;
   const t0 = await cardsPage(p, "2026-11-06");
   assert.match(t0, /minimum not entered yet \(Debts page\)/); assert.ok(!/\$0 a month required/.test(t0));
-  assert.match(t0, /If you pay only what most banks ask \(it gets smaller as you owe less\): about/);
+  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
+  assert.match(t0, /If you pay only what most banks ask: about/);
 });
 
 test("review UX: the transfer saving says what clearing it takes when the month cannot carry it, and what it does at today's payments", async () => {
@@ -163,12 +166,14 @@ test("verify: a $30 minimum never reads as paid off sooner than keeping $30 a mo
   // the qa fixture's store card: $900 at 26.9%, $30 required. Keeping $30 level takes 51 months (4 years 3 months); what the bank
   // asks only drops, so "paying only the minimum" is 51 to 69 months, about 4 to 6 years, never "3 years"
   const t = await cardsPage(debtPlan(), "2026-09-15");
-  assert.match(t, /Store card[^]*?If you pay only the minimum \(it gets smaller as you owe less\): about 4 to 6 years and \$610 to \$840 of interest\./);
+  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
+  assert.match(t, /Store card[^]*?If you pay only the minimum: about 4 to 6 years and \$610 to \$840 of interest\./);
   assert.ok(!/about 3 to 6 years/.test(t), t);
   // a $20 card with no minimum typed: paid in one month at either floor, said as "1 month"
   const p = renterCards(); p.accounts.find((a) => a.id === "visa").balance = 20; p.debts[0].minPayment = 0;
   const t1 = await cardsPage(p, "2026-11-06");
-  assert.match(t1, /If you pay only what most banks ask \(it gets smaller as you owe less\): about 1 month and/); assert.ok(!/\b1 months\b/.test(t1), t1);
+  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
+  assert.match(t1, /If you pay only what most banks ask: about 1 month and/); assert.ok(!/\b1 months\b/.test(t1), t1);
 });
 
 // --- round 8 batch 4 follow-up F3 (2026-11-07): the card's transfer line is worked at the payment it names ----------------------------
@@ -269,7 +274,8 @@ test("simple first: every fold is a part; the 0% transfer's boxes and the free h
   const links = r.root.querySelectorAll("a").filter((a) => a.getAttribute("href") === "#/debt/credit-score");
   assert.equal(links.length, 1, "one way to Your credit score");
   const link = links[0];
-  assert.equal(textOf(link).replace(/\s+/g, " ").trim(), "What is my credit score? ›", "the question alone while no score is kept");
+  // va-a4 (kit j84): the row names the page it opens, before a score too
+  assert.equal(textOf(link).replace(/\s+/g, " ").trim(), "What is my credit score? Your credit score ›", "the question and the page it opens while no score is kept");
   // drawn by core/ui/more.js links() (the "More on this" card, data-links), and reachable without opening anything: a balance
   // carried no longer puts it behind the shut transfer part (integ2 check 1, finding 3)
   const foot = r.root.all().find((e) => e.dataset?.links !== undefined);

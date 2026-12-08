@@ -10,6 +10,8 @@ import { headlineOf as scoreHeadline } from "../credit-score/compute.js";
 import { rateText } from "../../balance/liabilities/view.js";
 
 let pending = null;   // confirmation kept across the shell re-render
+// the row names the page it opens ("Your credit score", its menu title), and once a score is kept the score then the name
+// (va-a4, kit j84: a row that named no page left a person guessing where it went)
 const SCORE = { href: "#/debt/credit-score", ask: "What is my credit score?" };
 let transferOpen = false;   // "Use these numbers" was tapped: its section stays open so its green line is seen
 
@@ -45,7 +47,8 @@ export function render(page, ctx) {
     if (b.kind === "full") return "The bank asks for the whole balance each month: no interest while you keep paying it in full.";
     const none = b.quick.interest < 0.5 && b.slow.interest < 0.5;
     if (b.kind === "floor") return `If you pay only the minimum (${money(b.first)} a month until the balance is under it): ${monthsText(b.quick.months)} and ${none ? "no interest" : `${money(b.quick.interest)} of interest`}.`;
-    const lead = b.kind === "typed" ? "If you pay only the minimum (it gets smaller as you owe less)" : "If you pay only what most banks ask (it gets smaller as you owe less)";
+    // why it is a range ("it gets smaller as you owe less") is said once, in the page's foot (va-a4, p4-credit-cards-repeats)
+    const lead = b.kind === "typed" ? "If you pay only the minimum" : "If you pay only what most banks ask";
     const why = b.kind === "below-interest" ? ` (your ${money(c.minPayment)} minimum is less than this month's ${money(c.interestMonthly ?? 0)} of interest: check it on your statement)`
       : b.kind === "unmatched" ? ` (your ${money(c.minPayment)} minimum does not match a bank's usual formula)` : "";
     return `${lead}: about ${spanText(b.quick.months, b.slow.months)} and ${none ? "no interest while the rate is 0%" : `${range(roughMoney(b.quick.interest), roughMoney(b.slow.interest))} of interest`}${why}.`;
@@ -116,8 +119,9 @@ export function render(page, ctx) {
   const limitsBody = [
     d.under && d.under.less30 > 0.5 ? ui.h("p", {}, `${fmt.money(d.under.less30, cur)} less on the cards gets you under 30% of your limits${d.under.date30 ? `: about ${monthYear(d.under.date30)} at what you pay now` : ""}${d.under.date10 && d.under.less10 > 0.5 ? `, and under 10% (best for your score) about ${monthYear(d.under.date10)}` : ""}.`) : d.under && d.under.less10 > 0.5 ? ui.h("p", {}, `Under 30% already. ${fmt.money(d.under.less10, cur)} less gets you under 10%, best for your score${d.under.date10 ? `: about ${monthYear(d.under.date10)} at what you pay now` : ""}.`) : null,
   ];
-  // the way to the payoff plan and "+ Add another card" in one row with the usual gap (d2-P14: stacked, they touched)
-  const payoffWay = d.under && d.under.less30 > 0.5 ? ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan") : null;
+  // the way to the payoff plan and "+ Add another card" in one row with the usual gap (d2-P14: stacked, they touched); the
+  // payoff plan is the page's next step, filled (va-a4, kit j66), "+ Add another card" stays outlined (R20)
+  const payoffWay = d.under && d.under.less30 > 0.5 ? ui.h("a", { class: "btn", href: "#/debt/payoff" }, "Open my payoff plan") : null;
   // each card one row; past six, "N more cards" (core/ui/more.js rest)
   // a card's row: its name and what is owed on the first line, the rest full width under them (d2 item 9, p4-cards-row-layout)
   const cardRow = (c) => ui.h("li", {},
@@ -138,7 +142,7 @@ export function render(page, ctx) {
     ...limitsBody,
     // a card not on the list yet: this page had no way to add one, and nothing said where it is done (D1)
     ui.row(payoffWay, ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/credit-cards" }, "+ Add another card")),
-    d.cards.some((c) => c.bank && !["full", "floor"].includes(c.bank.kind)) ? ui.h("p", { class: "muted small" }, `Banks ask for the month's interest plus about ${fmt.pct(ISSUER_SHARE, 0)} of what you owe (at least ${money(ISSUER_FLOORS.low)} to ${money(ISSUER_FLOORS.high)}), so the time is a range. The box called Minimum Payment Warning on your statement has your bank's own figure.`) : null,
+    d.cards.some((c) => c.bank && !["full", "floor"].includes(c.bank.kind)) ? ui.h("p", { class: "muted small" }, `Banks ask for the month's interest plus about ${fmt.pct(ISSUER_SHARE, 0)} of what you owe (at least ${money(ISSUER_FLOORS.low)} to ${money(ISSUER_FLOORS.high)}), and that gets smaller as you owe less, so the time is a range. The box called Minimum Payment Warning on your statement has your bank's own figure.`) : null,
   ));
   // a balance carried and either the cards over half full, or little left each month (under $100 after bills, saving and the debt
   // plan, Next best action) with less cash in the bank than is owed on the cards (all of it, goal money too: Liquidity's nowAll):
@@ -169,11 +173,12 @@ export function render(page, ctx) {
     transferForm(), out] } : null;
   const more = parts(ctx, transfer, help);
   if (more) root.append(more);
-  // "More on this": the credit score question, its answer under it once a score is kept there ("Your score: 712"); before
-  // that the question alone (the page's name under it would answer nothing, and keeps the renter's first view in its count)
+  // "More on this": the credit score question with the page it opens under it, "Your credit score" (its menu title); once a
+  // score is kept there, the answer then the name ("Your score: 712 · Your credit score"), as links() says a row does
   let kept = null;
   try { const cs = ctx.computeOf?.("debt/credit-score", { today: fmt.today() }); kept = cs && !cs.empty ? scoreHeadline(cs) : null; } catch { kept = null; }
-  const deeper = links(ctx, [kept ? { ...SCORE, says: kept } : SCORE]);
+  const scoreName = ctx.modules?.get?.("debt/credit-score")?.title ?? "Your credit score";
+  const deeper = links(ctx, [{ ...SCORE, says: kept ? `${kept} · ${scoreName}` : scoreName }]);
   if (deeper) root.append(deeper);
 
   /** The two boxes and "Use these numbers": one form (a box in a part sits in a form, and its filled button is that form's

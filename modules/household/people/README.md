@@ -76,3 +76,16 @@ The "Two adults but the tax filing status is Single" check is not shown when an 
 A retirement age already passed is saved at once (no pop-up question): the green line says "Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo and change the age." with an Undo.
 
 A retirement age already passed (e1-P3) is saved and said; the line's Undo is the kit's (on its own row), and it brings the form back as typed with the cursor in Retirement age: "Not saved: the changes to Bo Lee are back in the form as you typed them. Change the retirement age and save." Removing a person has the same kit Undo ("Bo is back, as before.").
+
+## The answer first (usability batch va, track a4, 2026-11-26; review p4-people-stat-tiles)
+- With people on file the page opens on a hero: the names in plan order ("Ana, Bo and Cy"; the unnamed first adult "You"),
+  then `retiringSentence(adults)` and `planSentence(horizonYears, last)` (both exported from view.js, words only): who
+  retires when, soonest first, from compute's `retirementDate`, `retired` and `retirementAge` ("Bo retires in 2050 and Ana in
+  2055.", "Ruth is retired; Sam retires in 2027, at 70."; an adult with no birth date is left out, every adult retired says
+  only the plan sentence), then "The plan lasts N years, until <the adult whose planEndDate is last> is <planEndAge> in
+  <year>." One filled "Check what comes in ›" (no income on file: "Add what comes in ›") leads to Income.
+- The three tiles moved, words unchanged, into one shut "3 more numbers" part (core/ui/more.js, body drawn at once) under the
+  Household card; the third tile's line is now "until Ana is 95" (the same adult as the lede): "plan age" left the page.
+  Opening it writes nothing (module test "S11").
+- Empty: the lede is "Add yourself first, then a partner and anyone who depends on you; birth dates set the ages the plan
+  uses."; the birth-date box's help says what the ages are for. No compute change. Tests: tests/va-a4-people-cards.test.mjs.

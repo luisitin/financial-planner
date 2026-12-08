@@ -47,7 +47,8 @@ export function render(page, ctx) {
 
   // the answer: the score and its sentence, per person; then the one lever (not before there is a score)
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, headlineOf(d)),
+    // the empty page asks its question (va-a4, p4-credit-score-empty); headlineOf stays as it is (Credit cards reads it)
+    ui.h("h1", {}, d.empty ? "What is your credit score?" : headlineOf(d)),
     d.empty ? ui.h("p", { class: "lede" }, emptySentence()) : d.shown.flatMap((s) => [ui.h("p", { class: "lede cs-lede" }, sentenceOf(s, d)), staleSentence(s, d) ? ui.h("p", { class: "cs-lede" }, staleSentence(s, d)) : null]),
     d.empty ? null : ui.h("p", { class: "cs-lever" }, leverSentence(d.lever, cur))));
   if (just?.part === "add") { const u = pendingUndo; root.append(ui.notice("ok", just.text, u ? { undo: u, undone: (r) => { pending = { part: "add", text: ui.undoneWords(r, "Undone: the score is as it was.") }; } } : {})); }
@@ -61,23 +62,26 @@ export function render(page, ctx) {
     const fields = [
       // no `whole`: the kit would say "Use a whole number, like 12." for 712.5 (12 is not a score); Save says it below instead
       { key: "score", label: "Score", type: "number", min: SCALE.min, max: SCALE.max, required: true, placeholder: "e.g. 712", missing: "Type the score, a whole number from 300 to 850.", help: "Scores run from 300 to 850." },
-      { key: "date", label: "The day you saw it", type: "date", required: true, max: "today" },
+      // one box on the first view (va-a4, p4-credit-score-empty): the day (today unless changed) and the kind wait under
+      // "More details (optional)"; a box in a shut part is never an empty required one, so a blank day saves as today
+      { key: "date", label: "The day you saw it", type: "date", required: false, more: true, max: "today" },
       adults.length > 1 ? { key: "personId", label: "Whose", type: "select", options: adults.map((a) => ({ value: a.id, label: isYou(a.name) ? "You" : a.name })) } : null,
-      { key: "model", label: "Which kind", type: "select", options: ["fico", "vantage", "unsure"].map((m) => ({ value: m, label: MODEL_LABELS[m] })), help: "Your app names it, like FICO Score 8 or VantageScore 3.0." },
+      { key: "model", label: "Which kind", type: "select", options: ["fico", "vantage", "unsure"].map((m) => ({ value: m, label: MODEL_LABELS[m] })), help: "Your app names it, like FICO Score 8 or VantageScore 3.0.", more: true },
     ].filter(Boolean);
     const values = { date: today, personId: adults[0].id, model: last?.model ?? "unsure" };
     const form = ui.form(fields, values, (v) => {
       const box = (k) => form.querySelector?.(`[name="${k}"]`);
       if (!Number.isInteger(v.score) || v.score < SCALE.min || v.score > SCALE.max) return ui.fieldError(box("score"), "Type a whole score from 300 to 850.");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v.date ?? ""))) return ui.fieldError(box("date"), "Type the day you saw it.");
-      const entry = { id: ui.uid(), personId: adults.length > 1 ? (v.personId ?? adults[0].id) : adults[0].id, date: v.date, score: v.score, model: v.model || "unsure" };
+      const day = v.date || today;   // left blank: the day it is typed
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) return ui.fieldError(box("date"), "Type the day you saw it.");
+      const entry = { id: ui.uid(), personId: adults.length > 1 ? (v.personId ?? adults[0].id) : adults[0].id, date: day, score: v.score, model: v.model || "unsure" };
       const q = structuredClone(plan);
       if (!saveScore(q, entry)) return false;
       const after = compute(q, { today });
       const s = after.people.flatMap((p) => p.scores).find((x) => x.personId === entry.personId && x.date === entry.date);
       pending = { part: "add", text: savedSentence(after, s) };
       store.update((draft) => { saveScore(draft, entry); });
-    }, { submitLabel: "Save", onCancel: withCancel ? () => { holder.replaceChildren(addButton()); } : undefined });
+    }, { submitLabel: "Save", moreHeld: false, onCancel: withCancel ? () => { holder.replaceChildren(addButton()); } : undefined });
     holder.replaceChildren(ui.h("section", { class: "card" }, withCancel ? ui.h("h2", {}, "Add a newer score") : null, form));
   };
   // a saved score can be put right or taken off, with Undo (d2-P11: a typing slip stayed on the page for good)
@@ -129,7 +133,7 @@ export function render(page, ctx) {
   // (before a score, one row: the empty page keeps to its hundred words)
   const deeper = links(ctx, [
     !d.empty && { href: "#/debt/credit-cards", ask: "Which card should I pay first?", says: "Credit cards" },
-    { href: "#/debt/ratios", ask: "What would a lender see?", says: d.empty ? null : "What lenders see" },
+    { href: "#/debt/ratios", ask: "What would a lender see?", says: ctx.modules?.get?.("debt/ratios")?.title ?? "What lenders see" },
   ].filter(Boolean));
   if (deeper) root.append(deeper);
 

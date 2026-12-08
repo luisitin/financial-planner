@@ -2,11 +2,12 @@
 // and the household's tax filing status and state.
 import { compute, ROLES, FILING_STATUSES, US_STATES, tiedTo, removePerson } from "./compute.js";
 import { isYou, nameIn, NameIn, nameOf, verbFor, selfOf } from "../../../core/words.js";
+import { part } from "../../../core/ui/more.js";
 
 const FIELDS = (assumptions) => [
   { key: "name", label: "Name", type: "text", required: true, placeholder: "e.g. Ana" },
   { key: "role", label: "Who is this", type: "select", options: Object.entries(ROLES).map(([value, r]) => ({ value, label: r.label })) },
-  { key: "birthDate", label: "Birth date", type: "date", help: "sets the ages the plan uses" },
+  { key: "birthDate", label: "Birth date", type: "date", help: "sets the ages the plan uses for retirement, insurance and how long the money needs to last" },
   { key: "retirementAge", label: "Retirement age", type: "number", min: 18, max: 100, step: "1", help: `leave blank to use the plan's assumption (${assumptions.retirementAge ?? 65})` },
   { key: "lifeExpectancy", label: "Plan to age", type: "number", min: 18, max: 120, step: "1", help: `how long the money must last; leave blank for ${assumptions.planEndAge ?? 95}` },
 ];
@@ -42,20 +43,30 @@ export function render(root, ctx) {
     host.append(n);
   };
 
+  let numbers = null;   // the three tiles, one shut part under the Household card (va-a4, p4-people-stat-tiles)
   if (d.count === 0) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "Who is in this plan?"),
-      ui.h("p", { class: "lede" }, "Add yourself first, then a partner and anyone who depends on you. Birth dates set the ages the plan uses for retirement, insurance and how long the money needs to last."),
+      ui.h("p", { class: "lede" }, "Add yourself first, then a partner and anyone who depends on you; birth dates set the ages the plan uses."),
       ui.h("p", { class: "muted small" }, "Only a name and a role are required. You can fill in the rest later."),
     ));
   } else {
+    // the answer first (va-a4, p4-people-stat-tiles): who is in the plan, who retires when, how long the plan lasts; every
+    // figure from compute. The adult whose plan ends last is the one the plan must last for.
+    const adults = d.people.filter((p) => p.role !== "dependent");
+    const last = adults.filter((p) => p.planEndDate).sort((a, b) => String(b.planEndDate).localeCompare(String(a.planEndDate)))[0] ?? null;
     const me = d.self ?? d.people.find((p) => p.role !== "dependent") ?? d.people[0];
+    const lede = [retiringSentence(adults), planSentence(d.horizonYears, last)].filter(Boolean).join(" ");
+    root.append(ui.h("section", { class: "card accent hero" },
+      ui.h("h1", {}, joined(d.people.map((p, i) => (i === 0 ? NameIn(p.name) : nameIn(p.name))))),
+      lede ? ui.h("p", { class: "lede" }, lede) : null,
+      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, (plan.income ?? []).length ? "Check what comes in ›" : "Add what comes in ›"))));
     // retired by their own word (Get started) with a later age on file: no future "at 71, in 2027" under "Ruth is retired" (verify 2026-11-07)
-    root.append(ui.card(null, ui.row(
+    numbers = part(ctx, { id: "numbers", kind: "more", n: 3, noun: "numbers", card: true, body: [ui.row(
       ui.stat("People", String(d.count), [d.adults ? `${d.adults} adult${d.adults === 1 ? "" : "s"}` : null, d.dependents ? `${d.dependents} dependent${d.dependents === 1 ? "" : "s"}` : null].filter(Boolean).join(", ") || " "),
       me && me.yearsToRetirement !== null ? ui.stat(me.retired ? `${NameIn(me.name)} ${verbFor(me.name, "is", "are")} retired` : `Years until ${nameIn(me.name)} ${verbFor(me.name, "retires", "retire")}`, me.retired ? "now" : String(me.yearsToRetirement), me.retirementDate && !(me.retired && me.age !== null && me.age < me.retirementAge) ? `at ${me.retirementAge}, in ${me.retirementDate.slice(0, 4)}` : null) : null,
-      d.horizonYears !== null ? ui.stat("The plan must last", `${d.horizonYears} years`, "until the last adult reaches their plan age") : null,
-    )));
+      d.horizonYears !== null ? ui.stat("The plan must last", `${d.horizonYears} years`, last && last.planEndAge !== null ? `until ${nameIn(last.name)} ${verbFor(last.name, "is", "are")} ${last.planEndAge}` : " ") : null,
+    )] });
   }
   for (const w of d.warnings) {
     if (w.includes("Change it")) {
@@ -195,6 +206,7 @@ export function render(root, ctx) {
   host.append(peopleOut, formHost);
   if (focusAge) { const box = formHost.querySelector('input[name="retirementAge"]'); if (box) { try { box.focus({ preventScroll: true }); } catch { } ui.reveal?.(box, { block: "nearest" }); } }
   if (host === formCard) root.append(formCard);
+  if (numbers) root.append(numbers);
 
   const filing = ui.select(Object.entries(FILING_STATUSES).map(([value, label]) => ({ value, label })), d.filingStatus, { onChange: (e) => { pending = { card: "taxes", text: "Saved." }; store.update((p) => { p.household = p.household ?? { people: [], filingStatus: "single", state: "" }; p.household.filingStatus = e.target.value; }); } });
   const state = ui.select([{ value: "", label: "Choose a state" }, ...US_STATES.map((s) => ({ value: s, label: s }))], d.state, { onChange: (e) => { pending = { card: "taxes", text: "Saved." }; store.update((p) => { p.household = p.household ?? { people: [], filingStatus: "single", state: "" }; p.household.state = e.target.value; }); } });
@@ -207,6 +219,27 @@ export function render(root, ctx) {
   taxCard.id = "taxes";
   if (pending?.card === "taxes") flash(taxOut);
   root.append(taxCard);
+}
+
+/** "A", "A and B", "A, B and C". */
+const joined = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+/** Who retires when, soonest first, from compute's own fields; the adults with no birth date are left out; null when every
+ * adult is retired or none has a birth date. "Bo retires in 2050 and Ana in 2055." / "Ruth is retired; Sam retires in 2027, at 70." */
+export function retiringSentence(adults) {
+  const dated = (adults ?? []).filter((p) => p.retirementDate);
+  const done = dated.filter((p) => p.retired), ahead = dated.filter((p) => !p.retired).sort((a, b) => String(a.retirementDate).localeCompare(String(b.retirementDate)));
+  if (!ahead.length) return null;
+  const yr = (p) => String(p.retirementDate).slice(0, 4);
+  const said = (p, start) => `${start ? NameIn(p.name) : nameIn(p.name)} ${verbFor(p.name, "retires", "retire")} in ${yr(p)}`;
+  const rest = ahead.length === 1 ? `${said(ahead[0], !done.length)}, at ${ahead[0].retirementAge}.`
+    : `${joined([said(ahead[0], !done.length), ...ahead.slice(1).map((p) => `${nameIn(p.name)} in ${yr(p)}`)])}.`;
+  if (!done.length) return rest;
+  return `${NameIn(done[0].name)}${done.slice(1).map((p) => ` and ${nameIn(p.name)}`).join("")} ${done.length > 1 || isYou(done[0].name) ? "are" : "is"} retired; ${rest}`;
+}
+/** "The plan lasts 59 years, until Ana is 95 in 2085." for the adult whose plan ends last; null without a horizon. */
+export function planSentence(years, last) {
+  if (years === null || years === undefined || !last || last.planEndAge === null || last.planEndAge === undefined || !last.planEndDate) return null;
+  return `The plan lasts ${years} years, until ${nameIn(last.name)} ${verbFor(last.name, "is", "are")} ${last.planEndAge} in ${String(last.planEndDate).slice(0, 4)}.`;
 }
 
 /** Whole years from an ISO birth date to today; null without a date. */

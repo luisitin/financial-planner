@@ -78,7 +78,7 @@ Simple first (`docs/OPTIONAL.md`), one sentence per case (R5), each with a test:
 
 | case | headline (`h1`) | under it |
 |---|---|---|
-| no score yet | "Your credit score" | "Type your score and the date you saw it. Your bank or card app often shows it for free." and the form, open: Score, The day you saw it, Whose (only with two adults), Which kind (FICO / VantageScore / Not sure); one filled button, Save |
+| no score yet | "What is your credit score?" | "Type your score and the date you saw it. Your bank or card app often shows it for free." and the form, open: Score, Whose (only with two adults); The day you saw it (today) and Which kind (FICO / VantageScore / Not sure) under More details (optional); one filled button, Save |
 | FICO | "Ana's score: 712" ("Your score" for the unnamed first adult) | "Seen November 2, 2026: good on FICO's scale (670 to 739)." |
 | VantageScore | as above | "Seen November 2, 2026: VantageScore calls 661 to 780 prime, lower rates than near prime." |
 | Not sure | as above | "Seen November 2, 2026. Your app names the kind of score (FICO or VantageScore): pick it with your next score to see what it means." (no band words) |
@@ -156,3 +156,10 @@ not heavy over the four fixtures (Diagnostics' and Settings' file size and Expor
 - The three freeze ticks sit on one row under "Frozen at" (scoped .cs-ticks; each box's spoken name is "Frozen at Equifax"),
   and the part says where to freeze: equifax.com, experian.com/freeze, transunion.com/credit-freeze (the companies' own sites).
 - "More on this" also before a score (one row then, the empty page keeps to its hundred words).
+
+## One box first (usability batch va, track a4, 2026-11-26; review p4-credit-score-empty)
+- The empty page's headline asks "What is your credit score?" (the view's own words; `headlineOf` in compute.js is unchanged,
+  Credit cards reads it). The add form shows Score (and Whose, with two adults) on the first view; "The day you saw it"
+  (optional now, starting at today, never after today) and "Which kind" (starting at the last kind, else Not sure) wait under
+  "More details (optional)", which these page defaults do not open (`moreHeld: false`). A blank day saves as today.
+- The "More on this" row to What lenders see always names it, before a score too. Tests: tests/va-a4-people-cards.test.mjs.

@@ -166,3 +166,50 @@ test("the first adult left unnamed (\"Me\") and \"My spouse\": warnings and Soci
   const q = withBoExtras(); q.household.people.find((x) => x.id === "p-bo").name = "My spouse";
   assert.deepEqual(removePerson(q, "p-bo", { keep: true }).removed, ["Your spouse's Social Security"]);
 });
+
+// ---- va-a4 (p4-people-stat-tiles): the answer first, the three tiles one shut part under Household
+test("S11: opening the 3 more numbers part writes nothing; a save changes only the people, and the part comes back shut", async () => {
+  const { renderPage, FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
+  if (!Object.getOwnPropertyDescriptor(FakeElement.prototype, "lastElementChild")) Object.defineProperty(FakeElement.prototype, "lastElementChild", { configurable: true, get() { return this.children.at(-1) ?? null; } });
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const T = "2026-11-13";
+  const plan = familyPlan(T), before = JSON.stringify(plan);
+  const r = await renderPage(new URL("./view.js", import.meta.url).href, plan, T, { route: { rest: [], query: {} } });
+  const part = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "numbers");
+  assert.ok(part && !part.hasAttribute("open"), "shut on the first view");
+  part.setAttribute("open", ""); part.dispatch?.("toggle");
+  assert.equal(r.saved.length, 0); assert.equal(JSON.stringify(plan), before);
+  // a save (the add form): one store.update, only household.people changes
+  const add = r.root.all().find((e) => e.tagName === "BUTTON" && /\+ Add another person/.test(e.textContent ?? ""));
+  add.dispatch?.("click");
+  const form = r.root.querySelector("form");
+  form.querySelector('[name="name"]').value = "Di";
+  form.reset = () => {};   // the stand-in form has no reset (the kit clears a new person's form after the save)
+  form.dispatch("submit");
+  assert.equal(r.saved.length, 1);
+  const after = r.saved[0];
+  assert.equal(after.household.people.length, 4);
+  const strip = (p) => JSON.stringify({ ...p, household: { ...p.household, people: null } });
+  const was = (await import("../../../core/schema/migrate.js")).migrate(structuredClone(plan));
+  assert.equal(strip(after), strip(was));
+  const again = await renderPage(new URL("./view.js", import.meta.url).href, after, T, { route: { rest: [], query: {} } });
+  const p2 = again.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "numbers");
+  assert.ok(p2 && !p2.hasAttribute("open"), "shut again after the save");
+  assert.match(again.text(), /^Ana, Bo, Cy and Di /);
+});
+
+test("va-a4: retiringSentence and planSentence read compute's own fields, soonest first, 'you' for the unnamed first adult", async () => {
+  const { retiringSentence, planSentence } = await import("./view.js");
+  const A = { name: "Ana", retirementDate: "2055-05-20", retirementAge: 65, retired: false, planEndAge: 95, planEndDate: "2085-05-20" };
+  const B = { name: "Bo", retirementDate: "2050-11-02", retirementAge: 62, retired: false, planEndAge: 95, planEndDate: "2083-11-02" };
+  assert.equal(retiringSentence([A, B]), "Bo retires in 2050 and Ana in 2055.");
+  assert.equal(retiringSentence([A]), "Ana retires in 2055, at 65.");
+  assert.equal(retiringSentence([{ ...A, retired: true }, B]), "Ana is retired; Bo retires in 2050, at 62.");
+  assert.equal(retiringSentence([{ ...A, name: "Me", retired: true }, B]), "You are retired; Bo retires in 2050, at 62.");
+  assert.equal(retiringSentence([{ ...A, name: "Me" }]), "You retire in 2055, at 65.");
+  assert.equal(retiringSentence([{ ...A, retired: true }, { ...B, retired: true }]), null, "every adult retired: only the plan sentence");
+  assert.equal(retiringSentence([{ ...A, retirementDate: null }]), null, "no birth date: left out");
+  assert.equal(planSentence(59, A), "The plan lasts 59 years, until Ana is 95 in 2085.");
+  assert.equal(planSentence(59, { ...A, name: "" }), "The plan lasts 59 years, until you are 95 in 2085.");
+  assert.equal(planSentence(null, A), null);
+});

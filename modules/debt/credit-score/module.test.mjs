@@ -291,13 +291,16 @@ const words = (s) => s.split(/\s+/).filter(Boolean).length;
 const shutAround = (e) => { for (let x = e.parentNode; x; x = x.parentNode) if (x.tagName === "DETAILS" && !x.hasAttribute("open")) return true; return false; };
 const filled = (root) => root.querySelectorAll("button").filter((b) => b.getAttribute("type") !== "button" || !/secondary|chip/.test(b.className)).filter((b) => !/secondary|chip|notice-action/.test(b.className)).concat(root.querySelectorAll("a").filter((a) => /^btn$|^btn /.test(a.className) && !/secondary/.test(a.className))).filter((b) => !shutAround(b));
 
-test("gap #18, test 5: the empty page: one sentence, the form with its four boxes, one filled button, nothing made up", async () => {
+// va-a4 (p4-credit-score-empty): the empty page asks its question, and its form shows the score (and whose) first, the day and
+// the kind under More details (optional); new words only
+test("gap #18, test 5: the empty page: one sentence, the form with its four boxes (two folded), one filled button, nothing made up", async () => {
   const { root, first, parts } = await draw(familyPlan(T));
-  assert.match(first, /^Your credit score Type your score and the date you saw it\. Your bank or card app often shows it for free\./);
+  assert.match(first, /^What is your credit score\? Type your score and the date you saw it\. Your bank or card app often shows it for free\./);
   const form = root.querySelector("form");
   assert.ok(form, "the form is open while there is no score");
   const boxes = form.all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName));
-  assert.deepEqual(boxes.map((b) => b.getAttribute("name")), ["score", "date", "personId", "model"], "score, date, whose, which kind");
+  assert.deepEqual(boxes.map((b) => b.getAttribute("name")), ["score", "personId", "date", "model"], "score, whose, then the day and the kind folded");
+  assert.deepEqual(boxes.filter((b) => !shutAround(b)).map((b) => b.getAttribute("name")), ["score", "personId"], "the day and the kind under a shut More details (optional)");
   assert.ok(boxes.length <= 5);
   assert.equal(filled(root).length, 1, filled(root).map((b) => b.textContent).join(" | "));
   assert.ok(!/\$/.test(first), "no money figure before a score");
@@ -310,6 +313,7 @@ test("gap #18, test 5: the empty page: one sentence, the form with its four boxe
   const one = familyPlan(T); one.household.people = [one.household.people[0]];
   const o = await draw(one);
   assert.deepEqual(o.root.querySelector("form").all().filter((e) => ["INPUT", "SELECT"].includes(e.tagName)).map((b) => b.getAttribute("name")), ["score", "date", "model"]);
+  assert.deepEqual(o.root.querySelector("form").all().filter((e) => ["INPUT", "SELECT"].includes(e.tagName) && !shutAround(e)).map((b) => b.getAttribute("name")), ["score"], "one box on the first view (va-a4)");
 });
 
 test("the first view with a score: the score and its sentence, the lever, + Add a newer score; the rest one tap away", async () => {

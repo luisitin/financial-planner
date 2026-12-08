@@ -201,3 +201,11 @@ and figure is where it was or in a part.
 The 0% part's status says it is an example ("example: 15 months") until an offer is typed; a rate is said as typed with its
 word ("29% interest"); "Open my payoff plan" and "+ Add another card" share one row; the cards' own folds keep no status (none
 on any, so the first view keeps its counts).
+
+## Said once; the next step filled (usability batch va, track a4, 2026-11-26; review p4-credit-cards-repeats)
+- Each card's line reads "If you pay only the minimum: about ..." / "If you pay only what most banks ask: about ..."; the
+  reason it is a range is said once, in the foot: "Banks ask for the month's interest plus about 1% of what you owe (at
+  least $25 to $40), and that gets smaller as you owe less, so the time is a range. ..."
+- "Open my payoff plan" is filled (the page's next step, kit j66), still in one row with the outlined "+ Add another card".
+- The "More on this" row "What is my credit score?" names the page it opens, "Your credit score" (its menu title), and with a
+  score kept "Your score: 712 · Your credit score" (kit j84). No compute change. Tests: tests/va-a4-people-cards.test.mjs.
