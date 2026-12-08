@@ -95,6 +95,12 @@ test("(b) Risk says \"A typical mix\" only while the plan's share is the usual o
   const d = riskCompute(migrate(familyPlan(T)), { today: T });
   assert.equal(RK.heroMix(d, migrate(familyPlan(T))).label, "A typical mix");
   assert.equal(d.main.label, "Your plan's mix", "compute's own label is unchanged");
+  // the note under the first card says the same (it said "your plan's mix" one line under "A typical mix")
+  const note = d.notes.find((n) => n.startsWith("No holdings yet"));
+  assert.equal(RK.noteWords(note, d, migrate(familyPlan(T))), "No holdings yet: the figures use a typical mix and the balances of your investment accounts.");
+  assert.match(textOf(F.root), /No holdings yet: the figures use a typical mix and the balances/);
+  const d60 = riskCompute(migrate(p), { today: T });
+  assert.match(RK.noteWords(d60.notes.find((n) => n.startsWith("No holdings yet")), d60, migrate(p)), /use your plan's mix \(the stock share set on the Will the money last\? page\)/);
 });
 
 test("(b) Risk's \"How this is worked out\" first tells the headline's bad year from a losing year", () => {

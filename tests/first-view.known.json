@@ -44,7 +44,7 @@
   "investments/backtest": {"plan":{"words":170,"figs":12},"empty":{"words":140,"figs":8}},
   "investments/glide-path": {"empty":{"words":110,"figs":2}},
   "investments/limits": {"plan":{"words":280,"figs":23},"checks":{"S17":6,"S18":2}},
-  "investments/risk": {"plan":{"words":170},"empty":{"words":160,"figs":5,"tiles":3}},
+  "investments/risk": {"empty":{"words":150,"figs":5,"tiles":3}},
   "overview/alerts": {"plan":{"words":270}},
   "overview/benchmarks": {"plan":{"words":210,"figs":15}},
   "overview/dashboard": {"plan":{"figs":10}},

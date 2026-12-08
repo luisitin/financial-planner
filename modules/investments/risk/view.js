@@ -92,6 +92,11 @@ export function heroMix(d, plan) {
   const m = d.main;
   return m.label === "Your plan's mix" && d.targetSource !== "own" && planIsTypical(plan) ? { ...m, label: "A typical mix" } : m;
 }
+/** noteWords(n, d, plan) -> a note as shown: while the headline says "A typical mix", the no-holdings note says it too
+ *  (it used to say "your plan's mix" one line under "A typical mix"). Words only; compute's own text is unchanged. */
+export function noteWords(n, d, plan) {
+  return heroMix(d, plan).label === "A typical mix" ? n.replace("your plan's mix (the stock share set on the Will the money last? page)", "a typical mix") : n;
+}
 /** heroAct(d, plan) -> { href, label }: the one filled button in the first card (S18): with money, set (or change) the
  *  mix you aim for; with none, the first step of every investment page (holdings/first.js). */
 export function heroAct(d, plan) {
@@ -155,7 +160,7 @@ export function render(root, ctx) {
     const go = unsortedGo(unsorted);
     root.append(ui.notice("info", [ui.h("span", {}, `${unsortedSentence(unsorted, unknownRow.value, money)} `), ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]));
   }
-  for (const n of d.notes) root.append(ui.notice(n.includes("Retirement is") ? "warn" : "info", n));
+  for (const n of d.notes) root.append(ui.notice(n.includes("Retirement is") ? "warn" : "info", noteWords(n, d, plan)));
   root.append(ui.card(null, ui.row(
     ui.stat("Average year", fmt.pct(m.mean, 1), "since 1871, before fees"),
     ui.stat("Ups and downs", fmt.pct(m.stdev, 0), "typical swing in a year"),
