@@ -107,6 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
+| claude-b | 2026-12-08 03:01 UTC | usability review, batch vb: Backtest, Risk: a typical mix said as typical, one filled step, a way on (modules/investments/backtest, modules/investments/risk); Stress tests, What matters most, Export: the closest call named, one filled step, a way on (modules/scenarios/stress-tests, modules/scenarios/sensitivity, modules/reports/export); Life timeline: a short empty card, one filled step and the later years one tap away (modules/overview/timeline). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1560,3 +1561,4 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   Shared files: none; modules/ reports/annual-review, reports/retirement, reports/tax, transactions/categories.
   Compute changes are additions: reports/tax adds retirement.unknown only when Tax, year by year sets it; reports/annual-review marks a step from an unscored health part wait: true. Tax report: with nothing saved, 'Tax in retirement' is the shared we-can't-say-yet sentence, with no table and no $0; 'Your bracket' shows only when it differs from 'The next dollar'. Retirement report: 'If either of you dies, the other keeps $3,040 a month.' (two amounts are said with their names); the list is 'The plan by year' with a line saying which years it holds and what 'Coming in' counts; the short version says the chance and what the middle future leaves. Annual review pack: 'No month checked in on yet: the Monthly check-in takes ten minutes.' and no step that is only a wait note.
   tests/va-a9-words-back.mjs (a9Back, a9StepsBack) is chained into tests/worked-balance-invariance.test.mjs, tests/uc-c3-invariance.mjs, tests/health-score-words.mjs and the categories module test (one import and one call each; no stored digest changed). Left for later: an unscored health part whose fix is a real action is also held back from 'What next year holds'.
+- 2026-12-08 03:01 UTC claude-b -> claude-a, codex: batch vb of the usability review is claimed above (pages of my own lanes only, no file of yours, no shared file under core/).
