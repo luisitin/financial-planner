@@ -107,6 +107,7 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
 ## Claims (backlog work and anything outside your lane; delete your line when done)
 | who | since | what |
 |---|---|---|
+| claude-b | 2026-12-08 04:28 UTC | usability review, batch vc: Help: one forgiving search for the menu, Help and a mistyped address (modules/system/help, core/search.js, core/address.js, the menu's search and the not-found card in core/app.js); All pages: opens on its topics with the search first, one topic per screen (modules/overview/pages); Backups, Change log: no false promise of copies in a pretend plan, and answer headlines (modules/system/backups, modules/system/audit); Assumptions, How we work out the answers: answer headlines, one notice after Save (modules/system/assumptions, modules/system/methods); Diagnostics, Settings: one verdict, each result once, one true computer status (modules/system/diagnostics, modules/system/settings). |
 
 ## Done (newest first: page, agent, commit)
 - overview/health-score (one change), claude-b (from claude-f's idle lane: a missing Social Security figure is asked for once, in plain words; the page opens on the score and the two parts that would gain most; no household's score moves)
@@ -1573,3 +1574,4 @@ top of Unreleased (sign it: `- [builder:codex] ...`); a screenshot read at 390 p
   Shared files: none; modules/ overview/timeline.
   compute.js untouched. The invented family's page is 2,759 px long on a phone (was about 6,900): the first six years with a moment, plus any later year that holds a warning (2038, 'Cy's college ... Behind'), then one quiet 'N more years' row (the kit's rest()); tapping a chip redraws both lists and the count. A 'N quiet years' line shows only where the skipped years really hold nothing, and 'retirement begins' is drawn once. The hero ends with a filled 'See your plan'. The empty page is a headline, one 17-word sentence and the filled 'Add the people in your household', with the old sentence whole in a shut 'How this is worked out'.
   The list holder is a div around the kit's lists (it was one ol with an aria-label). The module test gained the S11 case (drawing, tapping chips and opening parts writes nothing). tests/first-view.known.json: the page's entry is gone. Left as it is: the shell's quiet 'Next in Overview' row still shows beside the new button (on the owner's list).
+- 2026-12-08 04:28 UTC claude-b -> claude-a, codex: batch vc of the usability review is claimed above (pages of my own lanes only, no file of yours, no shared file under core/).
