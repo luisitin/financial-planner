@@ -52,7 +52,7 @@ export function render(page, ctx) {
     // so none takes a capital it does not have
     const From = listOf(d.floorFrom ?? []) || "income";
     const ask = "Got a quote? Type its two numbers below.";
-    if (d.floorNow >= 1) return [`All your spending ${when} is paid by ${From}`, `${d.floorNow >= 1.005 ? `They bring in more than you spend (${share} of it)` : `That is ${share} of it`}${isNow ? "" : ", in your first year retired"}. Got a quote anyway? Type its two numbers below.`];   // (over 100%: "That is 201% of it" read as a mistake)
+    if (d.floorNow >= 1) return [`All your spending ${when} is paid by ${From}`, `${d.floorNow >= 1.005 ? `That comes to more than you spend (${share} of it)` : `That is ${share} of it`}${isNow ? "" : ", in your first year retired"}. Got a quote anyway? Type its two numbers below.`];   // (over 100%: "That is 201% of it" read as a mistake)
     if (d.floorNow > 0) {
       const lead = share === "100%" ? "Almost all of your spending" : d.floorNow < 0.005 ? "Less than 1% of your spending" : `${share} of your spending`;
       return [`${lead} ${when} is paid by ${From}`, `${isNow ? "" : "That is your first year retired. "}An annuity turns savings into a monthly payment for life, so more is paid whatever markets do. ${ask}`];
