@@ -1,7 +1,7 @@
-// modules/system/methods/view.js -- DOM only. One sentence, then a short list of topics; each opens where it is to the
+// modules/system/methods/view.js -- DOM only. A headline and one line, then a short list of questions; each opens where it is to the
 // method in plain words, the main sources with the day each was read, and the pages that use it. Nothing to type and
 // nothing to save: opening or shutting a row changes nothing.
-import { compute, NEW_TAB } from "./compute.js";
+import { compute, NEW_TAB, HEAD, LEDE } from "./compute.js";
 import { part, links } from "../../../core/ui/more.js";
 
 const STYLE = `
@@ -28,8 +28,8 @@ export function render(page, ctx) {
     return m && (ctx.isReady ? ctx.isReady(m) : m.status !== "planned") && (ctx.features?.enabled?.(m) ?? true) && (ctx.shown ? ctx.shown(m) : true) ? m : null;
   };
 
-  root.append(h("section", { class: "card accent hero" }, h("h1", {}, "How we work out the answers"),
-    h("p", { class: "lede" }, d.intro), h("p", { class: "muted small" }, d.promise)));
+  // the answer as the headline, one line under it (usability review 2026-11-26, p13-methods-answer: it was a promise)
+  root.append(h("section", { class: "card accent hero" }, h("h1", {}, HEAD), h("p", { class: "lede" }, LEDE)));
 
   const body = (t) => {
     const pages = t.pages.map((k) => ({ k, m: offered(k) })).filter((x) => x.m);
@@ -43,13 +43,13 @@ export function render(page, ctx) {
       pages.length ? h("div", { class: "chips mt-pages" }, pages.map((x) => h("a", { class: "chip", href: `#/${x.k}` }, x.m.title))) : null,
     ];
   };
-  root.append(h("section", { class: "card" }, h("h2", {}, "Pick a topic"),
-    h("div", { class: "folds" }, d.topics.map((t) => part(ctx, { id: t.id, kind: "item", title: t.topic, says: t.status, body: body(t) })))));
+  root.append(h("section", { class: "card" }, h("h2", {}, "Pick a question"),
+    h("div", { class: "folds" }, d.topics.map((t) => part(ctx, { id: t.id, kind: "item", title: t.ask ?? t.topic, says: t.status, body: body(t) })))));
 
   const more = links(ctx, [
-    offered("overview/guesses") && { href: "#/overview/guesses", ask: "Which figures are guesses?" },
-    offered("system/assumptions") && { href: "#/system/assumptions", ask: "What does the plan assume?" },
-    offered("ai/glossary") && { href: "#/ai/glossary", ask: "What does a word mean?" },
+    offered("overview/guesses") && { href: "#/overview/guesses", ask: "Which figures are guesses?", says: "Our guesses for you" },
+    offered("system/assumptions") && { href: "#/system/assumptions", ask: "What does the plan assume?", says: "Assumptions" },
+    offered("ai/glossary") && { href: "#/ai/glossary", ask: "What does a word mean?", says: "Glossary" },
   ]);
   if (more) root.append(more);
 }

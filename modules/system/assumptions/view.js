@@ -2,11 +2,11 @@
 // first, the other eight one tap away), a plain line under each field, the sources in one fold at the end, a "reviewed" status
 // and a reset.
 // Layout and wording per docs/DESIGN_LOG.md 2026-09-15 (Assumptions round 17).
-import { compute, assumptionsSentence, pctPlain, ASSUMPTIONS, RETURN_PRESETS, INFLATION_PRESETS, HOPEFUL_MAX, HOPEFUL_WORDS, FORECAST_LINE, FORECAST_SOURCE, saveAssumptions,
+import { compute, assumptionsHead, assumptionsLede, pctPlain, ASSUMPTIONS, RETURN_PRESETS, INFLATION_PRESETS, HOPEFUL_MAX, HOPEFUL_WORDS, FORECAST_LINE, FORECAST_SOURCE, saveAssumptions,
   HEALTH_PRESETS, HEALTH_GROWTH_MAX, HEALTH_SOURCE, HEALTH_SOURCE_LINE, healthGrowthOf, healthPoints, healthSays, healthGapPoints, healthHighWords, saveHealthGrowth } from "./compute.js";
 // health costs that rise faster than prices (gap design #10): what the choice does to this plan, one sentence per case
 import { healthEffect, healthEffectWords } from "./health.js";
-import { part, parts, choice } from "../../../core/ui/more.js";
+import { part, parts, choice, links } from "../../../core/ui/more.js";
 // the retirement answer before and after a save (owner's request 2026-11-11, spec L5): one projection at average markets, the
 // verdict Will the money last? shows, in the words Contributions uses after a save
 import { answerOf, answerChangeWords } from "../../retirement/levers.js";
@@ -14,7 +14,8 @@ import { answerOf, answerChangeWords } from "../../retirement/levers.js";
 // One plain sentence per field; the full sourcing from compute.js goes in the fold below.
 const PLAIN = {
   inflation: "How fast prices rise.",
-  returnStocks: "Before inflation; ours is the middle figure, which leaves room for fees and bad decades.",
+  // the why is the chip's "Middle 7% (ours)" and the sources part (usability review 2026-11-26, vc-c4: it paid for "More on this")
+  returnStocks: "Before inflation.",
   returnBonds: "Before inflation.",
   returnCash: "Savings and money-market accounts; roughly keeps pace with prices over time.",
   stdevStocks: "How far a normal year can land from the average; used by the what-if pages.",
@@ -48,11 +49,11 @@ export function render(root, ctx) {
   let sayNow = null;   // the Save button's words, said again when the notice's tap opens the part
 
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, "Assumptions"),
-    // the answer first, one sentence a person can repeat, from the plan's own numbers (usability review 2026-11-26,
-    // p13-assump-answer: it was two tiles, one of them a zero, and "cash -1.0%"); the "%" on each box says how to type them
-    ui.h("p", { class: "lede" }, assumptionsSentence(d)),
-    ui.h("p", { class: "muted small" }, "Ours are middle-of-the-road figures; change any you want to try."),
+    // the answer first, from the plan's own numbers (usability review 2026-11-26, p13-assump-answer: it was two tiles, one of
+    // them a zero, and "cash -1.0%"; then the page's name over a two-sentence lede): the headline says what the plan takes, the
+    // lede what is left after prices, how many are the person's own, and that ours are middle-of-the-road figures
+    ui.h("h1", {}, assumptionsHead(d)),
+    ui.h("p", { class: "lede" }, assumptionsLede(d)),
   ));
 
   // Review status as a notice, not a tile; right after a save its own notice says it (the shell repeats the first new green
@@ -63,9 +64,6 @@ export function render(root, ctx) {
   // one plain sentence and, when they are due a look, the tap that opens them (usability review 2026-11-26, p13-assump-banner:
   // it explained how saving works); the tap only opens the part, it writes nothing
   const openRest = { label: "Open all the numbers", run: () => { if (!moreFold) return; moreFold.open = true; sayNow?.(); moreFold.scrollIntoView?.({ block: "start", behavior: "smooth" }); } };
-  if (!d.reviewedAt) root.append(ui.notice("warn", "You have not looked the other numbers over yet.", { action: openRest }));
-  else if (d.stale) root.append(ui.notice("warn", `You last looked these numbers over on ${fmt.date(d.reviewedAt)}, more than a year ago.`, { action: openRest }));
-  else if (!justSaved) root.append(ui.notice("ok", `Looked over on ${fmt.date(d.reviewedAt)}.`));
   const out = ui.h("div");
   const money = (n) => fmt.money(n, plan.meta.currency);
   if (pending) {
@@ -80,7 +78,14 @@ export function render(root, ctx) {
     if (!w && !said.undo) setTimeout(() => n.remove(), 4000);
     pending = null;
   }
-  root.append(out);
+  // right after a save its green line comes first and the owner's review notice, unchanged, under it (usability review
+  // 2026-11-26, p13-assump-answer: the amber line above "Saved: ..." read as if the save did not count); on every other draw
+  // the notice is where it always was
+  if (justSaved) root.append(out);
+  if (!d.reviewedAt) root.append(ui.notice("warn", "You have not looked the other numbers over yet.", { action: openRest }));
+  else if (d.stale) root.append(ui.notice("warn", `You last looked these numbers over on ${fmt.date(d.reviewedAt)}, more than a year ago.`, { action: openRest }));
+  else if (!justSaved) root.append(ui.notice("ok", `Looked over on ${fmt.date(d.reviewedAt)}.`));
+  if (!justSaved) root.append(out);
 
   // (the hopeful-return line is said under the stock box itself, where the figure is typed)
   for (const w of d.warnings) if (!w.includes(HOPEFUL_WORDS)) root.append(ui.notice("warn", w));
@@ -95,7 +100,7 @@ export function render(root, ctx) {
   // the retirement answer now, kept for the notice after a save that changes a figure
   const answerNow = () => { try { return answerOf(plan, { today: fmt.today() }); } catch { return null; } };
   // what a save changed, in the notice (the final review F3: "Saved." while the box on screen still read 7, the change made under
-  // the closed "All the numbers"): "prices rising 3% → 4%"
+  // the closed "All the numbers"): "prices rising from 3% to 4%" (no arrow: usability review 2026-11-26, p13-assump-saved-notice)
   const SHORT = { inflation: "prices rising", returnStocks: "stocks growing", returnBonds: "bonds growing", returnCash: "cash earning", stdevStocks: "how bumpy stocks are", stdevBonds: "how bumpy bonds are", salaryGrowth: "pay raises", retirementAge: "retirement age", planEndAge: "money lasting to age", emergencyMonths: "emergency fund months" };
   const said = (x, n) => (x.kind === "percent" ? `${Number((Number(n) * 100).toFixed(2))}%` : String(n));
   const movedIn = (v) => ASSUMPTIONS.filter((x) => v[x.key] !== null && v[x.key] !== undefined && !Number.isNaN(v[x.key]) && Math.abs(Number(v[x.key]) - values[x.key]) > 1e-9);
@@ -104,7 +109,7 @@ export function render(root, ctx) {
     // saving is reviewing (design log 2026-09-15) when the person had all ten in front of them: with the rest folded, Save saves
     // and leaves the review date alone (they were not looked over)
     const review = !!moreFold?.open || !moreFold;
-    const what = moved.map((x) => `${SHORT[x.key] ?? x.label} ${said(x, values[x.key])} → ${said(x, v[x.key])}`).join(", ");
+    const what = moved.map((x) => `${SHORT[x.key] ?? x.label} from ${said(x, values[x.key])} to ${said(x, v[x.key])}`).join(", ");
     pending = { text: `${review ? "Saved and marked as reviewed" : "Saved"}${what ? `: ${what}` : ""}.`, before: moved.length ? answerNow() : null };
     // compute.js saveAssumptions, the code Will the money last?'s card tries
     store.update((p) => saveAssumptions(p, v, review ? fmt.today() : null));
@@ -222,4 +227,15 @@ export function render(root, ctx) {
       // the figures beside "Health costs rise" (gap design #10)
       ui.h("p", { class: "small" }, ui.h("strong", {}, "Health costs. "), `The plan's default is that they rise with prices. The country's health spending is projected to grow ${pctOf(HEALTH_SOURCE.growth)} a year on average from 2025 to ${HEALTH_SOURCE.shareToYear} against ${pctOf(HEALTH_SOURCE.economy)} for the economy, about ${healthGapPoints()} points a year faster, going from ${pctOf(HEALTH_SOURCE.shareFrom)} of the economy in ${HEALTH_SOURCE.shareFromYear} to ${pctOf(HEALTH_SOURCE.shareTo)} in ${HEALTH_SOURCE.shareToYear} (the actuaries of the Centers for Medicare and Medicaid Services, National Health Expenditure Projections, published June 2026; read ${HEALTH_SOURCE.readOn}). That is the whole country's spending, more people and more care included, not one household's premiums, so "1 point faster" and "2 points faster" are choices to try, not forecasts.`),
   ] }));
+
+  // More on this: two questions, each with the page's name (S17); a page not built, switched off or not offered gets no row
+  const offered = (key) => {
+    const m = ctx.modules?.get?.(key);
+    return m && (ctx.isReady ? ctx.isReady(m) : m.status !== "planned") && (ctx.features?.enabled?.(m) ?? true) && (ctx.shown ? ctx.shown(m) : true) ? m : null;
+  };
+  const more = links(ctx, [
+    offered("retirement/projection") && { href: "#/retirement/projection", ask: "Will the money last?" },
+    offered("overview/guesses") && { href: "#/overview/guesses", ask: "Which figures are guesses?", says: "Our guesses for you" },
+  ]);
+  if (more) root.append(more);
 }

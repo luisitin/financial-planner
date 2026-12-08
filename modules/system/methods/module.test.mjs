@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { compute, dayWords, readWords, sourcesWords, INTRO, PROMISE, NEW_TAB } from "./compute.js";
+import { compute, dayWords, readWords, sourcesWords, INTRO, PROMISE, NEW_TAB, HEAD, LEDE } from "./compute.js";
 import { METHODS } from "./data/methods.js";
 import manifest from "./module.js";
 import { emptyPlan, migrate } from "../../../core/schema/migrate.js";
@@ -228,11 +228,13 @@ function firstView(root) {
 test("the first view: the heading, one sentence, seven shut rows each with its short status, and nothing to fill in or press", () => {
   const { root } = draw();
   const rs = rows(root);
-  assert.deepEqual(rs.map((r) => [textOf(r.querySelector(".fold-title")), textOf(r.querySelector(".fold-status")), r.dataset.kind, isOpen(r)]), METHODS.map((t) => [t.topic, t.status, "item", false]));
+  assert.deepEqual(rs.map((r) => [textOf(r.querySelector(".fold-title")), textOf(r.querySelector(".fold-status")), r.dataset.kind, isOpen(r)]), METHODS.map((t) => [t.ask, t.status, "item", false]));   // each row is its question (vc-c4, p13-methods-rows)
   assert.deepEqual(rs.map((r) => r.dataset.part), METHODS.map((t) => t.id));
   const first = firstView(root);
-  assert.ok(first.startsWith(`How we work out the answers ${INTRO} ${PROMISE} Pick a topic Retirement history since 1928`), first);
-  assert.ok(first.split(/\s+/).length <= 100, `${first.split(/\s+/).length} words on the first view`);
+  assert.ok(first.startsWith(`${HEAD} ${LEDE} Pick a question ${METHODS[0].ask} history since 1928`), first);   // the headline is the answer (vc-c4, p13-methods-answer)
+  // words only, as the first-view check counts them: a row's "›" arrow is not a word (vc-c4: the rows are questions now, at 100 words)
+  const words = first.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
+  assert.ok(words.length <= 100, `${words.length} words on the first view`);
   assert.doesNotMatch(first, /Read [A-Z][a-z]+ \d/, "no source on the first view: they are one tap away");
   assert.equal(all(root).filter((e) => ["INPUT", "SELECT", "TEXTAREA", "BUTTON", "FORM"].includes(e.tagName)).length, 0, "nothing to type, nothing to press");
   assert.equal(all(root).filter((e) => e.tagName === "H1").length, 1);
@@ -295,7 +297,7 @@ test("no builder words on screen: no PC, server, AI, build, file or short forms 
   const BUILDER = /\b(PC|server|AI|sync|synced|build|builder|browser|valid|validation|invalid|input|field|value|required|error|module|README|compute|registry|formula|JSON|fixture|repo|commit|vendor|stub|placeholder)\b/i;
   const SHORT = /\b(RMD|RMDs|IRMAA|PIA|DTI|MAGI|AGI|PMI|HDHP|HSA|FSA|VCMM|COLA|SCF|ACS|CPI|TSP)\b/;
   // a source is named as its publisher names it (a law's number, "CFR"); the app's own words are held to the plain list
-  const own = [INTRO, PROMISE, NEW_TAB, ...METHODS.flatMap((t) => [t.topic, t.status, ...t.says]), "Pick a topic", "Where the figures come from", "Pages that use it"].join(" ");
+  const own = [INTRO, PROMISE, HEAD, LEDE, NEW_TAB, ...METHODS.flatMap((t) => [t.topic, t.ask, t.status, ...t.says]), "Pick a topic", "Pick a question", "Where the figures come from", "Pages that use it"].join(" ");
   assert.doesNotMatch(own, BUILDER); assert.doesNotMatch(own, SHORT);
   assert.doesNotMatch(own, /Monte Carlo|amortiz|bisection|nominal|percentile|stochastic/i);
   for (const s of METHODS.flatMap((t) => t.sources)) { assert.doesNotMatch(s.name, BUILDER, s.name); assert.doesNotMatch(s.name, SHORT, s.name); }

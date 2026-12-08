@@ -178,7 +178,7 @@ test("F3 (review 2026-11-13): a figure changed under the closed \"All the number
   assert.equal(r.saved.length, 1);
   assert.equal(r.saved[0].assumptions.inflation, 0.04);
   const after = await renderPage(view, r.saved[0], "2026-11-13", { route: { rest: [], query: { show: "returnStocks" } } });
-  assert.match(after.text(), /Saved: prices rising 3% → 4%\. Your retirement answer: now /);
+  assert.match(after.text(), /Saved: prices rising from 3% to 4%\. Your retirement answer: now /);   // "from ... to" in place of the arrow (vc-c4, p13-assump-saved-notice)
 });
 
 // --- plain words (spec 13.1, C10, 2026-11-13): the lede and the swing labels; keys, defaults and saved values as before -----------
@@ -193,7 +193,7 @@ test("C10 plain words: 'How bumpy stocks are, in a typical year'; the lede says 
   assert.equal(p.assumptions.stdevStocks, 0.18);
   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
   const t = await pageText(new URL("./view.js", import.meta.url), emptyPlan(), TODAY);
-  assert.match(t, /The plan takes prices to rise 3% a year and stocks to grow 7%\./);   // the lede is now the answer itself (review 2026-11-26, p13-assump-answer)
+  assert.match(t, /Prices rise 3% a year and stocks grow 7% a year After prices rise, stocks gain about 3\.9% a year/);   // the headline and lede are the answer itself (review 2026-11-26, p13-assump-answer; vc-c4)
   assert.doesNotMatch(t, /Ten numbers drive every projection|How much stocks swing|How much bonds swing/);
   const fs = await import("node:fs");
   const view = fs.readFileSync(new URL("./view.js", import.meta.url), "utf8");
@@ -423,7 +423,8 @@ test("usability review 2026-11-26 (p13-assump-*): the answer in one sentence, no
   const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
   const view = new URL("./view.js", import.meta.url).href;
   const r = await renderPage(view, emptyPlan(), "2026-11-26", { route: { rest: [], query: {} } });
-  assert.match(r.text(), /The plan takes prices to rise 3% a year and stocks to grow 7%\. After rising prices, stocks gain about 3\.9% a year and cash loses about 1%\./);
+  // the same answer as a headline and a lede (vc-c4)
+  assert.match(r.text(), /Prices rise 3% a year and stocks grow 7% a year After prices rise, stocks gain about 3\.9% a year and cash loses about 1%\./);
   assert.doesNotMatch(r.text(), /Changed from defaults|-1\.0%|Percentages are typed|Save keeps/);
   assert.equal(r.root.querySelectorAll(".stat").length, 0, "no tiles");
   assert.match(r.text(), /Default: 3%\./);

@@ -35,6 +35,12 @@ The reference data behind Damodaran and Shiller is vendored (see `docs/RESOURCES
   Prices set to rise 0% (`pctPlain` reads "0%", so under 0.05%; ur-r1, 2026-12-07): "The plan takes prices to stay the
   same each year and stocks to grow 7%. With prices flat, stocks gain about 7% a year and cash gains about 2%."; a real
   rate itself within 0.05 points of nothing then "stays about the same" (no prices to keep pace with). 0.1% still "rises".
+- The hero's headline and lede (`assumptionsHead`, `assumptionsLede`; vc-c4, 2026-12-08): the same words and figures as the
+  sentence, split in two. Headline: "Prices rise 3% a year and stocks grow 7% a year" ("Prices stay the same and ..." under
+  0.05%; a stock return below zero "stocks shrink 10% a year", never a minus sign). Lede: "After prices rise, stocks gain about
+  3.9% a year and cash loses about 1%." ("With prices flat, ..." with the flat words above), then "n of the 10 numbers are your
+  own." when any are, then "Ours are middle-of-the-road figures; change any you want to try." `assumptionsSentence` stays
+  exported and unchanged (other pages and tests read it).
 
 ## Edge cases
 Missing keys fall back to defaults (older plans). Reset keeps the review date. Percent fields are typed as whole numbers (7) and stored as fractions (0.07) by `ui.form`.
@@ -115,7 +121,7 @@ half down, and Back lost it without a word. A box in the closed fold that the br
 - **A change under the closed fold is said (F3).** The fold's line counts the boxes under it that differ from what the page drew
   ("9 more, 1 to save"), recounted as a box is typed in or a chip tapped, and back to "9 more" when the figure is put back. The
   line under Save follows: "Save keeps this number and what you changed under "All the numbers"." (or "these two numbers"); with
-  the fold open, round 17's line. The notice after a save names every figure that moved: "Saved: prices rising 3% → 4%. Your
+  the fold open, round 17's line. The notice after a save names every figure that moved: "Saved: prices rising from 3% to 4%. Your
   retirement answer: now runs out at 68 (was 70)." (It said "Saved." while the box on screen still read 7.)
 
 ## Plain words (spec 13.1, C10, 2026-11-13)
@@ -230,3 +236,14 @@ does not count in "Changed from defaults", is not part of the form's Save, and c
 - A default reads as its box: "Default: 3%" (was "3.0%"), also in "Where these numbers come from". Boxes inside "All the
   numbers" keep 16 px between one help line and the next label. "All the numbers", "Health costs rise" and "Where these
   numbers come from" keep their pinned titles. No default, key or save changed.
+
+## Headline, save order and More on this (usability review 2026-11-26: p13-assump-answer, p13-assump-saved-notice, S17; batch vc, track c4, 2026-12-08; tests `tests/vc-c4-assume-methods.test.mjs`)
+- The hero is the answer: h1 `assumptionsHead`, one lede `assumptionsLede` (the small line's words are its end). It no longer
+  opens on the page's name.
+- Order rule: on the draw right after a save, the save's green line comes first and the owner's review notice (F2), with the same
+  words and the same "Open all the numbers" tap, directly under it, so it no longer reads as if the save did not count. On every
+  other draw the notice sits right under the hero as before. A save with the part shut still does not mark the numbers reviewed.
+- The save names a change as "prices rising from 3% to 4%" (no arrow).
+- "Before inflation." under the stock box: the chip says "Middle 7% (ours)" and the sources part keeps the why.
+- More on this: "Will the money last?" (the page's own name) and "Which figures are guesses?" over "Our guesses for you"; each
+  only when its page is built, switched on and offered.

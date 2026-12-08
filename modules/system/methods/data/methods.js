@@ -20,6 +20,7 @@ const DAMODARAN = {
 export const METHODS = [
   {
     id: "retirement", topic: "Retirement", status: "history since 1928",
+    ask: "Will my money last?",
     says: [
       "Your plan is run one year at a time, from this year to the age you want the money to last to: what you have, what you add, what comes in, what you spend and the tax on it.",
       "\"If history repeated\" replays your plan through every stretch of real years since 1928. \"Chance the money lasts\" runs it thousands of times with returns drawn at random and counts how often the money lasts.",
@@ -34,6 +35,7 @@ export const METHODS = [
   },
   {
     id: "taxes", topic: "Taxes", status: "IRS tables for 2026",
+    ask: "How is tax worked out?",
     says: [
       "Your income for the year, less the deductions you can take, goes through the IRS's tax brackets for 2026. Then the credits you qualify for come off.",
       "The amounts are the IRS's yearly figures and the tax law passed in 2025.",
@@ -47,6 +49,7 @@ export const METHODS = [
   },
   {
     id: "debt", topic: "Debt", status: "lenders' own rules",
+    ask: "How are loans worked out?",
     says: [
       "Each month a debt grows by its balance times its yearly rate divided by 12, and your payment comes off. Repeating that month after month gives the date each debt is gone and the interest you pay on the way.",
       "Whether your debts are heavy for your income is judged on the lines that lenders and the government's consumer bureau publish.",
@@ -62,6 +65,7 @@ export const METHODS = [
   },
   {
     id: "cash", topic: "Cash and budget", status: "your own numbers",
+    ask: "How is the budget worked out?",
     says: [
       "These pages add up what you typed: your pay, your bills, your envelopes and your bank lines. No outside figure is used for them.",
       "The one exception is turning pay before tax into take-home pay. That follows the IRS's worksheet for what an employer holds back, and its rates for Social Security and Medicare tax.",
@@ -75,6 +79,7 @@ export const METHODS = [
   },
   {
     id: "investments", topic: "Investments", status: "history, forecasts",
+    ask: "Where does growth come from?",
     says: [
       "Growth is the yearly return on the Assumptions page: 7% for stocks and 3% for rising prices, unless you change them. Under them the page shows what two large investment firms forecast, so you can judge ours.",
       "Looking back uses the real yearly returns of stocks, bonds and cash.",
@@ -90,6 +95,7 @@ export const METHODS = [
   },
   {
     id: "insurance", topic: "Insurance", status: "published costs",
+    ask: "How is cover worked out?",
     says: [
       "Each page asks what would have to be paid if something happened, and sets it beside the coverage you have.",
       "Life insurance looks at what your family would need without you, and counts what Social Security would pay them.",
@@ -104,6 +110,7 @@ export const METHODS = [
   },
   {
     id: "guesses", topic: "Our guesses", status: "public surveys",
+    ask: "Where do guesses come from?",
     says: [
       "Where you leave a box empty, the plan fills in a gray figure: what is usual for someone like you in public surveys, such as pay by state and age, or what Social Security pays on average at your age.",
       "A guess is always marked as ours and never hidden. \"Our guesses for you\" lists every one still in use, the ones that change your answers most first, so you can type the real figure.",

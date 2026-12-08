@@ -204,3 +204,32 @@ export function assumptionsSentence(d) {
   return `The plan takes prices to rise ${pctPlain(v("inflation"))} a year and ${stocks}. ` +
     `After rising prices, ${afterPricesWords("stocks", d.realStocks)} a year and ${afterPricesWords("cash", d.realCash, { plural: false })}.${own}`;
 }
+
+// ---- the hero as a headline and a lede (usability review 2026-11-26, p13-assump-answer; vc-c4) ----------------------------
+// Every word of assumptionsSentence, split in two: the headline says what the plan takes, the lede what is left after prices.
+// No new figure: the same rows and real rates, said by the same helpers (pctPlain, afterPricesWords and the flat words).
+const valueOf = (d, k) => d.rows.find((r) => r.key === k)?.value;
+const pricesFlat = (d) => pctPlain(valueOf(d, "inflation")) === "0%";
+/**
+ * assumptionsHead(d) -> the page's headline: "Prices rise 3% a year and stocks grow 7% a year". Prices under 0.05% "stay
+ * the same"; a stock return below zero "shrinks", never with a minus sign.
+ */
+export function assumptionsHead(d) {
+  const sv = Number(valueOf(d, "returnStocks"));
+  const stocks = sv < 0 ? `stocks shrink ${pctPlain(Math.abs(sv))} a year` : `stocks grow ${pctPlain(sv)} a year`;
+  return pricesFlat(d) ? `Prices stay the same and ${stocks}` : `Prices rise ${pctPlain(valueOf(d, "inflation"))} a year and ${stocks}`;
+}
+/**
+ * assumptionsLede(d) -> the line under it: what is left after prices for stocks and cash ("After prices rise, stocks gain
+ * about 3.9% a year and cash loses about 1%."; "With prices flat, ..." when they do not rise), how many of the ten numbers are
+ * the person's own, and that ours are middle-of-the-road figures.
+ */
+export function assumptionsLede(d) {
+  const own = d.changedCount ? ` ${d.changedCount} of the ${d.rows.length} numbers ${d.changedCount === 1 ? "is" : "are"} your own.` : "";
+  const tail = " Ours are middle-of-the-road figures; change any you want to try.";
+  if (pricesFlat(d)) {
+    const flat = (noun, rate, plural = true) => Number.isFinite(Number(rate)) && Math.abs(Number(rate)) >= 0.0005 ? afterPricesWords(noun, rate, { plural }) : `${noun} ${plural ? "stay" : "stays"} about the same`;
+    return `With prices flat, ${flat("stocks", d.realStocks)} a year and ${flat("cash", d.realCash, false)}.${own}${tail}`;
+  }
+  return `After prices rise, ${afterPricesWords("stocks", d.realStocks)} a year and ${afterPricesWords("cash", d.realCash, { plural: false })}.${own}${tail}`;
+}

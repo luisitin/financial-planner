@@ -10,10 +10,10 @@ every "How this is worked out" part ("All our methods and sources ›", drawn by
 ## Inputs
 Plan sections read (`needs`): none. Writes: none. The page is the same for every household.
 `data/methods.js`: the hand-written list `METHODS`, one entry per topic:
-`{ id, topic, status, says: [sentence, ...], sources: [{ name, url?, read, readme, cited }], pages: ["group/id", ...] }`.
+`{ id, topic, ask, status, says: [sentence, ...], sources: [{ name, url?, read, readme, cited }], pages: ["group/id", ...] }`.
 
 ## Outputs
-`compute()` -> `{ intro, promise, topics: [{ id, topic, status, says[], sources: [{ name, url | null, read, readWords }], pages[] }], sourceCount, newest }`.
+`compute()` -> `{ intro, promise, topics: [{ id, topic, ask, status, says[], sources: [{ name, url | null, read, readWords }], pages[] }], sourceCount, newest }`.
 `sourceCount` is the number of different sources; `newest` the latest read date. A source without a read date would be
 left out (there is none: a test refuses one).
 
@@ -56,8 +56,12 @@ To add or change a source: cite it in the page's own README first, with its read
 `data/methods.js`. When a README's read date moves, move it here too (the test fails until both agree).
 
 ## First view and parts
-Simple first (`docs/OPTIONAL.md`). The first view (90 words): the heading, one sentence (`INTRO`), one small line
-(`PROMISE`), the card "Pick a topic" with seven shut rows, and "More on this". No box, no button, no figure of the plan.
+Simple first (`docs/OPTIONAL.md`). The first view (99 words, under the empty plan's 100): the headline that is the answer
+(`HEAD`: "Every answer is arithmetic on your numbers and published figures"), one line (`LEDE`: "Each source shows the day we
+last read it."), the card "Pick a question" with seven shut rows, each titled by its topic's question (`ask`, under ten words,
+ending in "?") over its status, and "More on this", each row naming its page ("Our guesses for you", "Assumptions",
+"Glossary"). No box, no button, no figure of the plan. `INTRO` and `PROMISE` stay exported, no longer drawn (vc-c4,
+2026-12-08: usability review p13-methods-answer, p13-methods-rows; the questions are short because the first view holds 100 words).
 
 | part | kind and title | holds | status |
 |---|---|---|---|
