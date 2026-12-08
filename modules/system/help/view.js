@@ -2,6 +2,7 @@
 // then the questions people ask (one tap opens an answer where it is), then every page by topic one quiet tap away (a part of
 // core/ui/more.js), then the first steps with what is done (a step with nothing to do neither ticked nor counted).
 import { compute, directory, tryAnswer, stepsToShow } from "./compute.js";
+import { respellLine } from "../../../core/search.js";
 import { demoHref } from "../../../core/demo/names.js";
 import { part } from "../../../core/ui/more.js";
 import { whereKept, whereAnswer } from "./where.js";
@@ -78,7 +79,7 @@ export function render(page, ctx) {
     results.replaceChildren();
     if (!dir.query) return;
     results.append(dir.results.length
-      ? ui.h("div", {}, ui.h("p", { class: "muted small" }, `${dir.results.length} page${dir.results.length === 1 ? "" : "s"}`), ui.h("ul", { class: "hp-pages" }, dir.results.map(entry)))
+      ? ui.h("div", {}, dir.meant ? ui.h("p", { class: "muted" }, respellLine({ typed: dir.typed, query: dir.meant })) : null, ui.h("p", { class: "muted small" }, `${dir.results.length} page${dir.results.length === 1 ? "" : "s"}`), ui.h("ul", { class: "hp-pages" }, dir.results.map(entry)))
       : ui.h("p", { class: "muted" }, `No page matches "${dir.query}". Try one word, like "tax" or "home".`));
   };
   box.addEventListener("input", draw);

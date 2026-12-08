@@ -62,6 +62,18 @@ test("directory with a query: matches only, best first", () => {
   assert.equal(directory(manifests, GROUPS, "turned off").results.length, 0);
 });
 
+test("directory: one slip forgiven (vc-c1, j8-typo-search): the pages for the word meant, with what was typed and meant", async () => {
+  const all = [];
+  for (const r of MODULES) { const m = (await r.load()).default; if (m.status !== "planned" && !m.placeholder && !m.builderOnly) all.push(m); }
+  const d = directory(all, GROUPS, "retirment");
+  assert.ok(d.results.length > 0, "found pages");
+  assert.equal(d.meant, "retirement"); assert.equal(d.typed, "retirment");
+  assert.deepEqual(d.results, directory(all, GROUPS, "retirement").results, "the same ranking as the word meant");
+  assert.ok(!("meant" in directory(all, GROUPS, "tax")) && !("typed" in directory(all, GROUPS, "tax")), "a word that finds pages has neither field");
+  const z = directory(all, GROUPS, "zzz");
+  assert.equal(z.results.length, 0); assert.ok(!("meant" in z), "three letters are never respelled");
+});
+
 test("questions are plain and answered", () => {
   assert.ok(FAQ.length >= 6);
   for (const f of FAQ) { assert.ok(f.q.length > 5 && f.a.length > 20); assert.ok(!/\b(PIA|RMD|MAGI|DTI|IRMAA)\b/.test(f.a), f.q); }

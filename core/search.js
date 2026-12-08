@@ -92,7 +92,7 @@ export const PLAIN = {
   "household/people": ["add my partner", "add a child", "new baby", "my family"],
   "household/life-events": ["having a baby", "getting married", "divorce", "moving house", "new job", "inheritance", "second child", "another baby", "another child", "afford a baby"],
   "estate/documents": ["will", "power of attorney", "living will", "guardian for my kids", "our will", "a will", "will up to date", "my will"],
-  "goals/education": ["college costs", "college", "university", "school fees", "529", "save for college", "college cost", "cost of college", "pay for college"],
+  "goals/education": ["college costs", "college", "university", "school fees", "529", "save for college", "college cost", "cost of college", "pay for college", "college savings", "saving for college", "tuition"],
   "estate/beneficiaries": ["beneficiary", "who gets my accounts"],
   "cashflow/paycheck": ["take home pay", "net pay", "pay stub", "what comes out of my paycheck"],
   "cashflow/income": ["how much do we make", "household income"],
@@ -112,7 +112,13 @@ export const PLAIN = {
   // 2026-11-11 (wave 1, the touch stress test x-3: a page's own heading and the plain word found nothing)
   "household/contacts": ["who to call", "phone numbers", "phone number", "lawyer", "emergency contact", "contacts"],
   "household/documents": ["where your papers are", "papers", "paperwork", "passport", "birth certificate"],
-  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language", "font", "large print", "big print", "bigger letters", "larger text", "small print", "hard to read", "zoom", "magnify", "night mode", "too small"],
+  "system/settings": ["erase", "delete my plan", "start over", "reset", "currency", "download a copy", "language", "font", "large print", "big print", "bigger letters", "larger text", "small print", "hard to read", "zoom", "magnify", "night mode", "too small",
+    // 2026-11-26 (vc-c1, j8-search-intent, j8-save-copy: "save a copy" and "back up" never found the Download a copy button; "dark" alone was weak)
+    "save a copy", "keep a copy", "back up", "back up my plan", "copy of my plan", "dark", "night", "brightness"],
+  // vc-c1 (j8-search-intent): Export's "Download the plan" saves the whole plan as one file too
+  "reports/export": ["save a copy", "keep a copy", "download my plan", "spreadsheet"],
+  // vc-c1 (j8-search-intent): "how do I use this" listed six pages and not Help
+  "system/help": ["how do I use this", "how does this work", "how does this app work", "instructions", "I'm lost"],
   // b2-P5: the step's name, as the top bar shows it on the path (journeys.js PATH_STEPS `name`)
   "overview/setup": ["the questions"],
   "household/calendar": ["reminder", "reminders", "due dates", "when things are due"],
@@ -250,8 +256,103 @@ export function bestMatches(pages, query, { groupTitle = () => "", groupAt = () 
     // then: the page's topic is named for the word too ("tax": the Taxes pages before Estate tax), the menu's topic order
     if (tier >= 0) hits.push({ m, tier, topic: whole(normalize(groupTitle(m)), q) ? 0 : 1, g: groupAt(m) });
   }
+  // vc-c1 (j8-search-intent): only while the three tiers above found no page, a longer question that holds one of a page's
+  // phrases of two or more meaningful words ("what if I lose my job" holds "lose my job"); the phrase with more meaningful
+  // words first, then the path's pages, the topic order and the page's own order. No list that had a page changes.
+  if (!hits.length) {
+    for (const m of pages ?? []) {
+      const n = Math.max(0, ...[...(m.aliases ?? []), ...(PLAIN[`${m.group}/${m.id}`] ?? [])].map(normalize)
+        .filter((a) => q.length > a.length && words(a).length >= 2 && whole(q, a)).map((a) => words(a).length));
+      if (n) hits.push({ m, tier: 3, n, g: groupAt(m) });
+    }
+    hits.sort((a, b) => b.n - a.n || pathAt(a.m) - pathAt(b.m) || a.g - b.g || (a.m.order ?? 100) - (b.m.order ?? 100));
+  }
   hits.sort((a, b) => a.tier - b.tier || (a.tier !== 1 ? pathAt(a.m) - pathAt(b.m) : 0) || a.topic - b.topic || a.g - b.g || (a.m.order ?? 100) - (b.m.order ?? 100));
   const seen = new Set(), out = [];
   for (const { m } of hits) { const k = normalize(m.title); if (seen.has(k)) continue; seen.add(k); out.push(m); if (out.length >= max) break; }
   return out;
 }
+
+// ---------------------------------------------------------------- one slip forgiven (2026-11-26, vc-c1: j8-typo-search)
+// On a phone keyboard one wrong letter ("retirment", "mortage", "socal security") found nothing at all. When no page
+// matches, a word of five letters or more that no page uses is swapped for the nearest word the pages do use, and the
+// menu, Help and All pages say so in one sentence (respellLine). It never runs while a page matches.
+/**
+ * editDistance(a, b, max): the optimal string alignment distance (inserting, deleting or changing a letter, or swapping two
+ * neighbouring letters, each costs 1; a textbook formula). Returns max + 1 as soon as it is plainly over `max`: the lengths
+ * differ by more, or every cell of a row is over it.
+ */
+export function editDistance(a, b, max = Infinity) {
+  a = String(a ?? ""); b = String(b ?? "");
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  if (!a.length || !b.length) return Math.max(a.length, b.length);
+  let prev2 = null, prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost);
+      if (prev2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, prev2[j - 2] + 1);
+      row[j] = v;
+      if (v < low) low = v;
+    }
+    if (low > max) return max + 1;
+    prev2 = prev; prev = row;
+  }
+  return prev[b.length];
+}
+/**
+ * spellWords(pages, groupTitle) -> Map(word -> how many pages use it): the normalised words of four letters or more, never a
+ * STOPWORD, of each page's title, manifest aliases, PLAIN phrases and topic name (`groupTitle(m)`). Purposes are left out:
+ * their long sentences would offer odd fixes.
+ */
+export function spellWords(pages, groupTitle = () => "") {
+  const count = new Map();
+  for (const m of pages ?? []) {
+    const own = new Set();
+    for (const t of [m.title, groupTitle(m), ...(m.aliases ?? []), ...(PLAIN[`${m.group}/${m.id}`] ?? [])]) {
+      for (const w of normalize(t).split(" ")) if (w.length >= 4 && !STOPWORDS.has(w)) own.add(w);
+    }
+    for (const w of own) count.set(w, (count.get(w) ?? 0) + 1);
+  }
+  return count;
+}
+/**
+ * respell(pages, query, { groupTitle, ignore }) -> null | { typed, query, fixed: [[typedWord, meantWord], ...] }.
+ * Null at once when the query is empty or any page matches it (so it costs one early-exit scan while results show).
+ * Else each meaningful word of five letters or more that no page uses (nor its stem) becomes the nearest word the pages use:
+ * 1 edit for 5 to 7 letters, 2 for 8 or more; a tie goes to the word more pages use, then A to Z. Null when nothing was
+ * replaced or the corrected query still matches no page. The household's first names (`ignore`) are never touched.
+ */
+export function respell(pages, query, { groupTitle = () => "", ignore = [] } = {}) {
+  const cq = cleanQuery(query, ignore);
+  if (!cq) return null;
+  const list = pages ?? [];
+  const any = (qq) => list.some((m) => matchScore(m, groupTitle(m), qq, { ignore }) >= 0);
+  if (any(query)) return null;
+  const dict = spellWords(list, groupTitle);
+  const known = new Set([...dict.keys()].map(stem));
+  const fixed = [];
+  for (const w of new Set(cq.split(" "))) {
+    if (w.length < 5 || STOPWORDS.has(w) || !/^[a-z]+$/.test(w) || dict.has(w) || known.has(stem(w))) continue;
+    const max = w.length >= 8 ? 2 : 1;
+    let pick = null, pd = max + 1, pn = 0;
+    for (const [d, n] of dict) {
+      if (Math.abs(d.length - w.length) > max) continue;
+      const e = editDistance(w, d, max);
+      if (e > max) continue;
+      if (e < pd || (e === pd && (n > pn || (n === pn && d < pick)))) { pick = d; pd = e; pn = n; }
+    }
+    if (pick) fixed.push([w, pick]);
+  }
+  if (!fixed.length) return null;
+  const typed = String(query ?? "").trim();
+  let meant = typed.toLowerCase();
+  for (const [w, d] of fixed) meant = meant.replace(new RegExp(`(^|[^a-z])${w}(?![a-z])`, "g"), `$1${d}`);
+  meant = meant.replace(/\s+/g, " ").trim();
+  if (!any(meant)) return null;
+  return { typed, query: meant, fixed };
+}
+/** The one sentence the menu, Help and All pages show over a respelled search. */
+export const respellLine = (fix) => `No page matches “${fix.typed}”. Showing pages for “${fix.query}”.`;

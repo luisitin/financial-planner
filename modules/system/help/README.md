@@ -86,3 +86,18 @@ basics: every first step is done." Opening anything writes nothing (the S11 test
 this phone that are switched on: the number Settings' Pages gives as "N of M on" (settings/compute.js `topicPages`).
 The old hero ("How this app works", "Numbers come from formulas, never from the AI") is gone; Methods says how numbers are
 worked out.
+
+## One slip forgiven (j8-typo-search, usability batch vc, track c1, 2026-11-26)
+The search on the first card is the one the menu uses (`core/search.js`). When a query matches no page, `directory()` asks
+`respell()`: each meaningful word of five letters or more that no page uses (nor its stem) becomes the nearest word the pages
+use, allowing 1 edit for 5 to 7 letters and 2 edits for 8 or more (an edit inserts, deletes or changes a letter, or swaps two
+neighbouring letters); a tie goes to the word more pages use, then A to Z. The word list (`spellWords`) is the words of four
+letters or more, never a stop word, of every switched-on page's title, its manifest aliases, its PLAIN phrases and its topic
+name; purposes are left out. It runs only when nothing matches, and only when the corrected words do match a page. Then the
+result also carries `typed` and `meant` (the fields exist only then), the pages are those for the corrected words in the same
+ranking, and the view draws one muted line above the count: "No page matches “retirment”. Showing pages for “retirement”."
+(`respellLine`, the sentence the menu and All pages show too). Three letters ("zzz") are never respelled; Help's own
+no-hit sentence is unchanged. Source: the optimal string alignment distance (a restricted Damerau-Levenshtein distance), a
+textbook formula; no code copied. Tests: `module.test.mjs`, `tests/vc-c1-search-respell.test.mjs`.
+New phrases in `core/search.js` PLAIN for Help: "how do I use this", "how does this work", "how does this app work",
+"instructions", "I'm lost" (`tests/vc-c1-search-phrases.test.mjs`).

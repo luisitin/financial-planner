@@ -14,9 +14,9 @@ import { router } from "./router.js";
 import { features } from "./features.js";
 import * as ui from "./ui/dom.js";
 import * as fmt from "./format.js";
-import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords, bestMatches, twinWords } from "./search.js";
+import { matchScore, closeShare, cleanQuery, words as queryWords, hasWords, bestMatches, twinWords, respell, respellLine } from "./search.js";
 import { install as installTaps } from "./taps.js";
-import { missing, fixCase } from "./address.js";
+import { missing, fixCase, nearPage } from "./address.js";
 import { estimate, settle, mergeEstimators, guessesTouching } from "./estimate/index.js";
 import { view, reach, shown as offeredPage } from "./view.js";
 import { healOnce, brokenWords, bootWords, PAGE_WORDS, NEWER_PLAN_WORDS, failNotice as healNotice, announceOpened } from "./heal.js";
@@ -115,11 +115,17 @@ function buildNav(filter) {
   let list = side.querySelector(":scope > .nav-list");
   if (!list) { list = ui.h("div", { class: "nav-list" }); side.append(list); }
   const out = [];
-  const q = filter.trim().toLowerCase();
-
   // a row picked in the menu (data-via): it takes the open menu's place in the history (core/router.js)
   // two offered pages with one title (Emergency fund) say after it what each is (b2-G3): never two rows that read the same
   const offeredNow = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m));
+  // the household's first names are left out of the query ("college for Cy" finds the college page)
+  const people = store.get()?.household?.people;
+  const ignore = (Array.isArray(people) ? people : []).map((p) => p?.name).filter((n) => n && n !== "Me");
+  // one slip forgiven (vc-c1, j8-typo-search): when no page matches, a mistyped word ("retirment") becomes the nearest word
+  // the pages use, and the list is drawn for that, under one line that says so (core/search.js respell)
+  const typed = filter.trim().toLowerCase();
+  const fix = typed ? respell(offeredNow, typed, { ignore, groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "" }) : null;
+  const q = fix ? fix.query : typed;
   const twin = (m) => { const w = twinWords(m, offeredNow, (x) => GROUPS.find((g) => g.id === x.group)?.title ?? ""); return w ? ui.h("span", { class: "muted" }, ` · ${w}`) : null; };
   const link = (m, extraClass = "") => ui.h("a", { href: `#/${m.group}/${m.id}`, class: `nav-link${isReady(m) ? "" : " planned"}${extraClass}`, dataset: { key: `${m.group}/${m.id}`, via: "menu" } },
     extraClass ? ui.h("span", { class: "ic" }, m.icon ?? "") : null, ui.h("span", {}, m.title, twin(m)), isReady(m) ? null : ui.h("span", { class: "soon" }, "soon"));
@@ -128,9 +134,6 @@ function buildNav(filter) {
   // description-only hit = 2. Topics are ordered by their best hit, pages inside a topic too.
   // core/search.js also understands the owner's own words ("what I owe" -> Net worth) and manifest aliases; inside each
   // level the page named for the word comes first (matchScore, 2026-11-11: "budget" lists Budget first, "car" Vehicles).
-  // the household's first names are left out of the query ("college for Cy" finds the college page)
-  const people = store.get()?.household?.people;
-  const ignore = (Array.isArray(people) ? people : []).map((p) => p?.name).filter((n) => n && n !== "Me");
   const rank = (m, g) => matchScore(m, g.title, q, { ignore });
 
   if (!q) {
@@ -157,6 +160,7 @@ function buildNav(filter) {
   // b2-P9: a page is listed once per search: a Best match is left out of the topics, and a topic's `also` copy (Debts under
   // Debt) is not drawn while a word is typed (the page stays in its own topic)
   let best = [];
+  if (fix) out.push(ui.h("div", { class: "nav-empty", role: "status" }, respellLine(fix)));
   if (q) {
     const offered = [...modules.values()].filter((m) => isReady(m) && features.enabled(m) && isShown(m));
     best = bestMatches(offered, q, { ignore, groupTitle: (m) => GROUPS.find((g) => g.id === m.group)?.title ?? "", groupAt: (m) => GROUPS.findIndex((g) => g.id === m.group) });
@@ -386,7 +390,7 @@ async function paintFirst(page, m, seq) {
 
 // wave 1 (taps): an address that names no page (core/address.js) gets a plain card instead of the Dashboard
 let onAgain = null;                 // "Emergency fund is on again.", shown at the top of the page it opens
-function missingCard(miss) {
+function missingCard(miss, route) {
   if (miss.kind === "off") {
     const m = modules.get(miss.key);
     // switched off in Settings › Pages here can be turned on here; switched off in the computer's settings cannot
@@ -397,9 +401,15 @@ function missingCard(miss) {
         here ? ui.button("Turn it back on", () => { onAgain = `${m.title} is on again.`; features.set(miss.key, true); if (current) show(current); }) : null,
         ui.h("a", { class: here ? "btn secondary" : "btn", href: "#/overview/dashboard" }, "Go to the Dashboard")));
   }
-  const pages = miss.group ? pagesInGroup(miss.group.id).filter(isReady).slice(0, 8) : [];
+  // the page the address most likely meant (vc-c1, j8-help-findable: #/system/export, #/cashflow/incom), one row on top
+  const nearKey = route ? nearPage(route, { modules, enabled: (x) => features.enabled(x), offered: isShown, ready: isReady }) : null;
+  const near = nearKey ? modules.get(nearKey) : null;
+  const rowOf = (m) => ui.h("li", {}, ui.h("a", { class: "row-link", href: `#/${m.group}/${m.id}` },
+    ui.h("span", { class: "ic ic-sm" }, m.icon ?? GROUPS.find((g) => g.id === m.group)?.icon ?? ""), ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, m.title))));
+  const pages = miss.group ? pagesInGroup(miss.group.id).filter(isReady).filter((m) => m !== near).slice(0, 8) : [];
   return ui.h("section", { class: "card" }, ui.h("h1", {}, "Page not found"),
     ui.h("p", {}, "This link leads to a page that is not in the app."),
+    near ? ui.h("div", {}, ui.h("p", { class: "muted" }, "Did you mean this page?"), ui.h("ul", { class: "page-list" }, rowOf(near))) : null,
     pages.length ? ui.h("div", {}, ui.h("p", { class: "muted" }, `Pages about ${miss.group.title}:`),
       ui.h("ul", { class: "page-list" }, pages.map((m) => ui.h("li", {}, ui.h("a", { class: "row-link", href: `#/${m.group}/${m.id}` },
         ui.h("span", { class: "ic ic-sm" }, m.icon ?? miss.group.icon), ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, m.title))))))) : null,
@@ -553,7 +563,7 @@ async function show(route, { keepScroll = false, entry = null } = {}) {
   // an older app (a saved copy, another tab) never edits a plan a newer one saved: the words and a Reload button, no page
   // (no room is borrowed for it and it is shown from the top: Back, a reload or a redraw must not leave it off the screen)
   if (tooNew(store.get())) { root.style.minHeight = ""; place.scrollTo(0, 0); root.append(failNotice(NEWER_PLAN_WORDS, [`The plan is version ${store.get().schemaVersion}; this app reads up to version ${SCHEMA_VERSION}.`])); showPill(); taps.drawn(); if (!keepScroll) landFocus(root); return; }
-  if (miss) { root.style.minHeight = ""; window.scrollTo(0, 0); root.append(missingCard(miss)); taps.drawn(); if (!keepScroll) landFocus(root); return; }
+  if (miss) { root.style.minHeight = ""; window.scrollTo(0, 0); root.append(missingCard(miss, route)); taps.drawn(); if (!keepScroll) landFocus(root); return; }
   // Plain words first; the technical list sits behind a tap (design log 2026-09-15). Shown only when the one reload
   // at boot did not mend it (boot() below).
   if (broken.length) root.append(failNotice(brokenWords(broken.length, servedByPc()), broken));

@@ -1,7 +1,7 @@
 // modules/system/help/compute.js -- PURE. The help page's content: the first steps of a plan and which are
 // done (from the plan itself), every page grouped by section with what it is for (from the page manifests the
 // view passes in), a search over them, and the questions people ask most.
-import { matchRank } from "../../../core/search.js";
+import { matchRank, respell } from "../../../core/search.js";
 import { DEMOS } from "../../../core/demo/names.js";
 import { whereAnswer } from "./where.js";
 
@@ -30,7 +30,9 @@ export function startSteps(plan) {
  * The page directory: sections in sidebar order, each page with its title, what it is for and whether it is
  * ready. `manifests`: [{ group, id, title, purpose, status, placeholder, enabled }]; `groups`: [{ id, title, icon, also? }]
  * (`also`: pages of another topic listed first in this one too, as the menu lists them; core/groups.js).
- * With a query, only matching pages, best first, in one list.
+ * With a query, only matching pages, best first, in one list. When no page matches and one mistyped word is near a word
+ * the pages use (core/search.js respell: "retirment"), the pages for the corrected words, with `typed` (as typed) and
+ * `meant` (what was searched instead); those two fields are there only then (vc-c1, j8-typo-search).
  */
 export function directory(manifests, groups, query = "") {
   const q = String(query ?? "").trim();
@@ -38,7 +40,11 @@ export function directory(manifests, groups, query = "") {
   const list = manifests.filter((m) => m.group && m.id && m.enabled !== false);
   if (q) {
     const title = (g) => groups.find((x) => x.id === g)?.title ?? g;
-    return { query: q, results: list.map((m) => ({ m, r: matchRank(m, title(m.group), q) })).filter((x) => x.r >= 0).sort((a, b) => a.r - b.r || a.m.title.localeCompare(b.m.title)).map((x) => entry(x.m)), sections: [] };
+    const found = (qq) => list.map((m) => ({ m, r: matchRank(m, title(m.group), qq) })).filter((x) => x.r >= 0).sort((a, b) => a.r - b.r || a.m.title.localeCompare(b.m.title)).map((x) => entry(x.m));
+    const results = found(q);
+    const fix = results.length ? null : respell(list, q, { groupTitle: (m) => title(m.group) });
+    if (fix) return { query: q, results: found(fix.query), sections: [], typed: fix.typed, meant: fix.query };
+    return { query: q, results, sections: [] };
   }
   const sections = groups.map((g) => {
     // a page another topic also lists first (core/groups.js `also`: Debts under Debt, b2-P14), as the menu does

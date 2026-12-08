@@ -1,6 +1,7 @@
 // core/address.js -- an address that names no page (wave 1, track "taps"; the touch stress test of 2026-11-11, finding
 // j-navigator/N2: a mistyped or old address showed the Dashboard under the wrong address, with no word about it). PURE:
 // tests/address.test.mjs. core/app.js draws the card ("Page not found", "<Page> is switched off") from what this says.
+import { editDistance } from "./search.js";
 
 /**
  * Why an address shows no page, or null when it shows one.
@@ -41,4 +42,28 @@ export function fixCase(route, has) {
   if (has(key)) return null;
   const group = String(route?.group ?? "").toLowerCase(), id = String(route?.id ?? "").toLowerCase();
   return has(`${group}/${id}`) ? { ...route, group, id } : null;
+}
+
+/**
+ * nearPage(route, { modules, enabled, offered, ready }) -> "group/id" of the one page an unknown address most likely meant,
+ * or null (2026-11-26, vc-c1: j8-help-findable; "Page not found" offers it under "Did you mean this page?"). Only an
+ * offered, built, switched-on page. In order, each step only when exactly one page is left, else the next step:
+ * (1) the page with the same id in another topic (#/system/export -> reports/export);
+ * (2) a page of the same topic whose id is within 2 edits, the nearest (#/cashflow/incom -> cashflow/income);
+ * (3) the page whose id has 5 letters or more and is within 1 edit, in any topic. editDistance: core/search.js.
+ */
+export function nearPage(route, { modules, enabled = () => true, offered = () => true, ready = (x) => x.status !== "planned" } = {}) {
+  const group = String(route?.group ?? "").toLowerCase(), id = String(route?.id ?? "").toLowerCase();
+  if (!id) return null;
+  const pages = [...(modules?.values?.() ?? [])].filter((m) => m && m.group && m.id && enabled(m) && offered(m) && ready(m));
+  const key = (m) => `${m.group}/${m.id}`;
+  const same = pages.filter((m) => m.id === id && m.group !== group);
+  if (same.length === 1) return key(same[0]);
+  const near = pages.filter((m) => m.group === group && m.id !== id).map((m) => ({ m, d: editDistance(m.id, id, 2) })).filter((x) => x.d <= 2);
+  if (near.length) {
+    const low = Math.min(...near.map((x) => x.d)), at = near.filter((x) => x.d === low);
+    if (at.length === 1) return key(at[0].m);
+  }
+  const any = pages.filter((m) => m.id.length >= 5 && m.id !== id && editDistance(m.id, id, 1) <= 1);
+  return any.length === 1 ? key(any[0]) : null;
 }
