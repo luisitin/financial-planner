@@ -9,7 +9,23 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-08 06:45 UTC (newest)**
+**Update 2026-12-08 18:40 UTC (newest): THE WEEK IS CLOSED**
+
+- Usage at 18:31 UTC Tue 8 Dec (12:31 PM CST): week 98%. It was 96% six hours earlier with one small refresh of mine
+  in between, so something else on the account is using the week too. Everything of mine has stopped.
+- main = branch = 7a61a10f557f, unchanged since batch vc went live (Tue 8 Dec, 12:35 AM CST). Nothing is in flight.
+- PIPELINE PAGE: version 71 is up (as of Tue 8 Dec, 12:33 PM CST): "nothing landed from 6:31 AM to 12:33 PM", the
+  last ranked list kept under its own window, and a line saying the page is paused until the week's count restarts.
+- THE ROUTINE IS PAUSED: trig_01FNRoNhCQ98GhLGDLsUHjAH ("Update the planner pipeline page", every 6 hours) was set to
+  enabled=false at 18:32 UTC Tue 8 Dec, because each firing wakes the old session and would spend what is left of the
+  week. FIRST THING NEXT WEEK (after Sun 13 Dec 08:00 UTC): turn it back on with update_trigger enabled=true. It is
+  bound to the old session (session_0129JtEucwK6akEncVCat8Zo): if the new session cannot be woken by it, create a new
+  routine with the same prompt bound to the new session, delete nothing without the owner's word, and tell the owner.
+  The first refresh then: as-of, tiles and usage by hand; the rails stay vc, vb, va, uz until a new batch lands.
+- Everything else is as the block below says (next week's order of work, the three known leftovers, the 39 questions
+  waiting on the owner).
+
+**Update 2026-12-08 06:45 UTC**
 
 - Batch vc is LIVE: main = branch = 7a61a10f557f (pushed and the live site checked at 12:35 AM CST Tue 8 Dec; 193,848
   tests, fail 0; 169 pages opened). Its worktrees and the gate reports are removed. NOTHING IS IN FLIGHT: no claim of
