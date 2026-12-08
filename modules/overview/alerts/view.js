@@ -39,17 +39,20 @@ export function render(page, ctx) {
   // "check", "can wait"; a set-up step is "to set up", never "can wait": the plan waits on it
   const pillWord = (a) => (SETUP.has(a.id) ? "to set up" : PILL[a.level]);
   const dot = { bad: "var(--bad)", warn: "var(--warn)", info: "var(--muted)" };
+  // where a row goes, for the row and the hero's button alike (p1-nba-empty-intro)
+  // (`rest`: a screen inside the page, as Get started's pay question: ["money"])
+  // (Housekeeping's "Save today's totals" opens Net worth at its Over time card, where that button is: ud/d3 P3)
+  const goTo = (a) => ctx.go(a.go[0], a.go[1], a.rest ?? [], a.id === "history" ? { ...(a.query ?? {}), at: "history" } : a.query ?? {});
+  // what the person does there, in words (stress test 2026-11-11, MR-7: every row said "Open")
+  const actOf = (a) => `${a.act ?? `Open ${ctx.modules?.get?.(a.go.join("/"))?.title ?? "the page"}`} \u203a`;
   const rows = (list, pills) => ui.h("ul", { class: "page-list" }, list.map((a) => ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
-    // (`rest`: a screen inside the page, as Get started's pay question: ["money"])
-    // (Housekeeping's "Save today's totals" opens Net worth at its Over time card, where that button is: ud/d3 P3)
-    onClick: () => ctx.go(a.go[0], a.go[1], a.rest ?? [], a.id === "history" ? { ...(a.query ?? {}), at: "history" } : a.query ?? {}),
+    onClick: () => goTo(a),
     onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
     ui.h("span", { class: "ic", style: { background: "transparent" } }, ui.h("span", { style: { display: "inline-block", width: "12px", height: "12px", borderRadius: "50%", background: dot[a.level] } })),
     // the pill on the title's first line, at the right (STYLE .al-t; uf f1, p1-25: on a line of its own each row was a line
     // taller)
     ui.h("span", { class: "body" }, ui.h("div", { class: "t al-t" }, ui.h("span", { class: "al-tt" }, a.title), pills ? ui.h("span", { class: pillClass[a.level] }, pillWord(a)) : null), ui.h("div", { class: "muted small", style: { lineHeight: "1.35" } }, a.detail),
-      // what the person does there, in words (stress test 2026-11-11, MR-7: every row said "Open")
-      ui.h("div", { class: "small", style: { color: "var(--accent-ink)", fontWeight: "600", marginTop: "6px" } }, `${a.act ?? `Open ${ctx.modules?.get?.(a.go.join("/"))?.title ?? "the page"}`} \u203a`)),
+      ui.h("div", { class: "small", style: { color: "var(--accent-ink)", fontWeight: "600", marginTop: "6px" } }, actOf(a))),
     ui.h("span", { class: "st muted", "aria-hidden": "true", style: { fontSize: "20px" } }, "\u203a"),
   )));
   // housekeeping (look over the assumptions, save today's totals): folded last, not counted as needing attention
@@ -67,6 +70,7 @@ export function render(page, ctx) {
     root.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, "All clear"),
       ui.h("p", { class: "lede" }, "Nothing needs your attention right now. This page fills up on its own when a balance gets old, the emergency fund runs thin, spending passes income, a debt turns expensive or a goal slips."),
+      ui.row(ui.h("a", { class: "btn", href: "#/overview/plan" }, "See your plan \u203a")),
     ));
     for (const f of [fineFold(), choresFold()]) if (f) root.append(f);
     return;
@@ -74,10 +78,13 @@ export function render(page, ctx) {
 
   const n = d.total;
   const setupN = d.alerts.filter((a) => !a.chore && !a.fine && SETUP.has(a.id)).length;
+  // the one filled button: the first row's own act and place (p1-nba-empty-intro, S18); the row stays in the list
+  const first = d.alerts.find((a) => !a.chore && !a.fine);
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, `${n} ${n === 1 ? "thing" : "things"} to look at`),
-    // the three kinds said once, in plain words (p1-25)
-    ui.h("p", { class: "lede" }, [d.counts.bad ? `${d.counts.bad} to fix now` : null, d.counts.warn ? `${d.counts.warn} to check` : null, setupN ? `${setupN} to set up` : null, d.counts.info - setupN > 0 ? `${d.counts.info - setupN} can wait` : null].filter(Boolean).join(", ") + ". Worst first; tap one to open the page where it is handled."),
+    // the three kinds said once, in plain words (p1-25); the button says where the first one opens
+    ui.h("p", { class: "lede" }, [d.counts.bad ? `${d.counts.bad} to fix now` : null, d.counts.warn ? `${d.counts.warn} to check` : null, setupN ? `${setupN} to set up` : null, d.counts.info - setupN > 0 ? `${d.counts.info - setupN} can wait` : null].filter(Boolean).join(", ") + ". Worst first."),
+    first ? ui.row(ui.h("a", { class: "btn", href: `#/${first.go.join("/")}`, "data-first": first.id, onClick: (e) => { e?.preventDefault?.(); goTo(first); } }, actOf(first))) : null,
   ));
 
   root.append(ui.card(null, rows(d.alerts.filter((a) => !a.chore && !a.fine), true)));

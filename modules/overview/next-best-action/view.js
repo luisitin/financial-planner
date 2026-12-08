@@ -6,7 +6,8 @@ import { setupCard } from "../start/compute.js";
 import { anyMoving, decidesWords, registryFrom } from "../guesses/ranges.js";
 import { spendMissing } from "../guesses/compute.js";
 import { registryOf } from "../guesses/view.js";
-import { parts, rest } from "../../../core/ui/more.js";
+import { parts, rest, links } from "../../../core/ui/more.js";
+import { isLiability } from "../../balance/net-worth/compute.js";
 
 const STYLE = `
 .nb-root .nb-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line); margin: 10px 0 12px; }
@@ -135,9 +136,18 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "nb-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, TITLE),
-      ui.h("p", { class: "lede" }, "What to do with your next spare dollar, in the order most planners agree on: the bills, a starter emergency fund, the employer match, expensive debt, a full emergency fund, then the retirement accounts that save tax. It needs:"),
-      ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, m))), ui.row(...missingButtons(ctx, d))));
+    // (p1-nba-empty-intro) the headline is what the page waits for (S19: the answer, which here is what is missing), one
+    // sentence, one filled button; the usual order moved, word for word in plain words, into "How this is worked out"
+    const keys = (d.needs ?? []).map((x) => x.key);
+    const head = keys.includes("income") && keys.includes("expenses") ? "First, what comes in and what goes out" : keys.includes("income") ? "First, what comes in" : "First, what goes out";
+    const b = missingButtons(ctx, d);
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, head),
+      ui.h("p", { class: "lede" }, "Then this page puts your next spare dollar where it helps most, one step at a time."),
+      ui.row(...b.buttons), b.quiet));
+    root.append(parts(ctx, { id: "how", kind: "how", body: ui.h("div", { class: "nb-how", style: { display: "grid", gap: "10px" } },
+      ui.h("h3", {}, "The usual order"), ui.h("ul", {}, emptyOrder().map((t) => ui.h("li", {}, t)))) }));
+    const more = links(ctx, moreRows(plan, { drawing: false, ready: false }));
+    if (more) root.append(more);
     return;
   }
   const n = d.next;
@@ -157,7 +167,10 @@ export function render(page, ctx) {
     // retired and drawing as planned: say that, not "the tax-sheltered accounts full"
     ui.h("p", { class: "lede" }, n ? n.detail : d.drawing ? `About ${mo(-d.spare.monthly)} a month comes from savings. If markets do as well as average, the plan can pay for about ${money(d.drawing.affordableMonthly)} a month of spending and the money lasts; less in a bad run of years (Will the money last? shows how much less). Check it once a year, or after a big fall in the markets.` : "Bills covered, emergency fund full, debt handled, and your tax-saving retirement accounts are full. From here it is priorities, not rules."),
     n && when(n) ? ui.h("p", {}, when(n)) : null,
-    n ? ui.row(ui.h("a", { class: "btn", href: `#/${n.go[0]}/${n.go[1]}` }, `Open ${titleOf(ctx, n.go)} \u203a`)) : null));
+    // (p1-nba-empty-intro) with nothing left on the list, the one filled button still goes somewhere: the plan, or whether
+    // the money lasts while living on savings
+    n ? ui.row(ui.h("a", { class: "btn", href: `#/${n.go[0]}/${n.go[1]}` }, `Open ${titleOf(ctx, n.go)} \u203a`))
+      : ui.row(ui.h("a", { class: "btn", href: d.drawing ? "#/retirement/projection" : "#/overview/plan" }, d.drawing ? "Will the money last? \u203a" : "See your plan \u203a"))));
 
   // each month's money: worked out behind one quiet row, "How this is worked out" (p1-09); what the month waits on, a
   // guess that could turn it short and a list that may be missing bills stay in view (docs/OPTIONAL.md R9: a reason to
@@ -256,6 +269,36 @@ export function render(page, ctx) {
   const howSays = waits ? `about ${money(Math.abs(s.monthly))} ${s.monthly < 0 ? "short" : "spare"}` : `${mo(Math.abs(s.monthly))} ${d.drawing ? "a month" : s.monthly < 0 ? "short" : "left over"}`;
   root.append(parts(ctx, { id: "how", kind: "how", says: howSays.length <= 20 ? howSays : "",
     body: ui.h("div", { class: "nb-how", style: { display: "grid", gap: "10px" } }, ...monthPart, ...whyPart) }));
+  // the way on (p1-nba-empty-intro, S17): only the questions that apply to this plan
+  const more = links(ctx, moreRows(plan, { drawing: !!d.drawing && !n, ready: true }));
+  if (more) root.append(more);
+}
+
+/** The usual order, in plain words, for the page before it has figures (the old lede's order; not every step compute() takes). */
+export function emptyOrder() {
+  return [
+    "Spend less than you bring in.",
+    "A starter emergency fund: one month of the bills you have to pay, in cash.",
+    "The whole employer match: money your employer adds when you save for retirement.",
+    `Expensive debt: anything at ${Math.round(HIGH_RATE * 100)}% interest or more.`,
+    "A full emergency fund: six months of bills.",
+    "Then retirement accounts that cut your tax, like an IRA (individual retirement account) or more in a 401(k).",
+    "With figures, this page adds the steps that fit you, like goals, tax set aside, life insurance and a health savings account.",
+  ];
+}
+
+/**
+ * The rows of "More on this" (p1-nba-empty-intro): at most three, only those that apply. "Will the money last?" while the
+ * page has figures and the hero's own button does not already go there (heroGoes: living on savings with nothing left to do);
+ * the goal prioritizer with a goal; Pay off debts with a debt owed.
+ */
+export function moreRows(plan, { drawing = false, ready = true } = {}) {
+  const owes = (plan?.accounts ?? []).some((a) => isLiability(a.type) && Math.abs(Number(a.balance) || 0) > 0);
+  return [
+    ready && !drawing ? { href: "#/retirement/projection", ask: "Will the money last?" } : null,
+    (plan?.goals ?? []).length ? { href: "#/goals/prioritizer", ask: "Which goal gets money first?", says: "Goal prioritizer" } : null,
+    owes ? { href: "#/debt/payoff", ask: "When will my debts be gone?", says: "Pay off debts" } : null,
+  ].filter(Boolean);
 }
 
 // The page a step opens, by its own title ("Open Emergency fund ›"; stress test OV-5: "Open the page" did not say where).
@@ -263,7 +306,9 @@ const titleOf = (ctx, go) => ctx.modules?.get?.(go.join("/"))?.title ?? "the pag
 
 // Not ready: the one filled button fills the first thing missing ("Add what goes out ›", never a page already filled in); a
 // second missing page is outlined. Part-way through Get started's questions, the questions ask for both, so the filled button
-// picks them up where they stopped and the pages are outlined (stress test 2026-11-11, p-overview-home/x-1).
+// picks them up where they stopped and the pages are outlined (stress test 2026-11-11, p-overview-home/x-1). A fresh plan:
+// "Set up my plan ›" alone, the pages one quiet line under it (p1-nba-empty-intro: three buttons of three widths).
+// -> { buttons, quiet } (quiet: the line, or null)
 function missingButtons(ctx, d) {
   const { ui, plan, fmt } = ctx;
   let resume = null;
@@ -272,13 +317,17 @@ function missingButtons(ctx, d) {
     const sc = setupCard(plan, { today: fmt.today() }), setupOn = !!ctx.modules?.has?.("overview/setup");
     resume = sc.state === "started" && setupOn ? sc : null;
     // nothing in the plan and the questions never opened: the questions, as the Dashboard, Your plan and Get started say
-    // (review 2026-11-11 N6: this page alone said "Add what comes in"); the pages stay, outlined
+    // (review 2026-11-11 N6: this page alone said "Add what comes in")
     fresh = setupOn && sc.state === "new" && !(plan.accounts ?? []).length;
   } catch { resume = null; }
   const needs = d.needs ?? [];
-  if (fresh) return [ui.h("a", { class: "btn", href: "#/overview/setup" }, "Set up my plan \u203a"), ...needs.map((x) => ui.h("a", { class: "btn secondary", href: `#/${x.go.join("/")}` }, `${x.label} \u203a`))];
-  return [
+  if (fresh) {
+    const link = (x) => ui.h("a", { href: `#/${x.go.join("/")}`, style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, `${x.label} \u203a`);
+    const quiet = needs.length ? ui.h("p", { class: "muted small", "data-quiet": "needs" }, "Or add them yourself: ", ...needs.flatMap((x, i) => (i ? [" or ", link(x)] : [link(x)]))) : null;
+    return { buttons: [ui.h("a", { class: "btn", href: "#/overview/setup" }, "Set up my plan \u203a")], quiet };
+  }
+  return { buttons: [
     resume ? ui.h("a", { class: "btn", href: resume.href }, `Continue your plan: question ${resume.q} of ${resume.total} \u203a`) : null,
     ...needs.map((x, i) => ui.h("a", { class: !resume && i === 0 ? "btn" : "btn secondary", href: `#/${x.go.join("/")}` }, `${x.label} \u203a`)),
-  ].filter(Boolean);
+  ].filter(Boolean), quiet: null };
 }

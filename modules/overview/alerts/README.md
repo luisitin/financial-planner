@@ -269,3 +269,11 @@ With nothing in the plan and the questions never opened (start/compute setupCard
 A row's pill sits under its title, flush left (scoped CSS in `.al-root`); "fix" is red like its dot, "check" amber, "to do"
 quiet. The hero says the three kinds once: "1 to fix now, 3 to check, 2 for when you have time." Two row sentences in plain
 words: "Your plan needs your income ..." and "... every forecast start from your balances."
+
+## One filled button: the first row's act (uz-z12, p1-nba-empty-intro, 2026-12-07)
+Under the lede the hero has one filled button: the first row that is neither a chore nor "fine for now", in that row's own
+words and to its own place ("Add to your emergency fund ›" for the invented family and renter; "See what to pay, and when ›"
+for the retired couple). The row stays in the list. Row and button go through one `goTo(a)`, which keeps the "Save today's
+totals" row's `at: "history"`; the button is an `a.btn` whose href is the page as a fallback, its click stopped and sent to
+`goTo`. The lede ends "Worst first." (it said "...; tap one to open the page where it is handled": the button says where).
+"All clear" has a filled "See your plan ›" (#/overview/plan) under its lede. Tests: `tests/uz-z12-spare-alerts.test.mjs`.

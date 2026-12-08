@@ -1163,7 +1163,17 @@ test("ud/d3 p1-09: the page is 'What to do with spare money'; the order shows th
   assert.doesNotMatch(text, /prime directive|Bogleheads|92\.35%/);
 });
 
-test("ud/d3 p1-09: the empty page says 'the retirement accounts that save tax'", async () => {
+test("ud/d3 p1-09 (uz-z12): the empty page says what it waits for; its order part names the retirement accounts that cut tax", async () => {
   const { text } = await drawPage(emptyPlan(), TODAY);
-  assert.match(text, /What to do with spare money .*then the retirement accounts that save tax\. It needs:/);
+  // (uz-z12 p1-nba-empty-intro: the headline is what is missing, one sentence; the old lesson's order is in the "how" part)
+  assert.match(text, /First, what comes in and what goes out Then this page puts your next spare dollar where it helps most, one step at a time\./);
+  assert.match(text, /Then retirement accounts that cut your tax, like an IRA \(individual retirement account\) or more in a 401\(k\)\./);
+});
+
+test("uz-z12: opening the empty page's 'How this is worked out' writes nothing to the plan", async () => {
+  const plan = emptyPlan(), before = JSON.stringify(plan);
+  const { root, saved } = await drawPage(plan, TODAY);
+  for (const p of partsOf(root)) { p.open = true; p.attrs?.onToggle?.({ target: p, currentTarget: p, newState: "open" }); }
+  assert.equal(saved.length, 0);
+  assert.equal(JSON.stringify(plan), before);
 });

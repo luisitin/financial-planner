@@ -171,13 +171,36 @@ The spare money is run month by month for `HORIZON_MONTHS` (120): each month it 
   and "Why this order" are the one part "How this is worked out". What the month waits on, the guess that decides it, a list that
   may be missing bills and "Your state's income tax is not counted yet" stay in view (R9: a reason to doubt a figure).
 - A done step is the green tick and the small word "Done", never gray or struck through (p1-24).
+- Before figures (uz-z12, p1-nba-empty-intro, 2026-12-07): the headline is what the page waits for, from compute's `needs`
+  (never `missing`, which is words): "First, what comes in and what goes out", "First, what comes in" or "First, what goes out";
+  one sentence, "Then this page puts your next spare dollar where it helps most, one step at a time."; one filled button. On a
+  fresh plan (setup on, `setupCard` "new", no accounts) that is "Set up my plan ›" alone, with one quiet line under it, "Or add
+  them yourself: Add what comes in › or Add what goes out ›" (only the pages still empty, inline links with a 44 px target);
+  part way through the questions "Continue your plan: question N of M ›" filled and the pages outlined; otherwise the first
+  page filled, the second outlined. The old 39-word lesson moved, in plain words, into "How this is worked out" as "The usual
+  order" (`emptyOrder()`, exported): spend less than you bring in, a starter emergency fund, the whole employer match, expensive
+  debt (at `HIGH_RATE` or more), a full emergency fund, then retirement accounts that cut your tax, and a last row saying that
+  with figures the page adds the steps that fit you (goals, tax set aside, life insurance, a health savings account). It is
+  the usual order, not compute()'s full step list (compute has tax and required withdrawals after the bills, life insurance
+  after the starter fund, goals before the full fund, a health savings account and middling debt).
+- Nothing left on the list (`next` null): one filled button still, "Will the money last? ›" (#/retirement/projection) while
+  living on savings, else "See your plan ›" (#/overview/plan, the Dashboard's words for it). The guide's frame hides its quiet
+  row when this button goes to the same page (frame.js `sameWay`).
+- "More on this" ends the page (core/ui/more.js `links()`; rows from `moreRows(plan, { drawing, ready })`, exported): "Will
+  the money last?" (with figures, and not while the hero's button already goes there), "Which goal gets money first?" / Goal
+  prioritizer with a goal, "When will my debts be gone?" / Pay off debts while an account on the owed side
+  (net-worth `isLiability`) holds a balance. The empty plan has none.
+- Same next step as Your plan: `tests/uz-z12-spare-plan-agree.test.mjs` checks, for the 14 archetypes of
+  qa/households/lib/catalog.mjs and the three fixtures, that `answerOf(ctx).next` is Get started's first `standing().moves`
+  entry that is not a bank, card, pay, saved-debt-plan or guide move, and that the drawn filled button is "Open <its page> ›".
+  Known limit: the page asks compute() with the guesses' ranges while a guess moves (answerOf) and standing() does not.
 - A federal tax below zero (refundable credits, such as the child tax credit's refundable part, paying back more than the tax) reads "+ $80" on a line "Federal income tax: credits pay back more than the tax" (2026-11-01); it read "- -$80". Its bar segment is 0 wide.
 
 ## Edge cases
 Not ready without income and expenses. Spare money below zero: the bills are the next step and no dates are given. No 401(k): no match or 401(k) step; no HSA account, or no high-deductible plan: no HSA step; no goals: no goals step. Money set aside for goals is not usable cash (F-020), so a goal called "Emergency fund" is not counted toward the emergency fund (F-034 asks the owner).
 
 ## Tests
-`module.test.mjs`: the spare money line by line, the family's order and next step, the gap dates in order, the IRA and 401(k) room, overspending, a household with no expensive debt, 401(k) or HSA.
+`module.test.mjs`: the empty page's words and that opening its part writes nothing (uz-z12), the spare money line by line, the family's order and next step, the gap dates in order, the IRA and 401(k) room, overspending, a household with no expensive debt, 401(k) or HSA.
 
 ## One cushion verdict (round 4, 2026-11-02)
 `cushionLater(nba)` -> `{ until } | null`: the starter month of must-pay bills is done, costly debt (10%+) is not yet paid, and the full fund is not done. The order here pays costly debt before the full fund, so other pages must not call the cushion red "thin" at the same time. `until` is the date the spare money clears the costly debt (`high-debt.doneDate`), or Pay off debts' own date when a saved debt plan is on it (`debtPlan.until`). Used by Needs attention (`emergency-later`), Emergency fund ("enough for now") and the Dashboard's Safety cushion line (via setup `standing().cushionLater`). Test: "one cushion verdict".
