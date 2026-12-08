@@ -128,3 +128,16 @@ Its "Add ..." / "Update this balance" button opens Net worth with that form open
 
 ## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
 Removing a belonging happens at once, with no pop-up: a green line "Sofa removed." with Undo stands where the row was ("Sofa is back."). Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
+
+## One answer, each gap said once (batch va, track a2, 2026-12-07; p3-assets-register, p3-empty-pages-heading-sentence)
+- Empty: "Nothing listed yet" / "List your home, your car and the things in your home; if there is ever a fire or a break-in,
+  this list is what your insurer will ask for." The words that left the sentence start "How this is worked out" ("Each
+  belonging is listed with what you paid, what it is worth now and which insurance covers it."), which the empty page now
+  draws too, shut, after its buttons.
+- The "Your belongings" tile is drawn only once a belonging is listed (the "None listed" tile went; the card below says so).
+- A home's "No policy on file" pill and a car's "No car insurance on file" pill are drawn only when "Worth a look" does not
+  show that check in sight (ids `home-<accountId or entryId>` and `cars`; in sight = the rows `core/ui/more.js` `rest()`
+  shows: the first three, or all when fewer than three would fold). "Insured by ..." stays on a row with a policy.
+- Not done: a filled "Add a home insurance policy" in "Worth a look": the empty belongings list's open form already holds the
+  one filled button (R20).
+- Tests: `tests/va-a2-own-pages.test.mjs`.

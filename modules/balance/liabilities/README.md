@@ -267,3 +267,16 @@ for "debts" though it is kept on its account (`guessesTouching`; review round 2,
   brings the form back as it was, with place.js's typing in it.
 - The payoff plan's second date ("..., October 2038 on your payoff plan", "all by Oct 2038") only once a plan is saved on Pay
   off debts; "Open my payoff plan" shares one row with "+ Add another debt". One debt's tile says its rate as typed ("1 debt at 3.75%").
+
+## One answer, one sentence (batch va, track a2, 2026-12-07; p3-liabilities-stats)
+- The first card: the "You owe" tile, then one sentence from compute's own figures (`paySentence(d, money)`, exported; no
+  sum in the view): interest at most the payments "You pay $2,790 a month, $1,577 of it interest."; interest above the
+  payments "You pay $50 a month; the interest alone is $90."; no interest "You pay $300 a month.".
+- "Paying each month", "Interest each month" and the share of income when it is within its line (a homeowner at or under
+  36%, a renter within the 20% guideline) are one tap away under "N more numbers" (`part` id `numbers`, kind `more`, inside the
+  card's `.folds`). A share above its line ("above 43%: ...", "above 36%: ...", "over the 20% guideline ...") stays in the
+  first card, never folded (docs/OPTIONAL.md R9).
+- The share's tile is named "Income going to debts" (was "Debt payments vs income"); the lines under it are unchanged.
+  qa/households/run.mjs still reads the old name (left for the lead).
+- Not done: shorter debt rows (the owner chose their wording, 2026-09-15 round 14).
+- Tests: `tests/va-a2-own-pages.test.mjs`; module.test.mjs pins the new tile name and the page's two parts.

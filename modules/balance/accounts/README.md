@@ -97,3 +97,13 @@ Removing a balance saved for a day happens at once, with no pop-up: a green line
 ## One list of type names (batch ue, track e3, 2026-11-30; p3-realestate-word)
 The picker and the account's line say the type in Net worth's plain words (`typeName` from net-worth/compute.js): "House
 (A home or land)", not "Real estate"; compute's `label` is unchanged.
+
+## The balance and its update lead (batch va, track a2, 2026-12-07; p3-accounts-first, p3-empty-pages-heading-sentence)
+- "Update this balance on Net worth" is the page's one filled button (`btn small`); the "Balances by day" form's "Add this
+  balance" is outlined (`secondary` added after `ui.form` returns). One filled button on every first view.
+- With no account the first card reads "No account to show yet" / "Add your first account on Net worth; this page then shows
+  its balance over time, what goes in and out, and your notes." (not "No accounts yet", which is Net worth's).
+- Not done: folding the three cards that say something is missing into one shut part. It would fold "Balances by day"'s add
+  form while its list is empty, which AGENTS.md and docs/OPTIONAL.md R20 keep open.
+- Tests: `tests/va-a2-own-pages.test.mjs`; `tests/va-a2-words-back.mjs` puts the old empty headline and sentence back for
+  `tests/worked-balance-invariance.test.mjs`. No style rule was added.

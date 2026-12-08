@@ -5,7 +5,7 @@ import { isGuess, guessAt, same, saveField, applies, debtKind, markGuess } from 
 import { twoDates, compute as computePayoff } from "../../debt/payoff/compute.js";
 import { escrowBefore, escrowKept, answerEscrow, escrowSaid } from "../../overview/guesses/estimators/home.js";
 import { monthsBetween } from "../../../core/math/dates.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, part } from "../../../core/ui/more.js";
 import { progress, shares } from "../../../core/ui/spark.js";
 import { addDebt, DEBT_CHIPS, chipType, defaultName } from "./add-debt.js";
 import { balanceGuessKey, balanceGuessPath } from "../net-worth/compute.js";
@@ -155,6 +155,14 @@ export function savedGuessWords(name, guessed) {
 /** The green line after a save that moved our payment guess (a new rate): one sentence, the figures as the page shows them. */
 export const movedPayWords = (name, was, now) => `Saved ${name}. Our guess for its payment went from ${was} to ${now} a month: type the real one when you have it.`;
 
+/** The first card's sentence (va/a2, p3-liabilities-stats): what is paid a month and how much of it is interest, both figures
+ * compute's own (`payments`, `interestMonthly`); `money` formats a figure. */
+export function paySentence(d, money) {
+  const pay = money(d.payments), int = d.interestMonthly > 0 ? money(d.interestMonthly) : null;
+  if (!int) return `You pay ${pay} a month.`;
+  return d.interestMonthly > d.payments ? `You pay ${pay} a month; the interest alone is ${int}.` : `You pay ${pay} a month, ${int} of it interest.`;
+}
+
 export function render(root, ctx) {
   // a chosen chip is drawn soft (accent tint), never like the filled button (design log 2026-11-26, j2-F15)
   { const st = ctx.ui.h("style", {}, "[data-page='balance/liabilities'] .chips .chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent); }"); st.hidden = true; root.append(st); }   // (hidden: a style still applies; read as no words)
@@ -162,7 +170,7 @@ export function render(root, ctx) {
   const cur = plan.meta.currency;
   const renterTile = (d) => {
     const R = DTI_LINES.renter, level = renterLevel(d.dtiRequired), req = d.payments > d.minimums + 0.5 ? "required payments: " : "";
-    return ui.stat("Debt payments vs income", fmt.pct(shownShare(d.dtiRequired), 0), level === "stretched" ? `${req}above ${fmt.pct(R.high, 0)}: stretched, even before rent`
+    return ui.stat("Income going to debts", fmt.pct(shownShare(d.dtiRequired), 0), level === "stretched" ? `${req}above ${fmt.pct(R.high, 0)}: stretched, even before rent`
       : level === "over" ? `${req}over the ${fmt.pct(R.good, 0)} guideline for renters (rent not counted)` : `${req}within the ${fmt.pct(R.good, 0)} guideline for renters`);
   };
   const d = compute(plan, { today: fmt.today() });
@@ -285,15 +293,24 @@ export function render(root, ctx) {
     return;
   }
 
-  root.append(ui.card(null, ui.row(
-    ui.stat("You owe", fmt.money(d.owed, cur), `${d.count} ${d.count === 1 ? "debt" : "debts"}${d.avgRate === null ? "" : d.rows.filter((r) => r.detail && r.owed > 0).length === 1 ? ` at ${rateText(fmt, d.avgRate)}` : `, average rate ${fmt.pct(d.avgRate, 1)}`}`),
+  // the first card: what you owe, and one sentence of what you pay (compute's own figures, no sum here); the other tiles one
+  // quiet tap away, but a share of income above its line stays in sight (docs/OPTIONAL.md R9). va/a2, p3-liabilities-stats.
+  const rents = rentsHome(plan, d.rows);
+  // a renter's required payments against the renters' line (CFPB: 15 to 20% or less, rent not counted); a homeowner's against
+  // 36% (round 8, 2026-11-06: a renter's 21% read "under 36%: comfortable"; review: a renter's share is of the required
+  // payments, as a lender counts them, and every share is graded at the percent shown)
+  const ratio = d.dti === null ? null : rents ? renterTile(d) : ui.stat("Income going to debts", fmt.pct(shownShare(d.dti), 0), shownShare(d.dti) > 0.43 ? "above 43%: lenders see this as stretched" : shownShare(d.dti) > 0.36 ? "above 36%: on the high side" : "under 36%: comfortable");
+  const ratioHigh = d.dti !== null && (rents ? ["over", "stretched"].includes(renterLevel(d.dtiRequired)) : shownShare(d.dti) > 0.36);
+  const folded = [
     ui.stat("Paying each month", fmt.money(d.payments, cur), d.payments > d.minimums ? `${fmt.money(d.minimums, cur)} required plus extra` : "the required payments"),
     d.interestMonthly ? ui.stat("Interest each month", fmt.money(d.interestMonthly, cur), "what borrowing costs you right now") : null,
-    // a renter's required payments against the renters' line (CFPB: 15 to 20% or less, rent not counted); a homeowner's against
-    // 36% (round 8, 2026-11-06: a renter's 21% read "under 36%: comfortable"; review: a renter's share is of the required
-    // payments, as a lender counts them, and every share is graded at the percent shown)
-    d.dti !== null ? (rentsHome(plan, d.rows) ? renterTile(d) : ui.stat("Debt payments vs income", fmt.pct(shownShare(d.dti), 0), shownShare(d.dti) > 0.43 ? "above 43%: lenders see this as stretched" : shownShare(d.dti) > 0.36 ? "above 36%: on the high side" : "under 36%: comfortable")) : null,
-  )));
+    ratioHigh ? null : ratio,
+  ].filter(Boolean);
+  root.append(ui.card(null, ui.row(
+    ui.stat("You owe", fmt.money(d.owed, cur), `${d.count} ${d.count === 1 ? "debt" : "debts"}${d.avgRate === null ? "" : d.rows.filter((r) => r.detail && r.owed > 0).length === 1 ? ` at ${rateText(fmt, d.avgRate)}` : `, average rate ${fmt.pct(d.avgRate, 1)}`}`),
+    ratioHigh ? ratio : null),
+  ui.h("p", { dataset: { paySentence: "" }, style: { margin: "12px 0 0" } }, paySentence(d, (n) => fmt.money(n, cur))),
+  ui.h("div", { class: "folds" }, part(ctx, { id: "numbers", kind: "more", n: folded.length, noun: "numbers", one: "number", body: () => ui.row(...folded) }))));
   // two or more costly debts: one notice with what they cost together, the order, and the one filled way on (D7); one costly
   // debt keeps its own sentence
   for (const w of d.stuck) root.append(ui.notice("warn", w));

@@ -71,11 +71,20 @@ export function render(page, ctx) {
   pending = null;
   const rerender = () => { page.replaceChildren(); render(page, ctx); };
 
+  // how the figures are worked out: drawn last on every page, the empty one too, shut
+  const how = () => part(ctx, { id: "how", kind: "how", card: true, body: [
+    // (va/a2: the first sentence was the empty page's lede, p3-empty-pages-heading-sentence)
+    ui.h("p", {}, "Each belonging is listed with what you paid, what it is worth now and which insurance covers it. For a belonging: your own figure if you gave one (an appraisal, or what one sells for used). Otherwise, what you paid minus an equal amount for each year you have owned it, spread over the years it lasts. Jewelry, art and other things that keep their value stay at what you paid."),
+    ui.h("p", {}, "Why it matters: a policy that pays \"actual cash value\" pays about the worth now, after wear and age. One that pays \"replacement cost\" pays what a new one costs, and many pay the worth now first and the rest once you have replaced it. Your policy says which."),
+    ui.h("p", {}, "Homes: the value on Net worth against what you paid, as a yearly rate. Cars: the share of its value a car loses in a year, set on the car costs page."),
+    ui.h("p", { class: "muted small" }, "The years each kind of thing lasts are round examples. Change them to fit.")] });
+
   if (d.empty && !adding) {
     if (said) root.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {}));
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What you own, in one list"),
-      ui.h("p", { class: "lede" }, "Your home, your car and the things in your home, each with what you paid, what it is worth now and which insurance covers it. If there is ever a fire or a break-in, this list is what your insurer will ask for."),
-      ui.row(ui.button("Add your first belonging", () => { adding = true; rerender(); }), ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=belonging&back=balance/assets" }, "Add a home or car"))));
+    // (va/a2, p3-empty-pages-heading-sentence: the headline says the state, one short sentence says why the list matters)
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Nothing listed yet"),
+      ui.h("p", { class: "lede" }, "List your home, your car and the things in your home; if there is ever a fire or a break-in, this list is what your insurer will ask for."),
+      ui.row(ui.button("Add your first belonging", () => { adding = true; rerender(); }), ui.h("a", { class: "btn secondary", href: "#/balance/net-worth?add=belonging&back=balance/assets" }, "Add a home or car"))), how());
     return;
   }
 
@@ -86,7 +95,12 @@ export function render(page, ctx) {
   const leftWords = leftOut.length === 1 ? `; not ${leftOut[0].name} (${money(leftOut[0].value)}), which ${leftOut[0].maybe ? "may not be in your net worth yet" : `is only on ${leftOut[0].page}`}` : leftOut.length ? `; not ${leftOut.length} things only on their own pages (${money(leftOut.reduce((t, x) => t + x.value, 0))})` : "";
   if (!d.empty) root.append(ui.h("section", { class: "card" }, ui.row(
     ui.stat("Homes, cars and other things", money(d.totals.counted), `counted in your net worth${leftWords}`),
-    ui.stat("Your belongings", d.items.length ? money(d.totals.worth) : "None listed", d.items.length ? `worth about this now; you paid ${money(d.totals.paid)}` : "the things in your home"))));
+    // no belongings yet: no tile (va/a2, p3-assets-register: "None listed" was not an answer; the card below says so)
+    d.items.length ? ui.stat("Your belongings", money(d.totals.worth), `worth about this now; you paid ${money(d.totals.paid)}`) : null)));
+
+  // the checks "Worth a look" shows in sight (the first three, or all when fewer than three would be left over: core/ui/more.js
+  // rest()); an insurance gap among them is not said again as a pill on its row (va/a2, p3-assets-register)
+  const inSight = new Set((d.checks.length - 3 < 3 ? d.checks : d.checks.slice(0, 3)).map((c) => c.id));
 
   // things worth a look
   // (the first three; more than five fold the rest into one quiet row: p3-assets-form-long)
@@ -100,7 +114,7 @@ export function render(page, ctx) {
       ? `Paid ${money(h.paid)}${h.bought ? ` in ${year(h.bought)}` : ""}: ${h.change >= 0 ? "up" : "down"} ${money(Math.abs(h.change))}${h.perYear !== null ? `, about ${pct(h.perYear)} a year` : ""}.`
       : "Add what you paid and when on the Home page to see how its value has moved."),
     // a home rented out insured by a policy on file as a homeowners one says so (review 2026-11-06, UX 11)
-    ui.h("div", { class: "rec-sub" }, h.policy ? `Insured by ${h.policy.name}${h.policy.kind === "home" ? " (on file as a homeowners policy: check its kind on Policies)" : ""}.` : ui.h("span", { class: "pill warn" }, "No policy on file")),
+    h.policy || !inSight.has(`home-${h.accountId ?? h.entryId}`) ? ui.h("div", { class: "rec-sub" }, h.policy ? `Insured by ${h.policy.name}${h.policy.kind === "home" ? " (on file as a homeowners policy: check its kind on Policies)" : ""}.` : ui.h("span", { class: "pill warn" }, "No policy on file")) : null,
     // a rental only on Rental analysis: not in net worth, with the one tap that puts it there (or links the account Net
     // worth already has under its name), round 8 batch 6
     h.counted === false && h.rental ? ui.h("div", { class: "rec-sub" }, h.twin
@@ -118,7 +132,7 @@ export function render(page, ctx) {
   if (d.cars.length) root.append(ui.card(d.cars.length === 1 ? "Your car" : "Your cars", ui.h("ul", { class: "records" }, d.cars.map((c) => ui.h("li", {},
     ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, c.name), ui.h("span", { class: "rec-value" }, money(c.value))),
     ui.h("div", { class: "rec-sub" }, `Loses about ${money(c.lossYear)} a year (${pct(c.loss)} of its value).${c.paid !== null ? ` Paid ${money(c.paid)}${c.bought ? ` in ${year(c.bought)}` : ""}.` : ""}`),
-    ui.h("div", { class: "rec-sub" }, d.carPolicies.length ? `Car insurance on file: ${d.carPolicies.map((p) => p.name).join(", ")}.` : ui.h("span", { class: "pill warn" }, "No car insurance on file")),
+    d.carPolicies.length || !inSight.has("cars") ? ui.h("div", { class: "rec-sub" }, d.carPolicies.length ? `Car insurance on file: ${d.carPolicies.map((p) => p.name).join(", ")}.` : ui.h("span", { class: "pill warn" }, "No car insurance on file")) : null,
     ui.h("div", { class: "rec-foot" }, ui.h("a", { class: "btn secondary small", href: "#/property/vehicles" }, "Car costs")))))));
 
   // other things counted in net worth
@@ -169,11 +183,7 @@ export function render(page, ctx) {
   } else { if (said) inv.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: () => { } } : {})); inv.append(itemForm(null)); }
 
   // how the figures are worked out
-  root.append(part(ctx, { id: "how", kind: "how", card: true, body: [
-    ui.h("p", {}, "For a belonging: your own figure if you gave one (an appraisal, or what one sells for used). Otherwise, what you paid minus an equal amount for each year you have owned it, spread over the years it lasts. Jewelry, art and other things that keep their value stay at what you paid."),
-    ui.h("p", {}, "Why it matters: a policy that pays \"actual cash value\" pays about the worth now, after wear and age. One that pays \"replacement cost\" pays what a new one costs, and many pay the worth now first and the rest once you have replaced it. Your policy says which."),
-    ui.h("p", {}, "Homes: the value on Net worth against what you paid, as a yearly rate. Cars: the share of its value a car loses in a year, set on the car costs page."),
-    ui.h("p", { class: "muted small" }, "The years each kind of thing lasts are round examples. Change them to fit.")] }));
+  root.append(how());
 
   function itemForm(x) {
     const policyOpts = [{ value: "", label: d.policies.length ? "None picked yet" : "No home or renters policy on file yet" }, ...d.policies.map((p) => ({ value: p.id, label: p.name }))];

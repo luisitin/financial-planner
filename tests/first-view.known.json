@@ -4,7 +4,7 @@
   "ai/critic": {"checks":{"S19":4},"hero":60},
   "ai/glossary": {"plan":{"words":640},"empty":{"words":610},"checks":{"S17":12,"S18":4}},
   "ai/notes": {"checks":{"S19":4},"hero":60},
-  "balance/assets": {"plan":{"boxes":4},"checks":{"S19":1},"hero":50},
+  "balance/assets": {"plan":{"boxes":4}},
   "balance/liabilities": {"plan":{"figs":24}},
   "balance/liquidity": {"plan":{"words":200,"boxes":2},"checks":{"S18":1}},
   "balance/update": {"plan":{"boxes":10}},

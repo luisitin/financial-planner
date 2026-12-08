@@ -65,6 +65,7 @@ const { importPageBack } = await import("./ug-g1-words-back.mjs");
 const { i1WordsBack } = await import("./ui-i1-words-back.mjs");
 // uv/v6 (2026-12-07): Update my balances' first card says the balances' age and one sentence; its old words put back
 const { updatePageBack } = await import("./uv-v6-words-back.mjs");
+const { a2AccountsBack } = await import("./va-a2-words-back.mjs");   // va/a2 (2026-12-07): Account detail's empty first card reworded on purpose; put back
 const run = (fn) => { try { return fn(); } catch (e) { return { threw: e.message }; } };
 const arun = async (fn) => { try { return await fn(); } catch (e) { return { threw: e.message }; } };
 
@@ -133,7 +134,7 @@ test("with none of them, every reader of accounts, the four pages and the writer
     row["page net-worth add"] = digest(await arun(async () => { const r = await renderPage(page("balance/net-worth"), plan, T, { computeOf: CO, route: { rest: [], query: { add: "checking" } } }); withoutNew(r.root); return r.text(); }));
     row["page update"] = digest(typeNamesBack(updatePageBack(plan, T, await arun(async () => (await renderPage(page("balance/update"), plan, T, { computeOf: CO })).text()))));
     const firstId = (plan.accounts ?? [])[0]?.id;
-    row["page accounts"] = digest(accountsBack(await arun(async () => (await renderPage(page("balance/accounts"), plan, T, { computeOf: CO, route: { rest: firstId ? [firstId] : [] } })).text())));
+    row["page accounts"] = digest(accountsBack(a2AccountsBack(await arun(async () => (await renderPage(page("balance/accounts"), plan, T, { computeOf: CO, route: { rest: firstId ? [firstId] : [] } })).text()))));
     row["page import"] = digest(importPageBack(plan, await arun(async () => (await renderPage(page("transactions/import"), plan, T, { computeOf: CO })).text())));
     for (const [k, v] of Object.entries(writers(plan))) row[`write ${k}`] = digest(v);
     now[name] = row;

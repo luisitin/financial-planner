@@ -69,8 +69,9 @@ export function render(page, ctx) {
   };
 
   if (!d.account) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your accounts, one at a time"),
-      ui.h("p", { class: "lede" }, "Once you add an account (checking, savings, a card, a retirement account), this page shows its balance over time, what goes in and out of it, and your notes on it."),
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No account to show yet"),
+      // (va/a2, p3-empty-pages-heading-sentence: the headline says the state, one short sentence says the way on)
+      ui.h("p", { class: "lede" }, "Add your first account on Net worth; this page then shows its balance over time, what goes in and out, and your notes."),
       ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=checking&back=balance/accounts" }, "Add an account"))));
     return;
   }
@@ -89,8 +90,9 @@ export function render(page, ctx) {
     ui.h("h2", {}, a.name),
     ui.h("p", { class: "ac-meta" }, [typeName(a.type), a.institution, a.owner ? `${a.owner}'s` : null].filter(Boolean).join(" · ")),
     ui.row(ui.stat(a.liability ? "Owed" : "Balance", a.balance === null ? "Not set" : whole(shown(a.balance)), a.asOf ? `on ${fmt.date(a.asOf)}` : "no date on file"), changeStat),
-    // opens this account's own form on Net worth, and back here after the save (B4: it opened Net worth at the top, the row 829 px down)
-    ui.row(ui.h("a", { class: "btn secondary small", href: `#/balance/net-worth?edit=${encodeURIComponent(a.id)}&back=${encodeURIComponent(`balance/accounts/${a.id}`)}` }, "Update this balance on Net worth"))));
+    // opens this account's own form on Net worth, and back here after the save (B4: it opened Net worth at the top, the row 829 px down);
+    // the page's one filled button (va/a2, p3-accounts-first: the balance and the way to update it lead the page)
+    ui.row(ui.h("a", { class: "btn small", href: `#/balance/net-worth?edit=${encodeURIComponent(a.id)}&back=${encodeURIComponent(`balance/accounts/${a.id}`)}` }, "Update this balance on Net worth"))));
 
   // the balance over time
   const chartCard = ui.card(a.liability ? "What you owe over time" : "Balance over time");
@@ -123,6 +125,8 @@ export function render(page, ctx) {
       pending = `Saved ${money(shown(v.balance))} for ${fmt.date(v.date)}.${r.onFile ? " Net worth now uses this balance too." : ""}`;
     });
   }, { submitLabel: "Add this balance" });
+  // outlined: "Update this balance on Net worth" above is the page's one filled button (va/a2, p3-accounts-first)
+  form.querySelector?.('[type="submit"]')?.classList?.add("secondary");
   const saved = ((plan.accounts ?? []).find((x) => x.id === a.id)?.history ?? []).filter((h) => isDate(h?.date)).sort((x, y) => y.date.localeCompare(x.date));
   if (said?.undo) heldOpen.add(a.id);
   // nothing saved by day: the card shown as it is, its add form in sight (a fold of one line and a form is not worth a tap);

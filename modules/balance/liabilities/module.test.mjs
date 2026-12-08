@@ -92,13 +92,14 @@ test("round 8: a debt's own date says it holds only at the same payment ('if you
 });
 
 test("round 8: the debt-to-income tile grades a renter on the 20% line for renters", async () => {
+  // (va/a2, 2026-12-07: the tile's name is "Income going to debts", was "Debt payments vs income"; the lines under it are as they were)
   const { renterDebtPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
   const { rentsHome } = await import("./compute.js");
   const p = renterDebtPlan();
   assert.equal(rentsHome(p, compute(p, { today: "2026-11-06" }).rows), true);
   const text = await pageText(new URL("./view.js", import.meta.url), p, "2026-11-06");
-  assert.match(text, /21% Debt payments vs income over the 20% guideline for renters \(rent not counted\)/);
+  assert.match(text, /21% Income going to debts over the 20% guideline for renters \(rent not counted\)/);
   assert.ok(!text.includes("under 36%: comfortable"));
   // a mortgage, or a home on file, is a homeowner: the 36% line as before
   const q = renterDebtPlan(); q.accounts.push({ id: "h", name: "Home", type: "property", balance: 200000 });
@@ -108,6 +109,7 @@ test("round 8: the debt-to-income tile grades a renter on the 20% line for rente
 
 // --- round 8 review (2026-11-06), D3 and D7: a renter's share is of the required payments, graded at the percent shown ------
 test("review D3: the renters' line counts the required payments, not an extra chosen on top; D7: graded at the whole percent shown", async () => {
+  // (va/a2, 2026-12-07: the tile's name is "Income going to debts", was "Debt payments vs income")
   const { renterDebtPlan, renterPayingExtraPlan } = await import("../../../qa/fixtures/renter-debt-plan.mjs");
   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
   const view = new URL("./view.js", import.meta.url);
@@ -117,12 +119,12 @@ test("review D3: the renters' line counts the required payments, not an extra ch
   assert.equal(d.minimums, 320); assert.equal(d.payments, 720);
   near(d.dtiRequired, 320 / 3250); near(d.dti, 720 / 3250);
   const t = await pageText(view, p, "2026-11-06");
-  assert.match(t, /10% Debt payments vs income required payments: within the 20% guideline for renters/);
+  assert.match(t, /10% Income going to debts required payments: within the 20% guideline for renters/);
   // $140 on the Visa instead of $150: $660 / $3,250 = 20.3%, shown as 20%: within, as it reads
   const q = renterDebtPlan(); q.debts.find((x) => x.id === "setup-debt-credit").minPayment = 140;
-  assert.match(await pageText(view, q, "2026-11-06"), /20% Debt payments vs income within the 20% guideline for renters/);
+  assert.match(await pageText(view, q, "2026-11-06"), /20% Income going to debts within the 20% guideline for renters/);
   // $670 / $3,250 = 20.6%, shown as 21%: over
-  assert.match(await pageText(view, renterDebtPlan(), "2026-11-06"), /21% Debt payments vs income over the 20% guideline for renters \(rent not counted\)/);
+  assert.match(await pageText(view, renterDebtPlan(), "2026-11-06"), /21% Income going to debts over the 20% guideline for renters \(rent not counted\)/);
 });
 
 test("review UX: the home lender's figure has a verdict, against what lenders accept", async () => {
@@ -685,7 +687,8 @@ test("When each debt ends: the row's status in 20 characters or fewer, one per c
 test("When each debt ends, the page: one quiet row under the list, shut; inside, a record and a bar per debt, soonest first, on the payoff plan's dates", async () => {
   const P = await debtsPage(await renter());
   assert.equal(EV.ENDS_TITLE, "When each debt ends");
-  assert.equal(P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).length, 1);
+  // (va/a2, 2026-12-07: the first card's "N more numbers" is the page's other part; this one is still the only "ends")
+  assert.deepEqual(P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => e.dataset.part), ["numbers", "ends"]);
   assert.equal(P.part().hasAttribute("open"), false, "shut on the first view");
   assert.equal(P.part().dataset.kind, "more");
   assert.equal(P.summary(), "When each debt ends all by Jul 2030 ›");
@@ -807,6 +810,7 @@ test("S11: after a save only what was saved changes: a debt's new payment is one
   assert.match(textOf(P.root), /Saved Visa card\./);
   assert.equal(P.part().hasAttribute("open"), false, "the save opens nothing");
   assert.equal(P.summary(), "When each debt ends all by May 2029 ›");
-  assert.equal(P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).length, 1);
+  // (va/a2, 2026-12-07: the first card's "N more numbers" is the page's other part, shut after the save too)
+  assert.deepEqual(P.root.all().filter((e) => e.tagName === "DETAILS" && e.dataset.part).map((e) => [e.dataset.part, e.hasAttribute("open")]), [["numbers", false], ["ends", false]]);
   P.draw();   // (the green line is said once; no later test inherits it)
 });
