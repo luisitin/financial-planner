@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uz/z4/wt
-base (a commit on the shared branch): 33b8524
-head when packaged: f6b87d8
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0081-2a5d-7d51-b176-cf78-5789-9e78-894f-0a1c-e731
-  f6b87d8 Budget (50/30/20): no 'Left over 0%' row for a few dollars
-  b9ea030 Budget (50/30/20): saving apart from the money left over; Sharing costs names Income's bank figure

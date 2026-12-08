@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uz/z2/wt
-base (a commit on the shared branch): 33b8524
-head when packaged: d3d9f51
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4a4a-39d3-574c-f89d-a5ef-efe0-369e-3f22-8987-3816
-  d3d9f51 Pay off debts: one move under the plain answer, one commit, chips that read true

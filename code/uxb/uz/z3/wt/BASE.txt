@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uz/z3/wt
-base (a commit on the shared branch): 33b8524
-head when packaged: 6c9315e
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0a51-bd99-e6c1-bb33-c6e0-62aa-4a34-70a5-39e1-e1f7
-  6c9315e Emergency fund and Net worth say one cash figure the same way; the goal question comes first

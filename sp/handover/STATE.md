@@ -9,7 +9,34 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-08 00:45 UTC (newest)**
+**Update 2026-12-08 02:15 UTC (newest)**
+
+- Batch uz is LIVE: main = branch = 96f7082227a6 (pushed about 7:50 PM CST Mon 7 Dec, the live site checked 7:59 PM;
+  193,704 tests, fail 0; 169 pages opened). Its worktrees and the gate reports are removed (disk: 24 GB free).
+- THE CONTAINER RESTARTED at about 02:04 UTC Tue 8 Dec. The scratchpad, the repo and every worktree survived; background
+  jobs did not. Nothing was mid-push. The va workflow was resumed with its run id (cached results kept).
+- Batch va (claimed, base f82e162b8685): a1 1d1696c; a2 10132e4; a3 aef88a6; a4 57a69a6 + f876fca (mine: the empty credit
+  score sentence); a5 8c3d261 + 5ed0554; a6 1988886; a7 22be4ee + 8aa5b50 (mine: "1 category"); a8 019a970. All eight are
+  built; a1 to a7 are checked and ready; a1 to a4 passed `cross-test.sh` (`$SP/cross-va-a.log`), a5 to a8 are running it
+  (`$SP/cross-va-b.log`, done = "CROSS-EXIT"; started before the restart? no: started 02:06 UTC, after it).
+  RUNNING: workflow w209tflf6 (run wf_752e673d-fcd resumed, ux-lanes.js, lanes [[a5,a7,a9],[a6,a8]]): a8's check and all of
+  a9 (j148, the three reports; its worktree was put back to the base first). If it is cut off again, resume the same way:
+  `Workflow({scriptPath: "$SP/uxb/ux-lanes.js", resumeFromRunId: "wf_752e673d-fcd", args: {script:
+  "$SP/uxb/ux-lean-batch-va.js", lanes: [["a5","a7","a9"],["a6","a8"]]}})` after `git checkout -- . && git clean -fd` in
+  a9's worktree if it holds no commit. Notes script `$SP/land-va-note.py` has a1 to a8 (dry-run OK); add a9's m() call at
+  the "# A9" line (title start "Tax report, Retirement report, Annual review pack:"), cross-test a9, then land:
+  `bash $SP/land-mix-run.sh va:a1,va:a2,va:a3,va:a4,va:a5,va:a6,va:a7,va:a8,va:a9 <commits: 11 plus a9's> "Usability
+  review, batch va: Plan health score, How am I doing?, Account detail, Asset register, Debts, Categorize, Import, People,
+  Credit cards, Your credit score, Life insurance needs, Long-term care, Your home, Vehicles, Rental analysis, Rules,
+  Categories, Transfers, Check a statement, Duplicates, Voice notes and the three reports" $SP/land-va-note.py
+  > $SP/land-va-run.log 2>&1; echo "LANDING-EXIT $?" >> $SP/land-va-run.log` (background, the longest limit).
+  If a9 cannot be finished within the budget, land a1 to a8 (11 commits) and release a9's claim by hand in
+  docs/WORKBOARD.md in the notes commit.
+- Usage at 01:55 UTC: week 89%, five-hour 44% (resets 04:30 UTC). After va: stop. At 98 final hand-over, pipeline, prompt.
+- Pipeline page: version 68. Next refresh about 06:31 UTC Tue (12:31 AM CST): window 6:31 PM Mon to 12:31 AM Tue CST: uz's
+  push at about 7:50 PM (19 commits + notes 96f7082), and va if landed (log base 174a3af).
+
+**Update 2026-12-08 00:45 UTC**
 
 - main = branch = 174a3af34b8b (workboard only; the app itself is at f82e162b8685, ux and uy, live about 4:00 PM CST Mon 7 Dec).
 - Batch uz is LANDING as background job bjn2z306h (started 00:30 UTC Tue 8 Dec; log `$SP/land-uz-run.log`, steps

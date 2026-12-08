@@ -1,8 +1,0 @@
-worktree: $SP/uxb/uz/z9/wt
-base (a commit on the shared branch): 33b8524
-head when packaged: 2150d2c
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: eedf-1d15-3450-9631-847f-ee39-bcb3-7812-a5f1-cc4f
-  2150d2c Goal seek says the most the plan can pay in its hero, as the other pages round it
-  a9e9390 Scenario compare and Advisor's plan say what each version means

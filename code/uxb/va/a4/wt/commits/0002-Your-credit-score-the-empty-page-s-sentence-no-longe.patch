@@ -1,0 +1,67 @@
+From f876fca Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 01:21:10 +0000
+Subject: [PATCH 2/2] Your credit score: the empty page's sentence no longer
+ names the folded date box
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ modules/debt/credit-score/README.md       | 2 +-
+ modules/debt/credit-score/compute.js      | 2 +-
+ modules/debt/credit-score/module.test.mjs | 5 +++--
+ 3 files changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/modules/debt/credit-score/README.md b/modules/debt/credit-score/README.md
+index 735875d..f3c1ce1 100644
+--- a/modules/debt/credit-score/README.md
++++ b/modules/debt/credit-score/README.md
+@@ -78,7 +78,7 @@ Simple first (`docs/OPTIONAL.md`), one sentence per case (R5), each with a test:
+ 
+ | case | headline (`h1`) | under it |
+ |---|---|---|
+-| no score yet | "What is your credit score?" | "Type your score and the date you saw it. Your bank or card app often shows it for free." and the form, open: Score, Whose (only with two adults); The day you saw it (today) and Which kind (FICO / VantageScore / Not sure) under More details (optional); one filled button, Save |
++| no score yet | "What is your credit score?" | "Type your score. Your bank or card app often shows it for free." and the form, open: Score, Whose (only with two adults); The day you saw it (today) and Which kind (FICO / VantageScore / Not sure) under More details (optional); one filled button, Save |
+ | FICO | "Ana's score: 712" ("Your score" for the unnamed first adult) | "Seen November 2, 2026: good on FICO's scale (670 to 739)." |
+ | VantageScore | as above | "Seen November 2, 2026: VantageScore calls 661 to 780 prime, lower rates than near prime." |
+ | Not sure | as above | "Seen November 2, 2026. Your app names the kind of score (FICO or VantageScore): pick it with your next score to see what it means." (no band words) |
+diff --git a/modules/debt/credit-score/compute.js b/modules/debt/credit-score/compute.js
+index 9b9e7aa..261b6fe 100644
+--- a/modules/debt/credit-score/compute.js
++++ b/modules/debt/credit-score/compute.js
+@@ -144,7 +144,7 @@ export function staleSentence(s, d) {
+   return personOf(d, s).stale ? "That was over a year ago: your bank or card app may show a newer one." : null;
+ }
+ /** The empty page's one sentence. */
+-export const emptySentence = () => "Type your score and the date you saw it. Your bank or card app often shows it for free.";
++export const emptySentence = () => "Type your score. Your bank or card app often shows it for free.";
+ /** The green line after a save: the new answer, with its band when it has one. */
+ export function savedSentence(d, s) {
+   const name = personOf(d, s).name;
+diff --git a/modules/debt/credit-score/module.test.mjs b/modules/debt/credit-score/module.test.mjs
+index 6636861..9150a8c 100644
+--- a/modules/debt/credit-score/module.test.mjs
++++ b/modules/debt/credit-score/module.test.mjs
+@@ -111,7 +111,8 @@ test("one sentence per case: FICO, VantageScore, Not sure, a score over a year o
+   // the empty page
+   d = compute(familyPlan(T), { today: T });
+   assert.equal(d.empty, true); assert.equal(headlineOf(d), "Your credit score");
+-  assert.equal(emptySentence(), "Type your score and the date you saw it. Your bank or card app often shows it for free.");
++  // (the date box is under "More details (optional)" now, so the sentence no longer names it)
++  assert.equal(emptySentence(), "Type your score. Your bank or card app often shows it for free.");
+ });
+ 
+ // ---------------------------------------------------------------- the one lever: Credit cards' figure
+@@ -295,7 +296,7 @@ const filled = (root) => root.querySelectorAll("button").filter((b) => b.getAttr
+ // the kind under More details (optional); new words only
+ test("gap #18, test 5: the empty page: one sentence, the form with its four boxes (two folded), one filled button, nothing made up", async () => {
+   const { root, first, parts } = await draw(familyPlan(T));
+-  assert.match(first, /^What is your credit score\? Type your score and the date you saw it\. Your bank or card app often shows it for free\./);
++  assert.match(first, /^What is your credit score\? Type your score\. Your bank or card app often shows it for free\./);
+   const form = root.querySelector("form");
+   assert.ok(form, "the form is open while there is no score");
+   const boxes = form.all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName));
+-- 
+2.43.0
+

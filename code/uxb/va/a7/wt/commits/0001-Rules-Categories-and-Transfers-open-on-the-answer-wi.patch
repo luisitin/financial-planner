@@ -1,0 +1,569 @@
+From 22be4ee Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 01:51:47 +0000
+Subject: [PATCH 1/2] Rules, Categories and Transfers open on the answer, with
+ one filled step
+
+Each headline now says what is waiting (Rules: what the rules can file now;
+Categories: how many lines have no category, by Categorize's count; Transfers:
+the likely transfers to link), with one short lede and one filled next step.
+Rules' green line sits at the top of "Your rules", a rule made today says
+"new", and a row says how many lines it matches and how many still wait.
+rules/compute.js gains filingCounts(plan); compute() is unchanged.
+Findings p11-answer-lines, p11-rules-notice, j7-rule-invisible,
+p11-transfers-list, j60, j71.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/transactions/categories/README.md     |   9 ++
+ .../transactions/categories/module.test.mjs   |   2 +
+ modules/transactions/categories/view.js       |  14 +-
+ modules/transactions/rules/README.md          |  19 +++
+ modules/transactions/rules/compute.js         |  25 ++-
+ modules/transactions/rules/module.test.mjs    |   8 +-
+ modules/transactions/rules/view.js            |  51 ++++--
+ modules/transactions/transfers/README.md      |   7 +
+ modules/transactions/transfers/view.js        |  19 ++-
+ tests/first-view.known.json                   |   5 +-
+ tests/va-a7-categories-words-back.mjs         |  26 ++++
+ tests/va-a7-tx-answers.test.mjs               | 145 ++++++++++++++++++
+ 13 files changed, 297 insertions(+), 34 deletions(-)
+ create mode 100644 tests/va-a7-categories-words-back.mjs
+ create mode 100644 tests/va-a7-tx-answers.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 408fb1e..a9b4152 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Rules, Categories and Transfers open on the answer with one filled step (review p11-answer-lines, p11-rules-notice, j7-rule-invisible, p11-transfers-list, j60, j71): Rules reads "1 transaction can be filed by your rules now" over "A rule gives a bank line its category on every import; Categorize writes one each time you file a payee." and a filled "File it now" ("File these 2 now" for two; else "File what is not sorted ›", "Import a bank file" or "See where the money went"; "No rules yet" keeps its open form); after Add rule the green "Rule added." is the first line of "Your rules", a rule made today says "new", and a row reads "Green Cart → Groceries" over "when the bank writes \"green cart\" · 12 transactions match; 1 still without a category"; Categories reads "2 of your 14 transactions have no category yet" (Categorize's count: a line left out of the totals waits for none) over "Every transaction gets one; rename or hide the ones you do not use, or add your own." and a filled "File what is not sorted ›" ("Import a bank file" with no lines); Transfers reads "3 likely transfers to link" with one filled "Link all 3" above the list (each row's "Link" outlined), "Nothing to link yet" with a filled "Import a bank file", or "3 transfers linked, none waiting".
+ - [design:claude-b] Goals and Goal prioritizer give one answer (review p5-goals-on-track-contradiction, p5-goals-short-vs-room, p5-goals-first-view, p5-goal-add-errors, j48, j70, j92): the invented family on 2026-12-07 reads "3 of your 4 goals need about $1,897 a month more than goes in now, and your plan has room for it." / "After every goal gets what it needs, about $1,239 a month is still left." (the prioritizer's "Left after every goal" says the same $1,239) with a filled "See which goal to fund first on Goal prioritizer ›"; "You are about ... short" stays where the money really is short or there is no pay; "Use these amounts" sets whole dollars rounded up ($867, not $866), so afterwards Goals says "Every goal is on track" over four green "on track" pills and a filled "See which goal comes first ›" (every goal reached: "See What to do with spare money ›"), and a goal under 50 cents short is drawn on track; the empty Goals says "A goal is an amount by a date. The plan tells you what to put aside each month and whether you are on track.", the date box says "Add a date to see what to put in each month.", and the prioritizer ends with "More on this": "Where should what is left go?" and "What do we spend?", its list now titled "Suggested amounts".
+ - [design:claude-b] Education opens on the answer (review p5-education-first-view): "To pay for all of Cy's college, put in about $750 a month" over "Today $250 a month goes in: with what is set aside, that covers about 37% of the $175,750 four years would cost."; Cy's card has one filled button `Update "Cy's college" to $118,000`; the prices paragraph is under "How fast prices rise"; the page ends with "More on this" (Children's money, Goals); with no children it reads "Saving for college", the prices in two short sentences and a filled "Add your children on People ›".
+ - [design:claude-b] House down payment leads an owner with the income's answer (review j8-house-hero, p5-fold-label-late): the invented family reads "Your next home" over "Your income supports a home of up to about $574,250, or $3,990 a month. Selling your house would leave about $92,200 after its loan and the costs of selling."; "When you get there" says "You have it: the sale covers the cash it takes." (what is left over is under "How the sale is counted"), and on an empty plan the hint is an outlined "Add what you can save a month" that opens that line with the cursor in its box.
+diff --git a/modules/transactions/categories/README.md b/modules/transactions/categories/README.md
+index df3a22b..154cff2 100644
+--- a/modules/transactions/categories/README.md
++++ b/modules/transactions/categories/README.md
+@@ -206,3 +206,12 @@ kind after it, a pick still saving as before; a category of an unknown kind unde
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ Hide, remove, put inside another and combine happen at once (no pop-up); what the question used to say is in the green line, with one Undo that puts back the category, the transactions that lost it and any split ("Coffee removed. The 2 transactions that used it have no category now." / "Groceries hidden. Show it again under Hidden. The 3 transactions that used it have no category now. Shopping and clothes stands on its own now." / "Groceries is now inside Eating out. Pages that add up your money by category will count it in Eating out; every total stays the same."). Combine: the line above its button says what it does before the tap. After an Undo: "Coffee is back, as before." Where older notes below say "asks first" or "the question", read "the green line".
++
++## The first card is the answer (usability batch va, track a7, 2026-11-26)
++Findings p11-answer-lines, j71. The headline is `N of your T transactions have no category yet` / `All T transactions have a
++category` (N is Categorize's count: categorize/compute.js `uncategorised`, which leaves out lines left out of the totals, gap #32;
++this page's compute() still counts them in `uncategorised`, unchanged), or with no lines `K categories, ready for your first bank
++file`. One lede: "Every transaction gets one; rename or hide the ones you do not use, or add your own." One filled link: "Import
++a bank file", "File what is not sorted ›" (Categorize) or "See where the money went". The list is unchanged. y2-invariance.json
++is met through tests/va-a7-categories-words-back.mjs, which puts the old first card back before the digest. Tests:
++tests/va-a7-tx-answers.test.mjs.
+diff --git a/modules/transactions/categories/module.test.mjs b/modules/transactions/categories/module.test.mjs
+index aa89bc9..ce898b4 100644
+--- a/modules/transactions/categories/module.test.mjs
++++ b/modules/transactions/categories/module.test.mjs
+@@ -939,6 +939,7 @@ test("y2 (a) invariance: the page's words outside Combine two categories, and th
+   const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
+   const ui = await import("../../../core/ui/dom.js"), fmt = await import("../../../core/format.js");
+   const { render } = await import("./view.js");
++  const { a7CategoriesBack } = await import("../../../tests/va-a7-categories-words-back.mjs");
+   const file = new URL("./y2-invariance.json", import.meta.url);
+   const digest = (x) => nodeCrypto.createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x)).digest("base64url").slice(0, 22);
+   const now = {};
+@@ -948,6 +949,7 @@ test("y2 (a) invariance: the page's words outside Combine two categories, and th
+     const merge = root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "merge");
+     const picks = merge ? merge.all().filter((e) => e.tagName === "SELECT").map((s) => s.all().filter((o) => o.tagName === "OPTION").map((o) => `${o.getAttribute("value")}=${textOf(o)}`).sort()) : null;
+     merge?.remove();
++    a7CategoriesBack(root, plan, ui.h);   // (va/a7, 2026-11-26: the first card's words changed on purpose; tests/va-a7-categories-words-back.mjs puts them back)
+     now[name] = { page: digest(textOf(root)), picks: digest(picks) };
+   }
+   if (process.env.PRINT_Y2) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at 398a01e (y2 leftovers); PRINT_Y2=1 writes them again: only on that code", plans: now }, null, 1)}\n`); return; }
+diff --git a/modules/transactions/categories/view.js b/modules/transactions/categories/view.js
+index d6d80ac..7e14e22 100644
+--- a/modules/transactions/categories/view.js
++++ b/modules/transactions/categories/view.js
+@@ -7,6 +7,7 @@ import { compute, KINDS, slug, parentsOf, parentChoices, childrenOf, nestRefused
+   INSIDE_HELP, ON_ITS_OWN, MERGE_LEAD, mergeRefused, mergeWords, mergeCategories } from "./compute.js";
+ import { dropCategory, splitsUsing, splitBackWords } from "../ledger/compute.js";
+ import { rest, parts } from "../../../core/ui/more.js";
++import { compute as computeCategorize } from "../categorize/compute.js";
+ 
+ const ICONS = ["📦", "🏠", "💡", "🛒", "🚗", "🛡️", "🩺", "💳", "🧒", "📱", "🧾", "📺", "🍽️", "🎉", "🛍️", "✈️", "🎁", "💇", "🐾", "💼", "🎯", "🛠️", "🏘️", "🏛️", "📈", "💵", "🔁", "🎓", "🏋️", "🍺", "☕", "🚌", "🏥", "🧴", "🎮", "📚", "🌳", "🏦"];
+ /** The choices of the box "Inside another category" for a category of `kind` (`id`: null for a new one). */
+@@ -38,10 +39,17 @@ export function render(root, ctx) {
+   let said = pending; pending = null;
+   let editing = null;
+ 
++  // the first card is the answer (va/a7, 2026-11-26): how many lines wait for a category, by Categorize's count (a line left
++  // out of the totals waits for none: gap #32), one line on what the list is for, and the one filled next step
++  const shown = d.categories.filter((c) => !c.hidden).length;
++  const n = d.total ? computeCategorize(plan).uncategorised : 0;
++  const headline = !d.total ? `${shown} categories, ready for your first bank file`
++    : n ? `${n} of your ${d.total} transactions ${n === 1 ? "has" : "have"} no category yet` : `All ${d.total} transactions have a category`;
++  const [goLabel, goHref] = !d.total ? ["Import a bank file", "#/transactions/import"] : n ? ["File what is not sorted ›", "#/transactions/categorize"] : ["See where the money went", "#/cashflow/spending"];
+   root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, "Categories"),
+-    ui.h("p", { class: "lede" }, "Every transaction gets one category. The list starts with the same categories as the Expenses and Income pages; rename or hide the ones you do not use and add your own."),
+-    d.total ? ui.h("p", { class: "muted small" }, `${d.total} transactions on file, ${d.uncategorised} still uncategorized.`) : null,
++    ui.h("h1", {}, headline),
++    ui.h("p", { class: "lede" }, "Every transaction gets one; rename or hide the ones you do not use, or add your own."),
++    ui.row(ui.h("a", { class: "btn", href: goHref }, goLabel)),
+   ));
+ 
+   const formCard = ui.card(null);
+diff --git a/modules/transactions/rules/README.md b/modules/transactions/rules/README.md
+index f212b94..81aa7f2 100644
+--- a/modules/transactions/rules/README.md
++++ b/modules/transactions/rules/README.md
+@@ -201,3 +201,22 @@ record each; the AI categorizer keeping a merged name and leaving the merge's ru
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ "Remove this rule" removes at once (no pop-up); the green line names the rule ("Removed the rule for “corner market”. Transactions it already filed keep their category.") with one Undo (`ui.removeWithUndo`); after it: "The rule for “corner market” is back."
++
++## The first card is the answer (usability batch va, track a7, 2026-11-26)
++Findings p11-answer-lines, p11-rules-notice, j7-rule-invisible, j60.
++- The headline says what the rules can do now: `N transactions can be filed by your rules now` (wouldFix, what the button
++  files), else `N transactions have no category yet, and no rule fits them` (toFile), else `N rules, and every transaction has a
++  category`, `N rules, ready for your first bank file`, or "No rules yet". One lede: "A rule gives a bank line its category on
++  every import; Categorize writes one each time you file a payee."
++- The one filled button sits in that card: "File it now" / "File these N now" (fileOpen, as before), else "File what is not
++  sorted ›" (Categorize), "Import a bank file" or "See where the money went". With no rules the form's "Add rule" is the one
++  filled button (R20) and none is drawn in the card.
++- `filingCounts(plan) -> { toFile, waiting: { [ruleId]: n } }` (compute.js, new; compute() is untouched, byte for byte):
++  toFile = lines with no category that are not left out of the totals (leftOutIn from ../splits.js, gap #32), the same set
++  categorize/compute.js counts as `uncategorised`; waiting[id] = the lines of that set whose first fitting filing rule is that one
++  and that applyRules would change. sum(waiting) <= wouldFix; they differ only when a left-out line has no category.
++- A row: `N transactions match` and, when waiting > 0, `; N still without a category`. A filing rule with a name reads
++  `Netflix → Subscriptions` over `when the bank writes "netflix"`. A rule with createdAt = today carries the pill "new"; the
++  order never changes (first match wins).
++- The green line after Add, Save, Remove, Undo or File is drawn at the top of "Your rules", above the list.
++- Tests: tests/va-a7-tx-answers.test.mjs.
+diff --git a/modules/transactions/rules/compute.js b/modules/transactions/rules/compute.js
+index cfee640..7401b87 100644
+--- a/modules/transactions/rules/compute.js
++++ b/modules/transactions/rules/compute.js
+@@ -10,7 +10,7 @@
+ //   anyOf?: [text] (more texts, matched the same way), tags?: [tag] (more tags after `tag`), and no `category` at all for a
+ //   rule that only renames or tags (a merge of payee names): the rules under it are still tried for the category.
+ import { categoryLabel, categoriesOf } from "../categories/compute.js";
+-import { cleanTags, splitsOf } from "../splits.js";
++import { cleanTags, splitsOf, leftOutIn } from "../splits.js";
+ import { money as fmtMoney } from "../../../core/format.js";
+ 
+ /** Lowercase, drop card-statement noise (numbers, dates, store codes, extra spaces) so "AMAZON MKTPL*2K3 09/01" and "Amazon Mktpl" compare equal. */
+@@ -412,3 +412,26 @@ export function compute(plan) {
+   const wouldFix = applyRules((plan.rules ?? []).filter((r) => !r || ruleFiles(r)), uncategorised).changed;   // what the rules would file (a rename alone is not filing)
+   return { rules, count: rules.length, uncategorised: uncategorised.length, wouldFix, total: txs.length };
+ }
++
++/**
++ * filingCounts(plan) -> { toFile, waiting: { [ruleId]: n } } (2026-11-26, va/a7): the one count of lines with no category that
++ * the Categorize page, the Ledger and the check-in give. toFile = the lines with no category that are not left out of the totals
++ * (leftOutIn: a line marked "Leave out of reports" or "paid back later" waits for no category; gap #32), the very set
++ * categorize/compute.js counts as `uncategorised`. waiting[rule.id] = the lines of that set the rule would file, because it is
++ * the first filing rule that fits (applyRules decides, rules that only rename or tag left out). A rule that files none of them
++ * has no key. compute() is unchanged: its `uncategorised` and `wouldFix` still count every line with no category, left out or
++ * not (what the "File them now" button files), so sum(waiting) <= wouldFix.
++ */
++export function filingCounts(plan) {
++  const txs = plan?.transactions ?? [];
++  const isOut = leftOutIn(txs);
++  const open = txs.filter((t) => !t.category && !isOut(t));
++  const filing = (plan?.rules ?? []).filter((r) => !r || ruleFiles(r));
++  const waiting = {};
++  for (const t of open) {
++    if (!applyRules(filing, [t]).changed) continue;
++    const r = filing.find((x) => fitsRule(x, t));
++    if (r) waiting[r.id] = (waiting[r.id] ?? 0) + 1;
++  }
++  return { toFile: open.length, waiting };
++}
+diff --git a/modules/transactions/rules/module.test.mjs b/modules/transactions/rules/module.test.mjs
+index 46b7afd..50b3ae8 100644
+--- a/modules/transactions/rules/module.test.mjs
++++ b/modules/transactions/rules/module.test.mjs
+@@ -462,7 +462,8 @@ test("gap #42 on the page: a rule that only renames, a rule on the amount, and e
+   assert.deepEqual([n.amount, n.tag, n.tags, "match" in n], [{ is: "exactly", value: 15.49 }, "fun", ["streaming"], false]);
+   const again = await rulesPage(r.saved[0]);
+   assert.deepEqual(again.notices(), ["Rule added. It adds #fun and #streaming to each line it files from now on."]);
+-  assert.match(again.text(), /"netflix" → Subscriptions exactly \$15\.49 · adds #fun, #streaming · 0 matches on file/);
++  // (va/a7: a rule made today says "new"; the count reads "N transactions match")
++  assert.match(again.text(), /"netflix" → Subscriptions new exactly \$15\.49 · adds #fun, #streaming · 0 transactions match/);
+   r = await rulesPage(emptyPlan()); f = r.form();
+   r.set(f, "contains", "rent"); r.set(f, "category", "housing"); r.set(f, "amountIs", "between"); r.set(f, "amountValue", "2000"); r.set(f, "amountTo", "1500");
+   f.dispatch("submit");
+@@ -516,7 +517,8 @@ test("gap #42 on the page: a rule saved before, opened and saved with nothing ch
+ test("gap #42 on the page: the order line, numbered rows, and Move up keeps the rule's form open with its green line", async () => {
+   const rules = [{ id: "a", contains: "kroger", category: "groceries", direction: "any", hits: 0 }, { id: "b", contains: "kroger fuel", category: "transport", direction: "any", hits: 0 }];
+   const r = await rulesPage(withRules(rules));
+-  assert.match(r.text(), /Your rules Rules are tried from the top\. The first one that fits a line files it\. 1 "kroger" → Groceries .* 2 "kroger fuel" → Car, gas, transit/);
++  // (va/a7: a green line left from the test before now sits at the top of "Your rules", before the order line)
++  assert.match(r.text(), /Your rules (Rule [^.]*\.[^.]*\. )?Rules are tried from the top\. The first one that fits a line files it\. 1 "kroger" → Groceries .* 2 "kroger fuel" → Car, gas, transit/);
+   assert.equal(r.button("Move up"), null, "nothing open yet: no move buttons");
+   r.root.querySelectorAll("li").filter((li) => li.getAttribute("role") === "button")[1].click();
+   assert.equal(r.button("Move down"), null, "the last rule cannot go down"); assert.ok(r.button("Remove this rule"));
+@@ -748,7 +750,7 @@ test("critic F2 (money): 'File N now' changes only the lines it files; a filed l
+   assert.deepEqual(fileOpen(old, lines), applyRules(old, lines));
+   // on the page
+   const page = await rulesPage(withRules(rules, lines));
+-  page.button("File 2 uncategorized transactions now").click();
++  page.button("File these 2 now").click();   // (va/a7: the button's words in the first card)
+   const saved = Object.fromEntries(page.saved[0].transactions.map((t) => [t.id, t]));
+   assert.deepEqual([saved["1"].payee, saved["2"].payee, saved["5"].payee, saved["4"].payee], ["Kroger Dayton", "Mom's groceries", "Corner Cafe", "Kroger"]);
+   assert.deepEqual((await rulesPage(page.saved[0])).notices(), ["Filed 2 transactions by your rules."]);
+diff --git a/modules/transactions/rules/view.js b/modules/transactions/rules/view.js
+index 0597d8d..4b056e2 100644
+--- a/modules/transactions/rules/view.js
++++ b/modules/transactions/rules/view.js
+@@ -1,11 +1,12 @@
+ // modules/transactions/rules/view.js -- DOM only. The list of rules, one form, and a button
+-// that runs them over what is still uncategorised. Gap next-60 #42 (2026-11-15): the form opens with three boxes; the
++// that runs them over what is still uncategorised. Va/a7 (2026-11-26): the first card's headline is the answer (what the rules
++// can file now), with the one filled next step; the green line sits at the top of "Your rules"; a rule made today says "new". Gap next-60 #42 (2026-11-15): the form opens with three boxes; the
+ // rest (how the words match, the amount, money in or out, the account, tags) waits under "More details (optional)";
+ // a rule may only rename or tag; a rule's edit area moves it up or down (first match wins, said in one plain line).
+ // "Payee names that look alike" lists spellings of one shop; a merge renames those lines and saves a rule that only
+ // renames, on a tap, with Undo.
+ import { compute, fileOpen, ruleFiles, ruleTags, alsoTexts, whenWords, amountWords, savedWords, REFUSED, movedWords, orderWords, moveRule,
+-  lookAlike, mergePayees, mergedWords, MERGE_UNDONE, chooseRefused, ALIKE_WORDS, andList } from "./compute.js";
++  lookAlike, mergePayees, mergedWords, MERGE_UNDONE, chooseRefused, ALIKE_WORDS, andList, filingCounts } from "./compute.js";
+ import { categoriesOf } from "../categories/compute.js";
+ import { cleanTags } from "../splits.js";
+ import { rest } from "../../../core/ui/more.js";
+@@ -60,19 +61,29 @@ export function render(root, ctx) {
+   // what was typed in the moved rule's form before Move up / Move down: shown again, still to be saved (critic F1, 2026-11-15)
+   let carried = said?.typed && editing ? { id: editing.id, values: said.typed, open: !!said.foldOpen } : null;
+ 
++  // the first card is the answer (va/a7, 2026-11-26): the headline says what the rules can do now, one line says what a rule is,
++  // and the one filled button is the next step. With no rules the form's "Add rule" is that button (R20) and none is drawn here.
++  const fc = filingCounts(plan), s = (n) => (n === 1 ? "" : "s");
++  const headline = d.wouldFix ? `${d.wouldFix} transaction${s(d.wouldFix)} can be filed by your rules now`
++    : fc.toFile ? `${fc.toFile} transaction${fc.toFile === 1 ? " has" : "s have"} no category yet, and no rule fits them`
++      : d.count && d.total ? `${d.count} rule${s(d.count)}, and every transaction has a category`
++        : d.count ? `${d.count} rule${s(d.count)}, ready for your first bank file` : "No rules yet";
++  const fileNow = () => store.update((p) => {
++    const r = fileOpen(p.rules ?? [], p.transactions ?? []);   // the lines it files, nothing else (a filed line keeps its name)
++    pending = { text: `Filed ${d.wouldFix} transaction${s(d.wouldFix)} by your rules.` };   // stress test T4
++    p.transactions = r.txs;
++    for (const rule of p.rules ?? []) rule.hits = (rule.hits ?? 0) + (r.hits[rule.id] ?? 0);
++  });
++  const go = (label, href) => ui.row(ui.h("a", { class: "btn", href }, label));
++  const step = !d.count ? null
++    : d.wouldFix ? ui.row(ui.button(d.wouldFix === 1 ? "File it now" : `File these ${d.wouldFix} now`, fileNow))
++      : fc.toFile ? go("File what is not sorted ›", "#/transactions/categorize")
++        : !d.total ? go("Import a bank file", "#/transactions/import") : go("See where the money went", "#/cashflow/spending");
+   root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, "Rules"),
+-    ui.h("p", { class: "lede" }, "A rule files a transaction for you: when the bank's description contains some text, give it this category and a readable name. Rules run on every import. The Categorize page writes one each time you confirm a payee, so you rarely need to type them here."),
+-    d.total ? ui.h("p", { class: "muted small" }, `${d.count} rule${d.count === 1 ? "" : "s"}. ${d.uncategorised} transaction${d.uncategorised === 1 ? "" : "s"} still uncategorized${d.wouldFix ? `, ${d.wouldFix} of them would be filed by the rules below` : ""}.`) : null,
++    ui.h("h1", {}, headline),
++    ui.h("p", { class: "lede" }, "A rule gives a bank line its category on every import; Categorize writes one each time you file a payee."),
++    step,
+   ));
+-  if (d.wouldFix) root.append(ui.card(null, ui.row(
+-    ui.button(`File ${d.wouldFix} uncategorized transaction${d.wouldFix === 1 ? "" : "s"} now`, () => store.update((p) => {
+-      const r = fileOpen(p.rules ?? [], p.transactions ?? []);   // the lines it files, nothing else (a filed line keeps its name)
+-      pending = { text: `Filed ${d.wouldFix} transaction${d.wouldFix === 1 ? "" : "s"} by your rules.` };   // stress test T4
+-      p.transactions = r.txs;
+-      for (const rule of p.rules ?? []) rule.hits = (rule.hits ?? 0) + (r.hits[rule.id] ?? 0);
+-    })),
+-  )));
+ 
+   const formCard = ui.card(null);
+   const formHost = ui.h("div");
+@@ -152,22 +163,28 @@ export function render(root, ctx) {
+   if (d.count) {
+     const acct = (id) => (plan.accounts ?? []).find((a) => a.id === id)?.name;
+     const numbered = d.count > 1, renames = d.rules.some((r) => !ruleFiles(r));
++    const today = ctx.fmt?.today?.();
+     const row = (r, i) => {
+       const files = ruleFiles(r), tags = ruleTags(r), tagWords = tags.length ? `adds ${tags.map((t) => `#${t}`).join(", ")}` : null;
+       const does = files ? r.categoryLabel : r.payee ? `shown as ${r.payee}` : tagWords;
++      // a filing rule with a name reads as the name it gives: "Netflix → Subscriptions", the bank's words under it (va/a7)
++      const named = files && !!r.payee, wait = fc.waiting[r.id] ?? 0;
++      const counted = `${r.matches} transaction${r.matches === 1 ? " matches" : "s match"}${wait ? `; ${wait} still without a category` : ""}`;
+       return ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
+         onClick: () => { editing = plan.rules.find((x) => x.id === r.id); showForm = true; drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
+         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
+         numbered ? ui.h("span", { class: "ic ic-sm" }, String(i + 1)) : null,
+         ui.h("span", { class: "body" },
+-          ui.h("div", { class: "t" }, `${whenWords(r)} → ${does}`),
+-          ui.h("div", { class: "d" }, [files && r.payee ? `shown as ${r.payee}` : null, amountWords(r.amount) || null, files || r.payee ? tagWords : null, r.direction === "out" ? "money out only" : r.direction === "in" ? "money in only" : null, r.accountId ? (acct(r.accountId) ?? "one account") : null, `${r.matches} match${r.matches === 1 ? "" : "es"} on file`].filter(Boolean).join(" · "))),
++          // a rule made today (here or on Categorize) carries "new"; the order stays as it is (first match wins)
++          ui.h("div", { class: "t" }, named ? `${r.payee} → ${r.categoryLabel}` : `${whenWords(r)} → ${does}`, today && r.createdAt === today ? ui.h("span", { class: "pill" }, "new") : null),
++          ui.h("div", { class: "d" }, [named ? `when the bank writes ${whenWords(r)}` : null, amountWords(r.amount) || null, files || r.payee ? tagWords : null, r.direction === "out" ? "money out only" : r.direction === "in" ? "money in only" : null, r.accountId ? (acct(r.accountId) ?? "one account") : null, counted].filter(Boolean).join(" · "))),
+         ui.h("span", { class: "st muted" }, "Edit ›"));
+     };
+-    root.append(ui.card("Your rules",
++    // the green line at the top of the list, where it is seen (va/a7: it sat beside "+ Add a rule", below the new rule)
++    root.append(ui.card("Your rules", out,
+       numbered ? ui.h("p", { class: "muted small" }, orderWords(renames)) : null,
+       ...rest(ctx, { id: "rules", items: d.rules, row, noun: "rules", one: "rule", list: "page-list" }),
+-      out, formHost,
++      formHost,
+     ));
+   } else { formCard.append(out, formHost); root.append(formCard); }
+ 
+diff --git a/modules/transactions/transfers/README.md b/modules/transactions/transfers/README.md
+index dbb3fb7..05e9c04 100644
+--- a/modules/transactions/transfers/README.md
++++ b/modules/transactions/transfers/README.md
+@@ -26,3 +26,10 @@ Same-account pairs (a refund) are never suggested. A credit-card payment (checki
+ "Link" and "Link all N" happen at once (no pop-up); the green line carries one Undo (ui.undoable) that unlinks them as they were (split parts included): "Not linked, as before."
+ 
+ Unlink (e1-P5) happens at once with the same Undo as Link: "Linked again: $250.00 from Chase checking to Visa card, as before."
++
++## The first card is the answer (usability batch va, track a7, 2026-11-26)
++Findings p11-answer-lines, p11-transfers-list, j71. Headline: "Nothing to link yet" (no lines), `N likely transfers to link`,
++`N transfers linked, none waiting` or "No transfers found". One lede: "Money moved between your own accounts shows twice; linking
++the two sides keeps it out of income and spending." One filled button: "Import a bank file" (no lines), a lone pair's "Link",
++`Link all N` above the list for several (each row's "Link" then outlined), or "See where the money went". "Linked transfers"
++is unchanged. Tests: tests/va-a7-tx-answers.test.mjs.
+diff --git a/modules/transactions/transfers/view.js b/modules/transactions/transfers/view.js
+index 3f4429e..fb34cd1 100644
+--- a/modules/transactions/transfers/view.js
++++ b/modules/transactions/transfers/view.js
+@@ -10,10 +10,16 @@ export function render(root, ctx) {
+   const cur = plan.meta.currency;
+   const d = compute(plan);
+ 
++  // the first card is the answer (va/a7, 2026-11-26): what waits to be linked, one line on why, and one filled next step (Link
++  // for one pair, sits on its row; Link all for several; else where to go next)
++  const s = (n) => (n === 1 ? "" : "s");
++  const headline = !d.total ? "Nothing to link yet" : d.suggested ? `${d.suggested} likely transfer${s(d.suggested)} to link`
++    : d.count ? `${d.count} transfer${s(d.count)} linked, none waiting` : "No transfers found";
++  const go = !d.total ? ["Import a bank file", "#/transactions/import"] : !d.suggested ? ["See where the money went", "#/cashflow/spending"] : null;
+   root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, "Transfers"),
+-    ui.h("p", { class: "lede" }, "When you move money between your own accounts it appears twice: out of one, into the other. Linking the two sides keeps the transfer out of income and spending."),
+-    d.total ? ui.h("p", { class: "muted small" }, `${d.count} transfer${d.count === 1 ? "" : "s"} linked, ${d.suggested} likely pair${d.suggested === 1 ? "" : "s"} waiting.`) : ui.h("p", { class: "muted small" }, "Nothing to link until transactions from two accounts are on file."),
++    ui.h("h1", {}, headline),
++    ui.h("p", { class: "lede" }, "Money moved between your own accounts shows twice; linking the two sides keeps it out of income and spending."),
++    go ? ui.row(ui.h("a", { class: "btn", href: go[1] }, go[0])) : null,
+   ));
+   // a link carries its Undo (no pop-up for "Link all": p11-native-confirm)
+   if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; root.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, said.back); } } : {})); }
+@@ -40,8 +46,9 @@ export function render(root, ctx) {
+ 
+   if (d.pairs.length) root.append(ui.card("Likely transfers",
+     ui.h("p", { class: "muted small" }, "Same amount, opposite direction, different accounts, within a few days. Link the ones that are really you moving money."),
+-    ui.h("ul", { class: "page-list" }, d.pairs.map((pr) => row(pr, ui.button("Link", () => link([pr]), { class: "small" })))),
+-    d.pairs.length > 1 ? ui.row(ui.button(`Link all ${d.pairs.length}`, () => link(d.pairs), { class: "secondary" })) : null,
++    // one filled button: a lone pair's Link; with several, Link all (filled, above the list) and each row's Link outlined
++    d.pairs.length > 1 ? ui.row(ui.button(`Link all ${d.pairs.length}`, () => link(d.pairs))) : null,
++    ui.h("ul", { class: "page-list" }, d.pairs.map((pr) => row(pr, ui.button("Link", () => link([pr]), { class: d.pairs.length > 1 ? "secondary small" : "small" })))),
+   ));
+   if (d.linked.length) root.append(ui.card("Linked transfers",
+     ui.h("ul", { class: "page-list" }, d.linked.map((pr) => row(pr, ui.button("Unlink", () => {
+@@ -50,5 +57,5 @@ export function render(root, ctx) {
+       if (undo) pending = { text: `Unlinked: ${says(pr)}. Both lines count again; give them a category on the Ledger.`, undo, back: `Linked again: ${says(pr)}, as before.` };
+     }, { class: "secondary small" })))),
+   ));
+-  if (d.total && !d.pairs.length && !d.linked.length) root.append(ui.card(null, ui.muted("No transfers found. If one is missing, open the transaction in the Ledger and set its category to \"Transfer between my accounts\".")));
++  if (d.total && !d.pairs.length && !d.linked.length) root.append(ui.card(null, ui.muted("If a transfer is missing, open the transaction in the Ledger and set its category to \"Transfer between my accounts\".")));
+ }
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 52c5f37..99ba725 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -95,8 +95,5 @@
+   "taxes/estimated": {"plan":{"words":170}},
+   "taxes/hsa-fsa": {"empty":{"words":130}},
+   "taxes/withholding": {"checks":{"S17":6,"S19":1},"hero":50},
+-  "transactions/categories": {"checks":{"S18":4}},
+-  "transactions/duplicates": {"checks":{"S18":4}},
+-  "transactions/rules": {"checks":{"S19":4},"hero":50},
+-  "transactions/transfers": {"checks":{"S18":4}}
++  "transactions/duplicates": {"checks":{"S18":4}}
+ }
+diff --git a/tests/va-a7-categories-words-back.mjs b/tests/va-a7-categories-words-back.mjs
+new file mode 100644
+index 0000000..e5301b8
+--- /dev/null
++++ b/tests/va-a7-categories-words-back.mjs
+@@ -0,0 +1,26 @@
++// tests/va-a7-categories-words-back.mjs -- what usability batch va, track a7 (2026-11-26 review: p11-answer-lines, j71) changed on
++// purpose on the Categories page's first card, put back for modules/transactions/categories/y2-invariance.json, which digests the
++// page's drawn words for 30+ households:
++//   - the headline was "Categories"; it is now the answer (how many lines have no category yet, by Categorize's count);
++//   - the lede was two sentences; it is now one;
++//   - the muted line "N transactions on file, M still uncategorized." (only with lines) is gone (the headline says it);
++//   - the card now ends with one filled link (Import a bank file / File what is not sorted › / See where the money went).
++// The old words are written back from categories/compute.js (total, uncategorised), so every other word of the page is still
++// checked against the stored digest. tests/va-a7-tx-answers.test.mjs pins the new words. No figure is put back: words only.
++import { compute } from "../modules/transactions/categories/compute.js";
++
++const OLD_LEDE = "Every transaction gets one category. The list starts with the same categories as the Expenses and Income pages; rename or hide the ones you do not use and add your own.";
++
++/** The drawn page `root` (a fake-dom element) with its first card as it was before a7. Changes `root` in place and returns it. */
++export function a7CategoriesBack(root, plan, h) {
++  const hero = root.childNodes.find((n) => n.classList?.contains?.("hero"));
++  if (!hero) return root;
++  const d = compute(plan);
++  const all = hero.all(), has = (e, c) => String(e.getAttribute?.("class") ?? "").split(/\s+/).includes(c);
++  const title = all.find((e) => e.tagName === "H1"), lede = all.find((e) => e.tagName === "P" && has(e, "lede"));
++  if (title) title.textContent = "Categories";
++  if (lede) lede.textContent = OLD_LEDE;
++  for (const a of all.filter((e) => e.tagName === "A" && has(e, "btn"))) (a.parentNode === hero ? a : a.parentNode).remove();
++  if (d.total) hero.append(h("p", { class: "muted small" }, `${d.total} transactions on file, ${d.uncategorised} still uncategorized.`));
++  return root;
++}
+diff --git a/tests/va-a7-tx-answers.test.mjs b/tests/va-a7-tx-answers.test.mjs
+new file mode 100644
+index 0000000..4ba2b9e
+--- /dev/null
++++ b/tests/va-a7-tx-answers.test.mjs
+@@ -0,0 +1,145 @@
++// tests/va-a7-tx-answers.test.mjs -- usability batch va, track a7 (2026-11-26 review: p11-answer-lines, p11-rules-notice,
++// j7-rule-invisible, p11-transfers-list, j60, j71): Rules, Categories and Transfers open on the answer, with one filled next
++// step; one count of lines with no category (Categorize's, which leaves out lines left out of the totals); after a rule is added
++// its green line sits at the top of "Your rules" and the new row says "new"; rows say how many lines they match and how many of
++// those still wait. The invented households of qa/ only.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { compute, filingCounts } from "../modules/transactions/rules/compute.js";
++import { compute as computeCategorize } from "../modules/transactions/categorize/compute.js";
++import { emptyPlan } from "../core/schema/migrate.js";
++import { HOUSEHOLDS, draw, firstCard, isFilled, unseen, loadApp } from "../qa/first-view-lib.mjs";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++
++const TODAY = "2026-11-26";
++const PAGES = { "transactions/rules": "Rules", "transactions/categories": "Categories", "transactions/transfers": "Transfers" };
++const view = (id) => new URL(`../modules/transactions/${id}/view.js`, import.meta.url).href;
++/** What a person sees before a tap: nothing inside a shut <details> but its summary, nothing hidden on a phone. */
++const seen = (root) => root.all().filter((e) => {
++  for (let p = e; p && p !== root; p = p.parentNode) {
++    if (unseen(p)) return false;
++    const up = p.parentNode;
++    if (up && up.tagName === "DETAILS" && !up.hasAttribute("open") && p.tagName !== "SUMMARY") return false;
++  }
++  return true;
++});
++const filled = (root) => seen(root).filter(isFilled).map((e) => textOf(e));
++const h1 = (root) => textOf(root.all().find((e) => e.tagName === "H1"));
++
++let n = 0;
++const line = (payee, amount, category = "", extra = {}) => ({ id: `t${++n}`, date: `2026-10-${String(1 + (n % 27)).padStart(2, "0")}`, amount, payee, rawPayee: payee.toUpperCase(), accountId: "chk", category, tags: [], note: "", ...extra });
++const base = () => { const p = emptyPlan(); p.accounts = [{ id: "chk", name: "Test checking", type: "checking", balance: 0 }, { id: "sav", name: "Test savings", type: "savings", balance: 0 }]; return p; };
++/** 12 lines at Green Cart Grocery (11 filed, 1 not), one at Blue Kettle Cafe with no category, one left out of the totals with none. */
++function withLines() {
++  const p = base();
++  p.transactions = [
++    ...Array.from({ length: 11 }, () => line("Green Cart Grocery", -40, "groceries")),
++    line("Green Cart Grocery", -41),
++    line("Blue Kettle Cafe", -6),
++    line("Green Cart Grocery", -50, "", { exclude: true }),
++  ];
++  p.rules = [
++    { id: "g", contains: "green cart", category: "groceries", payee: "Green Cart", direction: "any", hits: 0, createdAt: "2026-09-01" },
++    { id: "p", contains: "pine street", category: "dining", direction: "any", hits: 0, createdAt: "2026-09-01" },
++  ];
++  return p;
++}
++
++test("(a) the four households: one filled button, a first card of at most 40 words, and a headline that is the answer", async () => {
++  await loadApp();
++  for (const key of Object.keys(PAGES)) for (const who of HOUSEHOLDS) {
++    const { root, error } = await draw(key, who);
++    assert.equal(error, null, `${key} ${who}`);
++    assert.equal(filled(root).length, 1, `${key} ${who}: ${filled(root).join(" | ")}`);
++    const fc = firstCard(root);
++    assert.ok(fc && fc.words <= 40, `${key} ${who}: ${fc?.words} words`);
++    assert.notEqual(h1(root), PAGES[key], `${key} ${who}: the headline is the answer, not the page's name`);
++  }
++});
++
++test("(b) one count: filingCounts, the Categories headline and Categorize agree; Rules' compute is as it was", async () => {
++  const p = withLines();
++  const fc = filingCounts(p), cat = computeCategorize(p).uncategorised;
++  assert.equal(fc.toFile, 2, "the grocery line and the cafe line; the line left out waits for no category");
++  assert.equal(fc.toFile, cat);
++  assert.deepEqual(fc.waiting, { g: 1 }, "the rule that files nothing waiting has no key");
++  const r = await renderPage(view("categories"), p, TODAY);
++  assert.equal(h1(r.root), `${cat} of your 14 transactions have no category yet`);
++  assert.deepEqual(filled(r.root), ["File what is not sorted ›"]);
++  // compute() as before: the same keys, every line with no category counted (the left-out one too)
++  const d = compute(p);
++  assert.deepEqual(Object.keys(d), ["rules", "count", "uncategorised", "wouldFix", "total"]);
++  assert.deepEqual([d.count, d.uncategorised, d.wouldFix, d.total], [2, 3, 2, 14]);
++  assert.ok(Object.values(fc.waiting).reduce((a, b) => a + b, 0) <= d.wouldFix);
++  assert.deepEqual(d.rules.map((x) => Object.keys(x)), p.rules.map((x) => [...Object.keys(x), "categoryLabel", "matches"]));
++  // the same on Categories with everything filed, and with no lines
++  const all = withLines(); for (const t of all.transactions) t.category = t.category || "groceries";
++  assert.equal(h1((await renderPage(view("categories"), all, TODAY)).root), "All 14 transactions have a category");
++  const none = await renderPage(view("categories"), emptyPlan(), TODAY);
++  assert.match(h1(none.root), /^\d+ categories, ready for your first bank file$/);
++  assert.deepEqual(filled(none.root), ["Import a bank file"]);
++});
++
++test("(c) after Add rule the green line is the first thing in Your rules and the new row says new", async () => {
++  const r = await renderPage(view("rules"), base(), TODAY);
++  assert.equal(h1(r.root), "No rules yet");
++  assert.deepEqual(filled(r.root), ["Add rule"], "with no rules the form's Add is the one filled button (R20)");
++  const f = r.root.querySelector("form"); f.reset = () => {};
++  f.querySelector('[name="contains"]').value = "corner market";
++  f.querySelector('[name="category"]').value = "groceries";
++  f.dispatch("submit");
++  assert.equal(r.saved.length, 1);
++  assert.equal(r.saved[0].rules[0].createdAt, TODAY);
++  const after = await renderPage(view("rules"), r.saved[0], TODAY);
++  const card = after.root.all().find((e) => e.tagName === "SECTION" && textOf(e.childNodes[0]) === "Your rules");
++  const first = card.childNodes[1];
++  assert.ok(first.all().some((e) => String(e.className ?? "").includes("notice")) || String(first.className ?? "").includes("notice"), "the green line comes first");
++  assert.match(textOf(first), /^Rule added\./);
++  const row = card.all().find((e) => e.tagName === "LI");
++  assert.ok(row.all().some((e) => e.tagName === "SPAN" && String(e.className) === "pill" && textOf(e) === "new"));
++  // a rule made another day has no pill
++  const old = await renderPage(view("rules"), r.saved[0], "2026-11-27");
++  assert.equal(old.root.all().some((e) => String(e.className) === "pill" && textOf(e) === "new"), false);
++});
++
++test("(d) a row says how many lines it matches and how many still wait; the headline says what the button files", async () => {
++  const p = withLines();
++  p.transactions = p.transactions.filter((t) => !t.exclude);   // nothing left out: the hero and the rows count alike
++  const r = await renderPage(view("rules"), p, TODAY);
++  assert.equal(h1(r.root), "1 transaction can be filed by your rules now");
++  assert.deepEqual(filled(r.root), ["File it now"]);
++  const rows = r.root.all().filter((e) => e.tagName === "LI").map((e) => textOf(e));
++  assert.match(rows[0], /^1 Green Cart → Groceries when the bank writes "green cart" · 12 transactions match; 1 still without a category Edit ›$/);
++  assert.match(rows[1], /^2 "pine street" → Eating out 0 transactions match Edit ›$/);
++  // with a rule that fits nothing waiting: the next step is Categorize
++  const q = withLines(); q.transactions = q.transactions.filter((t) => t.payee !== "Green Cart Grocery" || t.category);
++  const s = await renderPage(view("rules"), q, TODAY);
++  assert.equal(h1(s.root), "1 transaction has no category yet, and no rule fits them");
++  assert.deepEqual(filled(s.root), ["File what is not sorted ›"]);
++});
++
++test("(e) Transfers: three pairs, one filled button (Link all 3); one pair, its Link; none, where to go next", async () => {
++  const p = base();
++  p.transactions = [1, 2, 3].flatMap((k) => [
++    line(`Transfer to savings ${k}`, -100 * k, "", { date: `2026-10-0${k}` }),
++    line(`Transfer from checking ${k}`, 100 * k, "", { accountId: "sav", date: `2026-10-0${k}` })]);
++  const r = await renderPage(view("transfers"), p, TODAY);
++  assert.equal(h1(r.root), "3 likely transfers to link");
++  assert.deepEqual(filled(r.root), ["Link all 3"]);
++  assert.equal(r.root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === "Link").length, 3);
++  const one = base(); one.transactions = p.transactions.slice(0, 2);
++  const o = await renderPage(view("transfers"), one, TODAY);
++  assert.equal(h1(o.root), "1 likely transfer to link");
++  assert.deepEqual(filled(o.root), ["Link"]);
++  const linked = base(); linked.transactions = p.transactions.map((t, i) => ({ ...t, transferId: `x${Math.floor(i / 2)}`, category: "transfer" }));
++  const l = await renderPage(view("transfers"), linked, TODAY);
++  assert.equal(h1(l.root), "3 transfers linked, none waiting");
++  assert.deepEqual(filled(l.root), ["See where the money went"]);
++  assert.equal(l.root.all().filter((e) => e.tagName === "BUTTON" && textOf(e) === "Unlink").length, 3, "Linked transfers as before");
++  const none = await renderPage(view("transfers"), withLines(), TODAY);
++  assert.equal(h1(none.root), "No transfers found");
++  assert.deepEqual(filled(none.root), ["See where the money went"]);
++  const empty = await renderPage(view("transfers"), emptyPlan(), TODAY);
++  assert.equal(h1(empty.root), "Nothing to link yet");
++  assert.deepEqual(filled(empty.root), ["Import a bank file"]);
++});
+-- 
+2.43.0
+

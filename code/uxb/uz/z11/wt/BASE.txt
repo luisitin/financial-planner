@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uz/z11/wt
-base (a commit on the shared branch): 33b8524
-head when packaged: 7f76fc8
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 54e1-e528-02bb-bb83-f555-f15f-beae-a99e-7088-e3d7
-  7f76fc8 Rent vs buy opens on its answer; Big purchase planner and Renovation ask first

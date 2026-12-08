@@ -1,7 +1,0 @@
-worktree: $SP/uxb/uz/z12/wt
-base (a commit on the shared branch): 33b8524
-head when packaged: 314eebd
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: f35a-d520-c161-28dd-e418-f777-19f8-278d-c8b1-4edb
-  314eebd Spare money starts on what it waits for; Needs attention starts on its first row
