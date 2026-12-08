@@ -1,6 +1,6 @@
-# Manifest (2026-12-08 03:02 UTC)
+# Manifest (2026-12-08 03:06 UTC)
 
-Shared branch tip when this was made: 3b1df91; main: 3b1df91
+Shared branch tip when this was made: bc4cedb; main: bc4cedb
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -27,8 +27,8 @@ worktree: $SP/uxb/vb/b2/wt
 base (a commit on the shared branch): 3b1df91
 head when packaged: 3b1df91
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7d76-451f-7a04-93ef-591d-6d1a-e9b2-3923-09d7-f3da
+files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
+tree: 15f1-8f79-9b35-8554-be3d-6345-923b-2b33-d2ac-ee56
 
 ### code/uxb/vb/b3/wt
 worktree: $SP/uxb/vb/b3/wt
@@ -91,6 +91,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/rv/b-doc/commits/0002-Import-the-bank-s-Quicken-or-QuickBooks-file-OFX-QFX.patch
 - code/uxb/vb/b1/wt/BASE.txt
 - code/uxb/vb/b2/wt/BASE.txt
+- code/uxb/vb/b2/wt/uncommitted.diff
 - code/uxb/vb/b3/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff

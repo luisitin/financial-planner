@@ -1,0 +1,53 @@
+diff --git a/modules/scenarios/sensitivity/compute.js b/modules/scenarios/sensitivity/compute.js
+index 7038a5a..c0c3022 100644
+--- a/modules/scenarios/sensitivity/compute.js
++++ b/modules/scenarios/sensitivity/compute.js
+@@ -231,13 +231,14 @@ export function spendFit(base) {
+ }
+ 
+ /**
+- * heroLine(top, base, cur) -> the sentence under the page's headline for the row that moves the plan most, or null (fix round 1,
++ * heroLine(top, base, cur, { it }) -> the sentence under the page's headline for the row that moves the plan most, or null (fix round 1,
+  * 2026-11-12, B1): an end that is the plan as it is, or that moves it by less than $5 a month, is left out (the "nothing goes in"
+  * saving row read "nothing instead of nothing raises it by $0 a month" on 592 of 1,368 qa plans). The saving row when nothing goes
+  * in says what the person can do, with each share and its dollars: "If Casey put in 6.6% of pay (about $400 a month) plus the usual
+  * match, as people with pay like Casey's usually do, the plan could pay about $610 a month more."
++ * `it` (default "it"): the words for the figure on the first side, as the bars card says it: { it: "the most it can pay" }.
+  */
+-export function heroLine(top, base, cur = "USD") {
++export function heroLine(top, base, cur = "USD", { it = "it" } = {}) {
+   if (!top || !base) return null;
+   const m = (n) => fmtMoney(Math.round(Math.abs(n) / 10) * 10, cur);
+   const diff = (side) => side.affordableMonthly - base.affordableMonthly;
+@@ -250,8 +251,10 @@ export function heroLine(top, base, cur = "USD") {
+   }
+   const sides = [top.low, top.high].filter((side) => side.label !== top.baseLabel && Math.abs(diff(side)) >= 5);
+   if (!sides.length) return null;
+-  const verb = (n) => (n < 0 ? "cuts it by" : "raises it by");
+-  return `${top.label}: ${sides.map((side, i) => `${side.label}${i ? "" : ` instead of ${top.baseLabel}`} ${verb(diff(side))} ${m(diff(side))}${i ? "" : " a month"}`).join("; ")}.`;
++  // `it` names the figure on the first side ("raises the most it can pay by"), when the sentence stands without the page's headline
++  // over it (usability review 2026-11-26, p12-07); "it" after, and by default, so every caller's words stay as they were
++  const verb = (n, i) => `${n < 0 ? "cuts" : "raises"} ${i ? "it" : it} by`;
++  return `${top.label}: ${sides.map((side, i) => `${side.label}${i ? "" : ` instead of ${top.baseLabel}`} ${verb(diff(side), i)} ${m(diff(side))}${i ? "" : " a month"}`).join("; ")}.`;
+ }
+ 
+ /**
+diff --git a/modules/scenarios/stress-tests/compute.js b/modules/scenarios/stress-tests/compute.js
+index d951fa8..c3851fa 100644
+--- a/modules/scenarios/stress-tests/compute.js
++++ b/modules/scenarios/stress-tests/compute.js
+@@ -230,4 +230,14 @@ export function survivorInputs(plan, deceasedId, { today, ss = null } = {}) {
+   return { inputs: S, survivor: { id: survivor.id, name: survivor.name }, keep, kids };
+ }
+ 
++/**
++ * closestCall(scenarios) -> the passing shock with the least Spending room (`roomMonthly`, the page's own figure), or null when no
++ * shock passes; on a tie the first in list order (usability review 2026-11-26, j3-20: "survives all 12" did not say how close).
++ */
++export function closestCall(scenarios) {
++  let best = null;
++  for (const s of scenarios ?? []) if (s?.success && Number.isFinite(s.roomMonthly) && (!best || s.roomMonthly < best.roomMonthly)) best = s;
++  return best;
++}
++
+ function pctOne(x) { return `${(Math.round(x * 1000) / 10).toFixed(1)}%`; }
