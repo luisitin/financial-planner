@@ -240,3 +240,14 @@ first with Undo.
   other six sit under "More details (optional)", which opens by itself only when one holds the person's own figure
   (improvements, dues, or a share typed that differs from the usual one).
 - A new home entry's id is `home-<account id>` (was a random id), so what Save writes does not depend on the fold (S9).
+
+## A shorter first card; rows that name their pages (batch va, track a6, 2026-12-08; review p3-home-first, j80)
+- Empty: "No home on file yet", then "Add your home on Net worth with what it is worth today; this page then shows how much is
+  yours, its yearly cost and what selling would leave." and "The mortgage goes in as its own account." (36 words, was 45). The
+  type is chosen by the button's address (`add=property`), so the words no longer name it.
+- With a home and no price: the gray "Add what you paid and when, below, to see its growth." is a 44 px row link
+  "Add what you paid and when ›" to `#/property/home?show=purchasePrice` (the details part holds that box and opens on `?show`).
+- "A year of owning it" ends on "Year's total" (was "A year"); the card "Ahead" is "Later years". "Not counted yet: ..." stays
+  under the total (2026-11-26 Your home).
+- "More on this": "What does my mortgage cost?" (Mortgage), "What would a project cost?" (Renovation). The family's first view
+  measured 286 words, under its 290 entry. Tests: `tests/va-a6-property.test.mjs`; `tests/ue-e3-home.test.mjs` lines 123, 253.

@@ -248,11 +248,11 @@ test("a car's details: open in place with empty boxes, Cancel shuts them, a save
   assert.deepEqual([entry.milesYear, entry.loss, entry.insuranceYear], [null, null, null], "an empty box saves nothing");
   assert.deepEqual(compute(b.saved[0], { today: T14 }).cars[0].year, before, "and the car costs what it did");
 });
-test("no car yet: the add form is open at five boxes; a car with no value is refused at its box", async () => {
+test("no car yet: the add form is open at two boxes (va-a6, p3-vehicles-form: miles, insurance and its loan wait under More details); a car with no value is refused at its box", async () => {
   const { root, saved, textOf } = await drawCars(migrate(emptyPlan()));
   const form = boxOf(root, "value").closest("form");
   const visible = form.all().filter((x) => (x.tagName === "INPUT" || x.tagName === "SELECT") && !x.closest("details"));
-  assert.deepEqual(visible.map((x) => x.getAttribute("name")), ["name", "value", "milesYear", "insuranceYear", "loanAccountId"]);
+  assert.deepEqual(visible.map((x) => x.getAttribute("name")), ["name", "value"]);   // va-a6: was five boxes
   assert.match(textOf(root), /More details \(optional\)/);
   boxOf(root, "name").value = "Hatchback"; boxOf(root, "value").value = "8000";
   form.dispatch("submit");

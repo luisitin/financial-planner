@@ -55,10 +55,15 @@ export function render(page, ctx) {
 
   if (!d.ready) {
     if (said) root.append(saidNote());
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Rental property"),
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No rental on file yet"),
       ui.h("p", { class: "lede" }, "What a rental really earns after empty months, its costs, the loan and tax. Its value and the rent are enough to start.")));
     // an empty list keeps its add form open (docs/OPTIONAL.md R20): five boxes, the rest under "More details (optional)"
     root.append(ui.card("Add a rental", editor(null)));
+    // the way on (p3-way-on-property: the shell's bare "Next" was all there was)
+    root.append(links(ctx, [
+      { href: "#/balance/net-worth", ask: "What is everything you own worth?", says: "Net worth" },
+      { href: "#/property/rent-vs-buy", ask: "Should we rent or buy a home?", says: "Rent vs buy" },
+    ]));
     return;
   }
 
@@ -181,8 +186,8 @@ export function render(page, ctx) {
   // another rental: behind an outlined button while the list has one (docs/OPTIONAL.md R20)
   root.append(ui.card(null, opensUnder("+ Add another rental", (shut) => editor(null, shut))));
   root.append(links(ctx, [
-    { href: "#/balance/net-worth", ask: "What is everything you own worth?" },
-    { href: "#/taxes/federal", ask: "What do your rentals add to this year's tax?" },
+    { href: "#/balance/net-worth", ask: "What is everything you own worth?", says: "Net worth" },
+    { href: "#/taxes/federal", ask: "What do your rentals add to this year's tax?", says: "Federal estimate" },
   ]));
 
   // a year picked: the shell's redraw (ctx.redraw) carries the sections the person opened, so the part stays open now and
@@ -277,13 +282,14 @@ export function render(page, ctx) {
     const pc = (x) => `${Number((x * 100).toPrecision(12))}%`;   // 0.035 is "3.5%", never "3.5000000000000004%"
     const form = ui.form([
       { key: "name", label: "Name", type: "text", placeholder: "e.g. Duplex on Elm" },
-      { key: "value", label: "What it is worth today", type: "money", min: 0, required: !homes.length, help: homes.length ? "used unless you pick the home from Net worth below" : null },
-      homes.length ? { key: "accountId", label: "Its value on Net worth", type: "select", options: [{ value: "", label: "Not on Net worth" }, ...homes.map((a) => ({ value: a.id, label: `${a.name} (${money(Math.abs(Number(a.balance) || 0))})` }))], help: "pick it if Net worth already lists this home: it is then counted once, at the value there" } : null,
+      { key: "value", label: "What it is worth today", type: "money", min: 0, required: !homes.length, help: homes.length ? "Or pick it from Net worth under More details." : null },
+      // a home Net worth already lists: folded under "More details (optional)" (p3-rental-form: it came before the rent, with a
+      // 22-word bookkeeping help); still there for a rental already on Net worth
+      homes.length ? { key: "accountId", label: "Already on Net worth?", type: "select", more: true, options: [{ value: "", label: "No" }, ...homes.map((a) => ({ value: a.id, label: `${a.name} (${money(Math.abs(Number(a.balance) || 0))})` }))], help: "Pick it so it is counted once, at the value there." } : null,
       // needed: the browser says so at the box (DP-2: the message went 1,200 px above the button); worth is needed only without a home picked
       { key: "rentMonthly", label: "Rent a month", type: "money", min: 1, required: true },
       { key: "propertyTax", label: "Property tax a year", type: "money", min: 0 },
-      // the fifth box: insurance, unless "Its value on Net worth" took the place
-      { key: "insurance", label: "Insurance a year", type: "money", min: 0, more: homes.length > 0 },
+      { key: "insurance", label: "Insurance a year", type: "money", min: 0 },
       { key: "purchasePrice", label: "What you paid", type: "money", min: 0, more: true, help: "the yearly tax write-off for wear and tear (depreciation) is worked from it" },
       { key: "purchaseDate", label: "When it was first rented out", type: "date", more: true, help: "the yearly tax write-off for wear and tear (depreciation) starts then" },
       { key: "vacancy", label: "Allowance for empty months", type: "percent", min: 0, max: 50, more: true, help: left(`${pc(DEFAULTS.vacancy)} of the rent`) },

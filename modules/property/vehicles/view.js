@@ -7,7 +7,7 @@
 // cheaper one takes to make up a higher price (whatIfs.vehicles.ev; no federal credit is left to count).
 import { compute, DEFAULTS, EV_KEYS, evOrGas, evLine, evHelp, evBasis, FEDERAL_LINE, EV_NOTE } from "./compute.js";
 import { previewText } from "../../goals/house/compute.js";
-import { parts, links } from "../../../core/ui/more.js";
+import { part, parts, links } from "../../../core/ui/more.js";
 
 let pending = null;   // the confirmation shown on the next render
 let worked = false;
@@ -55,11 +55,21 @@ export function render(page, ctx) {
   const evSaved = evWorked; evWorked = false;
 
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "What your cars cost"),
-      ui.h("p", { class: "lede" }, "A car costs far more than its payment: the value it loses, fuel, insurance, repairs. This page adds it up per year and per mile, and compares keeping it with buying new or leasing."),
-      ui.h("p", { class: "muted small" }, "Add the car below, or on Net worth as a Vehicle with what it is worth.")));
-    // an empty list keeps its add form open (docs/OPTIONAL.md R20)
-    root.append(ui.card("Add a car", carForm(null)));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No car on file yet"),
+      ui.h("p", { class: "lede" }, "A car costs far more than its payment; this page adds up its cost a year and a mile, and compares keeping it with buying new or leasing."),
+      ui.h("p", { class: "muted small" }, "Add the car below, or on Net worth as a Vehicle.")));
+    // an empty list keeps its add form open (docs/OPTIONAL.md R20); what a car's year counts is one quiet tap under it
+    // (p3-vehicles-form: the hero listed it and ran to 50 words)
+    root.append(ui.card("Add a car", carForm(null), ui.h("div", { class: "folds" }, part(ctx, { id: "how", kind: "how", body: () => [
+      ui.h("p", {}, "A car's year adds up the value it loses, fuel, insurance, upkeep and repairs, and registration and fees."),
+      ui.h("p", {}, "Fuel is the miles a year divided by the miles per gallon, times the price of a gallon. The cost a mile is the year's total divided by the miles driven."),
+      ui.h("p", { class: "vh-d" }, "Keeping it, buying new and leasing are then compared over the same years, each less what the car is worth at the end."),
+    ] }))));
+    // the way on, as a page with a car has it (p3-way-on-property: the shell's bare "Next" was all there was)
+    root.append(ui.h("div", {}, links(ctx, [
+      { href: "#/goals/vehicle", ask: "How do I save for a car?", says: "Vehicle" },
+      { href: "#/property/purchase", ask: "What would a big purchase cost?", says: "Big purchase planner" },
+    ])));
     return;
   }
 
@@ -88,7 +98,7 @@ export function render(page, ctx) {
     // its details open in place under an outlined button (a tap, not a fold); Cancel or a save shuts them again
     root.append(ui.card(`${c.name}${d.cars.length > 1 && c.year.perMile !== null ? ` · ${fmt.money(c.year.perMile, cur, "en-US", 2)} a mile` : ""}`,
       ui.h("ul", { class: "vh-lines" }, [...c.year.lines.map((l) => ui.h("li", {}, ui.h("span", {}, l.label), ui.h("span", {}, money(l.amount)))), ui.h("li", {}, ui.h("span", {}, "A year"), ui.h("span", {}, money(c.year.total)))]),
-      ui.h("p", { class: "vh-d" }, `Worth ${money(c.value)}${c.loan ? `, ${money(c.loan.balance)} still owed on ${c.loan.name}` : ""}. The value it loses is a real cost though no bill comes: it shows when you sell.`),
+      ui.h("p", { class: "vh-d" }, `Worth ${money(c.value)}${c.loan ? `, ${money(c.loan.balance)} still owed on ${c.loan.name}` : ""}. The value it loses is a real cost, paid when you sell.`),
       opensUnder("Change its details", (shut) => carForm(c, shut))));
   }
 
@@ -105,7 +115,9 @@ export function render(page, ctx) {
         ? `${money(o.out + cmp.leaseCredit)} paid over ${cmp.years} years, less the ${money(cmp.leaseCredit)} your car brings in: ${money(o.cost)} in all. ${o.terms} lease${o.terms === 1 ? "" : "s"} of ${d.inputs.leaseMonths} months; nothing owned at the end.`
         : `${money(o.out)} paid over ${cmp.years} years${o.back > 0.5 ? `, less ${money(o.back)} it is worth at the end${o.id === "keep" && o.owedAtEnd > 0.5 ? ` after the ${money(o.owedAtEnd)} still owed on its loan` : ""}` : o.id === "keep" && o.owedAtEnd > 0.5 ? `, with ${money(o.owedAtEnd)} still owed on its loan at the end, more than it is worth` : ""}: ${money(o.cost)} in all.${o.id === "keep" ? ` Upkeep is counted rising ${Math.round(d.inputs.upkeepRise * 100)}% a year as it ages; fuel, insurance and registration at today's prices.` : o.id === "buy" ? `${cmp.financed > 0.5 ? ` ${money(cmp.newPayment)} a month on ${money(cmp.financed)} borrowed for ${d.inputs.newTermMonths} months${rateWords}${o.owedAtEnd > 0 ? `; ${money(o.owedAtEnd)} still owed at the end` : ""}.` : ` Nothing to borrow: your car${d.inputs.newDown > 0 ? " and the cash down" : ""} cover the price${cmp.cashBack > 0.5 ? `, with ${money(cmp.cashBack)} back to you (counted above)` : ""}.`} A new car's running costs at today's prices.` : ` ${o.terms} lease${o.terms === 1 ? "" : "s"} of ${d.inputs.leaseMonths} months; nothing owned at the end.`}`)))),
     cmp.tradeIn < 0 ? ui.h("p", { class: "vh-d" }, `It is worth ${money(-cmp.tradeIn)} less than its loan: trading it in means paying that first (counted above), or rolling it into the new loan.`) : null,
-    ui.h("p", {}, best.id === "keep" ? `Keeping it is cheapest by ${money(Math.min(...cmp.options.filter((o) => o.id !== "keep").map((o) => o.cost)) - keep.cost)}. Replace it when repairs cost more than the value it loses, or when it is no longer safe.` : `${best.label} is cheapest, by ${money(keep.cost - best.cost)} against keeping it.`)));
+    ui.h("p", {}, best.id === "keep" ? `Keeping it is cheapest by ${money(Math.min(...cmp.options.filter((o) => o.id !== "keep").map((o) => o.cost)) - keep.cost)}. Replace it when repairs cost more than the value it loses, or when it is no longer safe.` : `${best.label} is cheapest, by ${money(keep.cost - best.cost)} against keeping it.`),
+    // the page's one filled step, at the foot of the answer: saving for the next car, on the Vehicle goal's page (j73)
+    ui.row(ui.h("a", { class: "btn", href: "#/goals/vehicle" }, "Save for the next car \u203a"))));
 
   // The figures: the new car and the lease. The rate box with our guess is empty with the gray figure; a box with no guess is
   // empty and its help says what an empty box counts (no example sits in a box)
@@ -145,8 +157,9 @@ export function render(page, ctx) {
   // another car: behind an outlined button while the list has cars (docs/OPTIONAL.md R20)
   root.append(ui.card(null, opensUnder("+ Add another car", (shut) => carForm(null, shut))));
   root.append(ui.h("div", {}, links(ctx, [
-    { href: "#/goals/vehicle", ask: "How to save for a car?" },
-    { href: "#/insurance/property", ask: "Is the car insured enough?" },
+    // the Vehicle goal is the filled button above, so not a row here too (the way on is never twice)
+    { href: "#/insurance/property", ask: "Is the car insured enough?", says: "Auto, home, umbrella" },
+    { href: "#/balance/liabilities", ask: "What do my debts cost?", says: "Debts" },
   ])));
 
   // "Electric or gas for your miles": the answer (one sentence per case), each car's year, the federal line, the boxes (five
@@ -196,9 +209,11 @@ export function render(page, ctx) {
       c ? null : { key: "name", label: "Which car", type: "text", placeholder: "e.g. 2018 hatchback" },
       // needed for a new car: the browser says so at the box and puts the cursor there (DP-2: the message went 300 px above)
       c?.accountId ? null : { key: "value", label: "What it is worth today", type: "money", min: 1, required: !c, help: "a used-car guide's private-sale value" },
-      { key: "milesYear", label: "Miles a year", type: "number", min: 0, step: "1", help: count(`${K.milesYear.toLocaleString("en-US")} miles`) },
-      { key: "insuranceYear", label: "Insurance a year", type: "money", min: 0, help: count(`${money(K.insuranceYear)} a year`) },
-      { key: "loanAccountId", label: "Its loan", type: "select", options: [{ value: "", label: "None" }, ...loans.map((a) => ({ value: a.id, label: a.name }))] },
+      // a new car opens on two boxes (p3-vehicles-form); these three follow under "More details (optional)", each box saying
+      // what an empty one counts, so nothing is counted in silence. A car on file keeps them first.
+      { key: "milesYear", label: "Miles a year", type: "number", min: 0, step: "1", help: count(`${K.milesYear.toLocaleString("en-US")} miles`), more: !c },
+      { key: "insuranceYear", label: "Insurance a year", type: "money", min: 0, help: count(`${money(K.insuranceYear)} a year`), more: !c },
+      { key: "loanAccountId", label: "Its loan", type: "select", options: [{ value: "", label: "None" }, ...loans.map((a) => ({ value: a.id, label: a.name }))], more: !c },
       { key: "mpg", label: "Miles per gallon", type: "number", min: 1, max: 150, help: count(`${K.mpg}`), more: true },
       { key: "fuelPrice", label: "Fuel price a gallon", type: "money", min: 0, step: "0.01", help: count(fmt.money(K.fuelPrice, cur, "en-US", 2)), more: true },
       { key: "maintenanceYear", label: "Upkeep and repairs a year", type: "money", min: 0, help: count(`${money(K.maintenanceYear)} a year`), more: true },

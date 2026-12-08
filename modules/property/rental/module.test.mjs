@@ -794,11 +794,11 @@ test("the page with no rental: Add a rental shows five boxes, every required one
   const t = textOf(root);
   assert.match(t, /Left empty, we count 5% of the rent\./); assert.match(t, /Left empty, we count 1% of the value a year\./); assert.match(t, /Left empty, we count 20%\./); assert.match(t, /Left empty, we count 3\.5% a year\./);
   assert.deepEqual(partsOpen(root), {}, "no books row before there is a rental");
-  // with a home on Net worth to pick, "Its value on Net worth" takes the fifth place and insurance folds
+  // with a home on Net worth to pick, the same five boxes: "Already on Net worth?" waits under More details (va-a6, p3-rental-form)
   const withHome = await drawRental(landlordPlan());
   const add = buttonNamed(withHome.root, "+ Add another rental"); add.click();
   const form = withHome.root.querySelectorAll("form").at(-1);
-  assert.deepEqual(visibleBoxes(form), ["name", "value", "accountId", "rentMonthly", "propertyTax"]);
+  assert.deepEqual(visibleBoxes(form), ["name", "value", "rentMonthly", "propertyTax", "insurance"]);
 });
 
 test("S11 (R17): saving a rental's changes opens no part and shuts none; the green line says it saved; a new rental's empty boxes save as empty", async () => {

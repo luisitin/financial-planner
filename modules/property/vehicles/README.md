@@ -203,3 +203,17 @@ the 14 invented households); the page drawn: the row shut with no status, five b
 "Work it out" saves `ev` only, the part stays open with the answer as its green line, "2 set by you", and Compare keeps `ev`. The
 basis line in every case (the compared car named, for the household with two cars too; `differs` on and off; miles typed; no
 example left once every box is typed, the miles per gallon included), and never the word "card".
+
+## Two boxes first; a filled step with a car (batch va, track a6, 2026-12-08; review p3-vehicles-form, p3-way-on-property, j57, j73, j80)
+- Empty: "No car on file yet", the lede "A car costs far more than its payment; this page adds up its cost a year and a mile,
+  and compares keeping it with buying new or leasing." and "Add the car below, or on Net worth as a Vehicle." (39 words, was 50).
+  What a car's year counts moved to a shut "How this is worked out" under the form: the year's lines, fuel = miles ÷ mpg × price,
+  per mile = total ÷ miles, and that keep, buy and lease are compared over the same years less the value at the end (the
+  Formulas above; no new figure). Then "More on this": Vehicle, Big purchase planner.
+- A new car's form opens on Which car and What it is worth today; Miles a year, Insurance a year and Its loan are under
+  "More details (optional)" (`more: !c`), each still saying what an empty box counts. A car on file keeps them first. What a
+  save writes is unchanged (test: the same figures through the new form give the same entry).
+- With a car: a filled "Save for the next car ›" (to `goals/vehicle`, another builder's page: a link only) under "Keep, buy or
+  lease"; "More on this": "Is the car insured enough?" (Auto, home, umbrella), "What do my debts cost?" (Debts). To stay under
+  the list budget (240 words) the car's line reads "The value it loses is a real cost, paid when you sell." (was "... though no
+  bill comes: it shows when you sell."). renterDebt's first view: 237 words. Tests: `tests/va-a6-property.test.mjs`.

@@ -59,9 +59,10 @@ export function render(page, ctx) {
   const dayDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Your home"),
-      ui.h("p", { class: "lede" }, "What your home is worth, how much of it is yours, what it costs to keep, and what selling would leave you."),
-      ui.h("p", { class: "muted small" }, "Add your home on Net worth (type: A home or land), with what it is worth today; the mortgage as its own account."),
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "No home on file yet"),
+      // the type (A home or land) is chosen by the button's address (add=property): the words need not name it (p3-home-first)
+      ui.h("p", { class: "lede" }, "Add your home on Net worth with what it is worth today; this page then shows how much is yours, its yearly cost and what selling would leave."),
+      ui.h("p", { class: "muted small" }, "The mortgage goes in as its own account."),
       // says what it does and opens that form (DP-3: "Accounts" opened Account detail, which cannot add one)
       ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth?add=property&back=property/home" }, "Add your home"))));
     return;
@@ -72,11 +73,13 @@ export function render(page, ctx) {
     ui.stat("Yours", money(d.equity), d.owed > 0 ? `${money(d.owed)} still owed` : "nothing owed"),
   ), ui.h("div", { class: "hm-bar", role: "img", "aria-label": `${pct(Math.max(0, d.equityShare ?? 0))} of the home is yours` }, ui.h("span", { style: { width: `${Math.max(0, Math.min(1, d.equityShare ?? 0)) * 100}%` } })),
   ui.h("p", { class: "hm-d" }, `${pct(Math.max(0, d.equityShare ?? 0))} of the home is yours${d.ltv !== null && d.ltv > 0 ? `; the loan is ${pct(d.ltv)} of its value${d.ltv > 0.8 ? " (above 80%, lenders usually charge mortgage insurance)" : ""}` : ""}.`),
-  d.bought ? ui.h("p", {}, `Bought for ${money(d.bought.price)}${d.bought.date ? ` in ${shortDate(d.bought.date)}` : ""}: ${d.bought.gain >= 0 ? "up" : "down"} ${money(Math.abs(d.bought.gain))}${d.bought.growth !== null ? `, about ${pct(d.bought.growth, 1)} a year` : ""}.`) : ui.h("p", { class: "hm-d" }, "Add what you paid and when, below, to see its growth."),
+  d.bought ? ui.h("p", {}, `Bought for ${money(d.bought.price)}${d.bought.date ? ` in ${shortDate(d.bought.date)}` : ""}: ${d.bought.gain >= 0 ? "up" : "down"} ${money(Math.abs(d.bought.gain))}${d.bought.growth !== null ? `, about ${pct(d.bought.growth, 1)} a year` : ""}.`) 
+    // the way to the price is a 44 px row that opens the details part on its box (p3-home-first), as "Add them ›" is
+    : ui.h("a", { class: "hm-way", href: "#/property/home?show=purchasePrice" }, "Add what you paid and when \u203a"),
   d.history.length > 1 ? ui.h("ul", { class: "hm-lines" }, d.history.slice(-6).reverse().map((h) => ui.h("li", {}, ui.h("span", {}, shortDate(h.date)), ui.h("span", {}, money(h.value))))) : null));
 
   const missing = notCounted(d.costs.lines);
-  root.append(ui.card("A year of owning it", ui.h("ul", { class: "hm-lines" }, [...d.costs.lines.map((l) => ui.h("li", {}, ui.h("span", {}, l.label), ui.h("span", {}, money(l.amount)))), ui.h("li", { class: "hm-tot" }, ui.h("span", {}, "A year"), ui.h("span", {}, money(d.costs.total)))]),
+  root.append(ui.card("A year of owning it", ui.h("ul", { class: "hm-lines" }, [...d.costs.lines.map((l) => ui.h("li", {}, ui.h("span", {}, l.label), ui.h("span", {}, money(l.amount)))), ui.h("li", { class: "hm-tot" }, ui.h("span", {}, "Year's total"), ui.h("span", {}, money(d.costs.total)))]),
     // a cost nobody typed is said, not left out in silence: the year above is short of it (p3-home-year-cost-silent)
     // (its one step is a 44 px row of its own under the line, not a 16 px link inside it: e3-P5)
     missing.length ? ui.h("p", { class: "hm-d hm-miss" }, `Not counted yet: ${missing.join(" and ")}.`) : null,
@@ -115,7 +118,7 @@ export function render(page, ctx) {
     s.otherYear ? ui.h("p", { class: "hm-d" }, `A sale today falls in ${s.year}, so this is ${s.year}'s tax (the Federal estimate is set to ${s.otherYear}).`) : null,
     s.gain !== null && s.gain > 0 ? ui.h("p", { class: "hm-d" }, "This assumes the home has been your main home since you bought it; time it was rented out or empty can change the tax-free part.") : null));
 
-  root.append(ui.card("Ahead", ui.h("ul", { class: "records" }, d.ahead.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `In ${a.years} years (${a.year})`), ui.h("span", { class: "rec-value" }, money(roundShown(a.equity)))), ui.h("div", { class: "rec-sub" }, `yours, of a home worth about ${money(roundShown(a.value))}${a.owed > 0.5 ? `; ${money(roundShown(a.owed))} still owed` : d.owed > 0.5 ? "; the mortgage paid off" : ""}`)))),
+  root.append(ui.card("Later years", ui.h("ul", { class: "records" }, d.ahead.map((a) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `In ${a.years} years (${a.year})`), ui.h("span", { class: "rec-value" }, money(roundShown(a.equity)))), ui.h("div", { class: "rec-sub" }, `yours, of a home worth about ${money(roundShown(a.value))}${a.owed > 0.5 ? `; ${money(roundShown(a.owed))} still owed` : d.owed > 0.5 ? "; the mortgage paid off" : ""}`)))),
     ui.h("p", { class: "hm-d" }, `Growing ${pct(d.appreciation, 1)} a year (roughly prices plus a little over the long run), ${d.owed > 0.5 ? "with the mortgage paid as it is now" : "nothing owed on it"}. Not adjusted for rising prices. Rounded.`)));
 
   // today's value
@@ -183,7 +186,7 @@ export function render(page, ctx) {
       body: [ui.h("p", { class: "hm-d" }, "What you type here is the value every page counts: Net worth, a year of owning it, selling today. The value it replaces is kept with its date, so you can see how it has moved."), valueForm] },
     { id: "details", kind: "own", title: "The home's details", says: e.purchasePrice ? "price, costs" : wasYear ? `bought ${wasYear}` : "what you paid", open: e.purchasePrice ? undefined : true, holds: ["purchasePrice", "boughtYear", "purchaseDate", "improvements", "propertyTax", "insurance", "hoaMonthly", "maintenance", "appreciation", "sellCosts", "reducedReason"], body: detailsForm })));
   // the way on: the pages next to this one, each the question it answers, as Net worth's are (e3-P13: two bare buttons)
-  const onward = links(ctx, [{ href: "#/debt/mortgage", ask: "What is my mortgage costing me?" }, { href: "#/property/renovation", ask: "What would a home project cost?" }]
+  const onward = links(ctx, [{ href: "#/debt/mortgage", ask: "What does my mortgage cost?", says: "Mortgage" }, { href: "#/property/renovation", ask: "What would a project cost?", says: "Renovation" }]
     .filter((r) => !ctx.modules?.get || !!ctx.modules.get(r.href.slice(2))));
   if (onward) root.append(onward);
 

@@ -122,7 +122,7 @@ test("p3-home-year-cost-silent: property tax and insurance nobody typed are name
   assert.match(P.root.querySelector("style").textContent, /\.hm-root \.hm-way \{[^}]*min-height: 44px/);
   // (e3-P13) the way on is the app's "More on this" rows of questions, as on Net worth, not two bare buttons
   const more = P.root.all().find((e) => e.dataset?.links !== undefined);
-  assert.match(textOf(more), /^More on this What is my mortgage costing me\? › What would a home project cost\? ›$/);
+  assert.match(textOf(more), /^More on this What does my mortgage cost\? Mortgage › What would a project cost\? Renovation ›$/);   // va-a6: shorter questions, each names its page
   assert.deepEqual(notCounted([{ key: "tax", label: "Property tax", amount: 1 }]), ["home insurance"]);
   assert.deepEqual(notCounted([{ key: "tax", label: "Property tax and home insurance, in your mortgage payment", amount: 1 }]), []);
   const typed = owner(); typed.property = [{ id: "x", kind: "home", accountId: "h", propertyTax: 6800, insurance: 2400 }];
@@ -252,7 +252,7 @@ import { render as accountsPage } from "../modules/balance/accounts/view.js";
 import { roundShown } from "../modules/retirement/projection/compute.js";
 test("p3-realestate-word: Your home and Renovation name the type as Net worth's list does", () => {
   const t = draw(home, emptyPlan(), "property", "home").text();
-  assert.match(t, /Add your home on Net worth \(type: A home or land\), with what it is worth today; the mortgage as its own account\./);
+  assert.match(t, /Add your home on Net worth with what it is worth today; this page then shows how much is yours, its yearly cost and what selling would leave\. The mortgage goes in as its own account\./);   // va-a6: the button's address chooses the type
   assert.doesNotMatch(t, /Real estate/);
   const r = draw(renovation, emptyPlan(), "property", "renovation").text();
   assert.match(r, /Add your home on Net worth \(type: A home or land\) to see the equity you could borrow against\./);

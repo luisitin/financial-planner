@@ -347,3 +347,11 @@ lines; a transfer, a line left out and two of their own home's lines are not cou
 
 ## Remove with Undo (batch ue, p3-nw-delete-no-undo, 2026-11-26)
 "Remove this rental" happens at once, with no pop-up: a green line "Cabin removed." with Undo stands where the rental's cards were ("Cabin is back."). Built with today's kit: `ui.undoable` + `ui.notice("ok", words, { undo })`, as cashflow/expenses does.
+
+## The rent before the bookkeeping (batch va, track a6, 2026-12-08; review p3-rental-form, p3-way-on-property, j80)
+- With a home on Net worth, the first form is Name, What it is worth today, Rent a month, Property tax a year, Insurance a year,
+  as without one. The picker is under "More details (optional)" as "Already on Net worth?" (first option "No"; help "Pick it so
+  it is counted once, at the value there."); the value box's help is "Or pick it from Net worth under More details." The save's
+  check, the confirm for a far-off pick and `required: !homes.length` are as before.
+- Empty: "No rental on file yet", then "More on this": Net worth, Rent vs buy. With rentals the two rows name Net worth and
+  Federal estimate. Tests: `tests/va-a6-property.test.mjs`; the module test's box list.
