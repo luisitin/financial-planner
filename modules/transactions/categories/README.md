@@ -206,3 +206,12 @@ kind after it, a pick still saving as before; a category of an unknown kind unde
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 Hide, remove, put inside another and combine happen at once (no pop-up); what the question used to say is in the green line, with one Undo that puts back the category, the transactions that lost it and any split ("Coffee removed. The 2 transactions that used it have no category now." / "Groceries hidden. Show it again under Hidden. The 3 transactions that used it have no category now. Shopping and clothes stands on its own now." / "Groceries is now inside Eating out. Pages that add up your money by category will count it in Eating out; every total stays the same."). Combine: the line above its button says what it does before the tap. After an Undo: "Coffee is back, as before." Where older notes below say "asks first" or "the question", read "the green line".
+
+## The first card is the answer (usability batch va, track a7, 2026-11-26)
+Findings p11-answer-lines, j71. The headline is `N of your T transactions have no category yet` / `All T transactions have a
+category` (N is Categorize's count: categorize/compute.js `uncategorised`, which leaves out lines left out of the totals, gap #32;
+this page's compute() still counts them in `uncategorised`, unchanged), or with no lines `K categories, ready for your first bank
+file`. One lede: "Every transaction gets one; rename or hide the ones you do not use, or add your own." One filled link: "Import
+a bank file", "File what is not sorted ›" (Categorize) or "See where the money went". The list is unchanged. y2-invariance.json
+is met through tests/va-a7-categories-words-back.mjs, which puts the old first card back before the digest. Tests:
+tests/va-a7-tx-answers.test.mjs.

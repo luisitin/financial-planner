@@ -1,11 +1,12 @@
 // modules/transactions/rules/view.js -- DOM only. The list of rules, one form, and a button
-// that runs them over what is still uncategorised. Gap next-60 #42 (2026-11-15): the form opens with three boxes; the
+// that runs them over what is still uncategorised. Va/a7 (2026-11-26): the first card's headline is the answer (what the rules
+// can file now), with the one filled next step; the green line sits at the top of "Your rules"; a rule made today says "new". Gap next-60 #42 (2026-11-15): the form opens with three boxes; the
 // rest (how the words match, the amount, money in or out, the account, tags) waits under "More details (optional)";
 // a rule may only rename or tag; a rule's edit area moves it up or down (first match wins, said in one plain line).
 // "Payee names that look alike" lists spellings of one shop; a merge renames those lines and saves a rule that only
 // renames, on a tap, with Undo.
 import { compute, fileOpen, ruleFiles, ruleTags, alsoTexts, whenWords, amountWords, savedWords, REFUSED, movedWords, orderWords, moveRule,
-  lookAlike, mergePayees, mergedWords, MERGE_UNDONE, chooseRefused, ALIKE_WORDS, andList } from "./compute.js";
+  lookAlike, mergePayees, mergedWords, MERGE_UNDONE, chooseRefused, ALIKE_WORDS, andList, filingCounts } from "./compute.js";
 import { categoriesOf } from "../categories/compute.js";
 import { cleanTags } from "../splits.js";
 import { rest } from "../../../core/ui/more.js";
@@ -60,19 +61,29 @@ export function render(root, ctx) {
   // what was typed in the moved rule's form before Move up / Move down: shown again, still to be saved (critic F1, 2026-11-15)
   let carried = said?.typed && editing ? { id: editing.id, values: said.typed, open: !!said.foldOpen } : null;
 
+  // the first card is the answer (va/a7, 2026-11-26): the headline says what the rules can do now, one line says what a rule is,
+  // and the one filled button is the next step. With no rules the form's "Add rule" is that button (R20) and none is drawn here.
+  const fc = filingCounts(plan), s = (n) => (n === 1 ? "" : "s");
+  const headline = d.wouldFix ? `${d.wouldFix} transaction${s(d.wouldFix)} can be filed by your rules now`
+    : fc.toFile ? `${fc.toFile} transaction${fc.toFile === 1 ? " has" : "s have"} no category yet, and no rule fits them`
+      : d.count && d.total ? `${d.count} rule${s(d.count)}, and every transaction has a category`
+        : d.count ? `${d.count} rule${s(d.count)}, ready for your first bank file` : "No rules yet";
+  const fileNow = () => store.update((p) => {
+    const r = fileOpen(p.rules ?? [], p.transactions ?? []);   // the lines it files, nothing else (a filed line keeps its name)
+    pending = { text: `Filed ${d.wouldFix} transaction${s(d.wouldFix)} by your rules.` };   // stress test T4
+    p.transactions = r.txs;
+    for (const rule of p.rules ?? []) rule.hits = (rule.hits ?? 0) + (r.hits[rule.id] ?? 0);
+  });
+  const go = (label, href) => ui.row(ui.h("a", { class: "btn", href }, label));
+  const step = !d.count ? null
+    : d.wouldFix ? ui.row(ui.button(d.wouldFix === 1 ? "File it now" : `File these ${d.wouldFix} now`, fileNow))
+      : fc.toFile ? go("File what is not sorted ›", "#/transactions/categorize")
+        : !d.total ? go("Import a bank file", "#/transactions/import") : go("See where the money went", "#/cashflow/spending");
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, "Rules"),
-    ui.h("p", { class: "lede" }, "A rule files a transaction for you: when the bank's description contains some text, give it this category and a readable name. Rules run on every import. The Categorize page writes one each time you confirm a payee, so you rarely need to type them here."),
-    d.total ? ui.h("p", { class: "muted small" }, `${d.count} rule${d.count === 1 ? "" : "s"}. ${d.uncategorised} transaction${d.uncategorised === 1 ? "" : "s"} still uncategorized${d.wouldFix ? `, ${d.wouldFix} of them would be filed by the rules below` : ""}.`) : null,
+    ui.h("h1", {}, headline),
+    ui.h("p", { class: "lede" }, "A rule gives a bank line its category on every import; Categorize writes one each time you file a payee."),
+    step,
   ));
-  if (d.wouldFix) root.append(ui.card(null, ui.row(
-    ui.button(`File ${d.wouldFix} uncategorized transaction${d.wouldFix === 1 ? "" : "s"} now`, () => store.update((p) => {
-      const r = fileOpen(p.rules ?? [], p.transactions ?? []);   // the lines it files, nothing else (a filed line keeps its name)
-      pending = { text: `Filed ${d.wouldFix} transaction${d.wouldFix === 1 ? "" : "s"} by your rules.` };   // stress test T4
-      p.transactions = r.txs;
-      for (const rule of p.rules ?? []) rule.hits = (rule.hits ?? 0) + (r.hits[rule.id] ?? 0);
-    })),
-  )));
 
   const formCard = ui.card(null);
   const formHost = ui.h("div");
@@ -152,22 +163,28 @@ export function render(root, ctx) {
   if (d.count) {
     const acct = (id) => (plan.accounts ?? []).find((a) => a.id === id)?.name;
     const numbered = d.count > 1, renames = d.rules.some((r) => !ruleFiles(r));
+    const today = ctx.fmt?.today?.();
     const row = (r, i) => {
       const files = ruleFiles(r), tags = ruleTags(r), tagWords = tags.length ? `adds ${tags.map((t) => `#${t}`).join(", ")}` : null;
       const does = files ? r.categoryLabel : r.payee ? `shown as ${r.payee}` : tagWords;
+      // a filing rule with a name reads as the name it gives: "Netflix → Subscriptions", the bank's words under it (va/a7)
+      const named = files && !!r.payee, wait = fc.waiting[r.id] ?? 0;
+      const counted = `${r.matches} transaction${r.matches === 1 ? " matches" : "s match"}${wait ? `; ${wait} still without a category` : ""}`;
       return ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
         onClick: () => { editing = plan.rules.find((x) => x.id === r.id); showForm = true; drawForm(); formHost.scrollIntoView({ behavior: "smooth", block: "start" }); },
         onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } } },
         numbered ? ui.h("span", { class: "ic ic-sm" }, String(i + 1)) : null,
         ui.h("span", { class: "body" },
-          ui.h("div", { class: "t" }, `${whenWords(r)} → ${does}`),
-          ui.h("div", { class: "d" }, [files && r.payee ? `shown as ${r.payee}` : null, amountWords(r.amount) || null, files || r.payee ? tagWords : null, r.direction === "out" ? "money out only" : r.direction === "in" ? "money in only" : null, r.accountId ? (acct(r.accountId) ?? "one account") : null, `${r.matches} match${r.matches === 1 ? "" : "es"} on file`].filter(Boolean).join(" · "))),
+          // a rule made today (here or on Categorize) carries "new"; the order stays as it is (first match wins)
+          ui.h("div", { class: "t" }, named ? `${r.payee} → ${r.categoryLabel}` : `${whenWords(r)} → ${does}`, today && r.createdAt === today ? ui.h("span", { class: "pill" }, "new") : null),
+          ui.h("div", { class: "d" }, [named ? `when the bank writes ${whenWords(r)}` : null, amountWords(r.amount) || null, files || r.payee ? tagWords : null, r.direction === "out" ? "money out only" : r.direction === "in" ? "money in only" : null, r.accountId ? (acct(r.accountId) ?? "one account") : null, counted].filter(Boolean).join(" · "))),
         ui.h("span", { class: "st muted" }, "Edit ›"));
     };
-    root.append(ui.card("Your rules",
+    // the green line at the top of the list, where it is seen (va/a7: it sat beside "+ Add a rule", below the new rule)
+    root.append(ui.card("Your rules", out,
       numbered ? ui.h("p", { class: "muted small" }, orderWords(renames)) : null,
       ...rest(ctx, { id: "rules", items: d.rules, row, noun: "rules", one: "rule", list: "page-list" }),
-      out, formHost,
+      formHost,
     ));
   } else { formCard.append(out, formHost); root.append(formCard); }
 

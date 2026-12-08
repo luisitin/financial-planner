@@ -26,3 +26,10 @@ Same-account pairs (a refund) are never suggested. A credit-card payment (checki
 "Link" and "Link all N" happen at once (no pop-up); the green line carries one Undo (ui.undoable) that unlinks them as they were (split parts included): "Not linked, as before."
 
 Unlink (e1-P5) happens at once with the same Undo as Link: "Linked again: $250.00 from Chase checking to Visa card, as before."
+
+## The first card is the answer (usability batch va, track a7, 2026-11-26)
+Findings p11-answer-lines, p11-transfers-list, j71. Headline: "Nothing to link yet" (no lines), `N likely transfers to link`,
+`N transfers linked, none waiting` or "No transfers found". One lede: "Money moved between your own accounts shows twice; linking
+the two sides keeps it out of income and spending." One filled button: "Import a bank file" (no lines), a lone pair's "Link",
+`Link all N` above the list for several (each row's "Link" then outlined), or "See where the money went". "Linked transfers"
+is unchanged. Tests: tests/va-a7-tx-answers.test.mjs.

@@ -463,7 +463,8 @@ test("gap #42 on the page: a rule that only renames, a rule on the amount, and e
   assert.deepEqual([n.amount, n.tag, n.tags, "match" in n], [{ is: "exactly", value: 15.49 }, "fun", ["streaming"], false]);
   const again = await rulesPage(r.saved[0]);
   assert.deepEqual(again.notices(), ["Rule added. It adds #fun and #streaming to each line it files from now on."]);
-  assert.match(again.text(), /"netflix" → Subscriptions exactly \$15\.49 · adds #fun, #streaming · 0 matches on file/);
+  // (va/a7: a rule made today says "new"; the count reads "N transactions match")
+  assert.match(again.text(), /"netflix" → Subscriptions new exactly \$15\.49 · adds #fun, #streaming · 0 transactions match/);
   r = await rulesPage(emptyPlan()); f = r.form();
   r.set(f, "contains", "rent"); r.set(f, "category", "housing"); r.set(f, "amountIs", "between"); r.set(f, "amountValue", "2000"); r.set(f, "amountTo", "1500");
   f.dispatch("submit");
@@ -517,7 +518,8 @@ test("gap #42 on the page: a rule saved before, opened and saved with nothing ch
 test("gap #42 on the page: the order line, numbered rows, and Move up keeps the rule's form open with its green line", async () => {
   const rules = [{ id: "a", contains: "kroger", category: "groceries", direction: "any", hits: 0 }, { id: "b", contains: "kroger fuel", category: "transport", direction: "any", hits: 0 }];
   const r = await rulesPage(withRules(rules));
-  assert.match(r.text(), /Your rules Rules are tried from the top\. The first one that fits a line files it\. 1 "kroger" → Groceries .* 2 "kroger fuel" → Car, gas, transit/);
+  // (va/a7: a green line left from the test before now sits at the top of "Your rules", before the order line)
+  assert.match(r.text(), /Your rules (Rule [^.]*\.[^.]*\. )?Rules are tried from the top\. The first one that fits a line files it\. 1 "kroger" → Groceries .* 2 "kroger fuel" → Car, gas, transit/);
   assert.equal(r.button("Move up"), null, "nothing open yet: no move buttons");
   r.root.querySelectorAll("li").filter((li) => li.getAttribute("role") === "button")[1].click();
   assert.equal(r.button("Move down"), null, "the last rule cannot go down"); assert.ok(r.button("Remove this rule"));
@@ -749,7 +751,7 @@ test("critic F2 (money): 'File N now' changes only the lines it files; a filed l
   assert.deepEqual(fileOpen(old, lines), applyRules(old, lines));
   // on the page
   const page = await rulesPage(withRules(rules, lines));
-  page.button("File 2 uncategorized transactions now").click();
+  page.button("File these 2 now").click();   // (va/a7: the button's words in the first card)
   const saved = Object.fromEntries(page.saved[0].transactions.map((t) => [t.id, t]));
   assert.deepEqual([saved["1"].payee, saved["2"].payee, saved["5"].payee, saved["4"].payee], ["Kroger Dayton", "Mom's groceries", "Corner Cafe", "Kroger"]);
   assert.deepEqual((await rulesPage(page.saved[0])).notices(), ["Filed 2 transactions by your rules."]);

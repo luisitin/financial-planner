@@ -10,7 +10,7 @@
 //   anyOf?: [text] (more texts, matched the same way), tags?: [tag] (more tags after `tag`), and no `category` at all for a
 //   rule that only renames or tags (a merge of payee names): the rules under it are still tried for the category.
 import { categoryLabel, categoriesOf } from "../categories/compute.js";
-import { cleanTags, splitsOf } from "../splits.js";
+import { cleanTags, splitsOf, leftOutIn } from "../splits.js";
 import { money as fmtMoney } from "../../../core/format.js";
 
 /** Lowercase, drop card-statement noise (numbers, dates, store codes, extra spaces) so "AMAZON MKTPL*2K3 09/01" and "Amazon Mktpl" compare equal. */
@@ -411,4 +411,27 @@ export function compute(plan) {
   const uncategorised = txs.filter((t) => !t.category);
   const wouldFix = applyRules((plan.rules ?? []).filter((r) => !r || ruleFiles(r)), uncategorised).changed;   // what the rules would file (a rename alone is not filing)
   return { rules, count: rules.length, uncategorised: uncategorised.length, wouldFix, total: txs.length };
+}
+
+/**
+ * filingCounts(plan) -> { toFile, waiting: { [ruleId]: n } } (2026-11-26, va/a7): the one count of lines with no category that
+ * the Categorize page, the Ledger and the check-in give. toFile = the lines with no category that are not left out of the totals
+ * (leftOutIn: a line marked "Leave out of reports" or "paid back later" waits for no category; gap #32), the very set
+ * categorize/compute.js counts as `uncategorised`. waiting[rule.id] = the lines of that set the rule would file, because it is
+ * the first filing rule that fits (applyRules decides, rules that only rename or tag left out). A rule that files none of them
+ * has no key. compute() is unchanged: its `uncategorised` and `wouldFix` still count every line with no category, left out or
+ * not (what the "File them now" button files), so sum(waiting) <= wouldFix.
+ */
+export function filingCounts(plan) {
+  const txs = plan?.transactions ?? [];
+  const isOut = leftOutIn(txs);
+  const open = txs.filter((t) => !t.category && !isOut(t));
+  const filing = (plan?.rules ?? []).filter((r) => !r || ruleFiles(r));
+  const waiting = {};
+  for (const t of open) {
+    if (!applyRules(filing, [t]).changed) continue;
+    const r = filing.find((x) => fitsRule(x, t));
+    if (r) waiting[r.id] = (waiting[r.id] ?? 0) + 1;
+  }
+  return { toFile: open.length, waiting };
 }

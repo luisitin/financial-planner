@@ -7,6 +7,7 @@ import { compute, KINDS, slug, parentsOf, parentChoices, childrenOf, nestRefused
   INSIDE_HELP, ON_ITS_OWN, MERGE_LEAD, mergeRefused, mergeWords, mergeCategories } from "./compute.js";
 import { dropCategory, splitsUsing, splitBackWords } from "../ledger/compute.js";
 import { rest, parts } from "../../../core/ui/more.js";
+import { compute as computeCategorize } from "../categorize/compute.js";
 
 const ICONS = ["📦", "🏠", "💡", "🛒", "🚗", "🛡️", "🩺", "💳", "🧒", "📱", "🧾", "📺", "🍽️", "🎉", "🛍️", "✈️", "🎁", "💇", "🐾", "💼", "🎯", "🛠️", "🏘️", "🏛️", "📈", "💵", "🔁", "🎓", "🏋️", "🍺", "☕", "🚌", "🏥", "🧴", "🎮", "📚", "🌳", "🏦"];
 /** The choices of the box "Inside another category" for a category of `kind` (`id`: null for a new one). */
@@ -38,10 +39,17 @@ export function render(root, ctx) {
   let said = pending; pending = null;
   let editing = null;
 
+  // the first card is the answer (va/a7, 2026-11-26): how many lines wait for a category, by Categorize's count (a line left
+  // out of the totals waits for none: gap #32), one line on what the list is for, and the one filled next step
+  const shown = d.categories.filter((c) => !c.hidden).length;
+  const n = d.total ? computeCategorize(plan).uncategorised : 0;
+  const headline = !d.total ? `${shown} categories, ready for your first bank file`
+    : n ? `${n} of your ${d.total} transactions ${n === 1 ? "has" : "have"} no category yet` : `All ${d.total} transactions have a category`;
+  const [goLabel, goHref] = !d.total ? ["Import a bank file", "#/transactions/import"] : n ? ["File what is not sorted ›", "#/transactions/categorize"] : ["See where the money went", "#/cashflow/spending"];
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, "Categories"),
-    ui.h("p", { class: "lede" }, "Every transaction gets one category. The list starts with the same categories as the Expenses and Income pages; rename or hide the ones you do not use and add your own."),
-    d.total ? ui.h("p", { class: "muted small" }, `${d.total} transactions on file, ${d.uncategorised} still uncategorized.`) : null,
+    ui.h("h1", {}, headline),
+    ui.h("p", { class: "lede" }, "Every transaction gets one; rename or hide the ones you do not use, or add your own."),
+    ui.row(ui.h("a", { class: "btn", href: goHref }, goLabel)),
   ));
 
   const formCard = ui.card(null);

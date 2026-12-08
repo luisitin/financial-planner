@@ -939,6 +939,7 @@ test("y2 (a) invariance: the page's words outside Combine two categories, and th
   const { FakeElement, textOf } = await import("../../../qa/fixtures/fake-dom.mjs");
   const ui = await import("../../../core/ui/dom.js"), fmt = await import("../../../core/format.js");
   const { render } = await import("./view.js");
+  const { a7CategoriesBack } = await import("../../../tests/va-a7-categories-words-back.mjs");
   const file = new URL("./y2-invariance.json", import.meta.url);
   const digest = (x) => nodeCrypto.createHash("sha256").update(typeof x === "string" ? x : JSON.stringify(x)).digest("base64url").slice(0, 22);
   const now = {};
@@ -948,6 +949,7 @@ test("y2 (a) invariance: the page's words outside Combine two categories, and th
     const merge = root.all().find((e) => e.tagName === "DETAILS" && e.dataset?.part === "merge");
     const picks = merge ? merge.all().filter((e) => e.tagName === "SELECT").map((s) => s.all().filter((o) => o.tagName === "OPTION").map((o) => `${o.getAttribute("value")}=${textOf(o)}`).sort()) : null;
     merge?.remove();
+    a7CategoriesBack(root, plan, ui.h);   // (va/a7, 2026-11-26: the first card's words changed on purpose; tests/va-a7-categories-words-back.mjs puts them back)
     now[name] = { page: digest(textOf(root)), picks: digest(picks) };
   }
   if (process.env.PRINT_Y2) { fs.writeFileSync(file, `${JSON.stringify({ note: "digests at 398a01e (y2 leftovers); PRINT_Y2=1 writes them again: only on that code", plans: now }, null, 1)}\n`); return; }

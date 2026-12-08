@@ -201,3 +201,22 @@ record each; the AI categorizer keeping a merged name and leaving the merge's ru
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 "Remove this rule" removes at once (no pop-up); the green line names the rule ("Removed the rule for “corner market”. Transactions it already filed keep their category.") with one Undo (`ui.removeWithUndo`); after it: "The rule for “corner market” is back."
+
+## The first card is the answer (usability batch va, track a7, 2026-11-26)
+Findings p11-answer-lines, p11-rules-notice, j7-rule-invisible, j60.
+- The headline says what the rules can do now: `N transactions can be filed by your rules now` (wouldFix, what the button
+  files), else `N transactions have no category yet, and no rule fits them` (toFile), else `N rules, and every transaction has a
+  category`, `N rules, ready for your first bank file`, or "No rules yet". One lede: "A rule gives a bank line its category on
+  every import; Categorize writes one each time you file a payee."
+- The one filled button sits in that card: "File it now" / "File these N now" (fileOpen, as before), else "File what is not
+  sorted ›" (Categorize), "Import a bank file" or "See where the money went". With no rules the form's "Add rule" is the one
+  filled button (R20) and none is drawn in the card.
+- `filingCounts(plan) -> { toFile, waiting: { [ruleId]: n } }` (compute.js, new; compute() is untouched, byte for byte):
+  toFile = lines with no category that are not left out of the totals (leftOutIn from ../splits.js, gap #32), the same set
+  categorize/compute.js counts as `uncategorised`; waiting[id] = the lines of that set whose first fitting filing rule is that one
+  and that applyRules would change. sum(waiting) <= wouldFix; they differ only when a left-out line has no category.
+- A row: `N transactions match` and, when waiting > 0, `; N still without a category`. A filing rule with a name reads
+  `Netflix → Subscriptions` over `when the bank writes "netflix"`. A rule with createdAt = today carries the pill "new"; the
+  order never changes (first match wins).
+- The green line after Add, Save, Remove, Undo or File is drawn at the top of "Your rules", above the list.
+- Tests: tests/va-a7-tx-answers.test.mjs.

@@ -10,10 +10,16 @@ export function render(root, ctx) {
   const cur = plan.meta.currency;
   const d = compute(plan);
 
+  // the first card is the answer (va/a7, 2026-11-26): what waits to be linked, one line on why, and one filled next step (Link
+  // for one pair, sits on its row; Link all for several; else where to go next)
+  const s = (n) => (n === 1 ? "" : "s");
+  const headline = !d.total ? "Nothing to link yet" : d.suggested ? `${d.suggested} likely transfer${s(d.suggested)} to link`
+    : d.count ? `${d.count} transfer${s(d.count)} linked, none waiting` : "No transfers found";
+  const go = !d.total ? ["Import a bank file", "#/transactions/import"] : !d.suggested ? ["See where the money went", "#/cashflow/spending"] : null;
   root.append(ui.h("section", { class: "card accent hero" },
-    ui.h("h1", {}, "Transfers"),
-    ui.h("p", { class: "lede" }, "When you move money between your own accounts it appears twice: out of one, into the other. Linking the two sides keeps the transfer out of income and spending."),
-    d.total ? ui.h("p", { class: "muted small" }, `${d.count} transfer${d.count === 1 ? "" : "s"} linked, ${d.suggested} likely pair${d.suggested === 1 ? "" : "s"} waiting.`) : ui.h("p", { class: "muted small" }, "Nothing to link until transactions from two accounts are on file."),
+    ui.h("h1", {}, headline),
+    ui.h("p", { class: "lede" }, "Money moved between your own accounts shows twice; linking the two sides keeps it out of income and spending."),
+    go ? ui.row(ui.h("a", { class: "btn", href: go[1] }, go[0])) : null,
   ));
   // a link carries its Undo (no pop-up for "Link all": p11-native-confirm)
   if (pending) { const said = typeof pending === "string" ? { text: pending } : pending; pending = null; root.append(ui.notice("ok", said.text, said.undo ? { undo: said.undo, undone: (r) => { pending = ui.undoneWords(r, said.back); } } : {})); }
@@ -40,8 +46,9 @@ export function render(root, ctx) {
 
   if (d.pairs.length) root.append(ui.card("Likely transfers",
     ui.h("p", { class: "muted small" }, "Same amount, opposite direction, different accounts, within a few days. Link the ones that are really you moving money."),
-    ui.h("ul", { class: "page-list" }, d.pairs.map((pr) => row(pr, ui.button("Link", () => link([pr]), { class: "small" })))),
-    d.pairs.length > 1 ? ui.row(ui.button(`Link all ${d.pairs.length}`, () => link(d.pairs), { class: "secondary" })) : null,
+    // one filled button: a lone pair's Link; with several, Link all (filled, above the list) and each row's Link outlined
+    d.pairs.length > 1 ? ui.row(ui.button(`Link all ${d.pairs.length}`, () => link(d.pairs))) : null,
+    ui.h("ul", { class: "page-list" }, d.pairs.map((pr) => row(pr, ui.button("Link", () => link([pr]), { class: d.pairs.length > 1 ? "secondary small" : "small" })))),
   ));
   if (d.linked.length) root.append(ui.card("Linked transfers",
     ui.h("ul", { class: "page-list" }, d.linked.map((pr) => row(pr, ui.button("Unlink", () => {
@@ -50,5 +57,5 @@ export function render(root, ctx) {
       if (undo) pending = { text: `Unlinked: ${says(pr)}. Both lines count again; give them a category on the Ledger.`, undo, back: `Linked again: ${says(pr)}, as before.` };
     }, { class: "secondary small" })))),
   ));
-  if (d.total && !d.pairs.length && !d.linked.length) root.append(ui.card(null, ui.muted("No transfers found. If one is missing, open the transaction in the Ledger and set its category to \"Transfer between my accounts\".")));
+  if (d.total && !d.pairs.length && !d.linked.length) root.append(ui.card(null, ui.muted("If a transfer is missing, open the transaction in the Ledger and set its category to \"Transfer between my accounts\".")));
 }
