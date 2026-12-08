@@ -87,7 +87,7 @@ export function render(page, ctx) {
     if (!d || !d.ready) {
       // the shared needs block (one button for the first thing missing, a ticked checklist); a gate it does not know (a plan
       // longer than the history) keeps the list and one way on
-      const lead = "Whether the money lasts, the chance it does, Social Security and the plan every five years, in one report to print.";
+      const lead = "Whether the money lasts, the chance it does, Social Security and the plan by year, in one report to print.";
       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "Retirement report"),
         ...needsFirst(ui, d?.missing ?? [], lead, () => [ui.h("p", { class: "lede" }, `${lead} It needs:`),
           ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))), ui.row(ui.h("a", { class: "btn", href: "#/retirement/projection" }, "Check Will the money last? ›"))])));
