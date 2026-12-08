@@ -65,6 +65,16 @@ in a temporary folder to check it, path tricks and a malformed name included).
   changes do not look like more copies.
 - No copies yet: "No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you
   can go back if something goes wrong." (p13-backups-empty-next: it says what a copy is for).
+- No copies yet in the sandbox: "Your real plan has no copies yet. Changes you try on this pretend plan are never copied: it
+  stays in this browser." instead of the promise above, which would never come true there: `core/store.js` keeps the pretend
+  plan in this browser and returns from a sandbox save at once, and `server/server.mjs` `writePlan` makes a copy only when the
+  real plan file is saved (p13-backups-sandbox, usability batch vc, track c3).
+- **The heading is the answer** (p13-backups-words, p13-hero-answer-shape; vc c3): the state (not connected, asking, failed,
+  empty, list) is worked out before the intro card is drawn, and `headOf(state, { sandbox, newest })` in the view gives the
+  heading: a list, "Newest copy: Dec 5, 2026, 3:04 PM" (the newest row's own `at()`, with seconds when two copies share a
+  minute; "Your real plan's newest copy: ..." in the sandbox); none, "No copies yet" ("A pretend plan makes no copies" in the
+  sandbox); not connected, asking or failed, the page's name "Earlier copies of your plan". The lede and "More about these
+  copies" stay as they are. Tests: `tests/vc-c3-copies-head.test.mjs`.
 - The way on: only beside a drawn list, a "More on this" card (`links()` from `core/ui/more.js`) at the page's foot, two
   questions: "What did each save change?" (to the Change log, "Every save, with its day and time") and "How do I keep a copy
   for good?" (to Settings, "Download a copy under Your data"). None in the Not connected, asking, failed or empty states;

@@ -77,6 +77,18 @@ Comparing them in order gives a change log with no new storage. Read-only: putti
   (a fresh computer's first save makes no copy: `server/server.mjs` `writePlan` copies the plan file only when one is there;
   p13-backups-empty-next replaced "after your plan is saved twice", which read like a rule); one save: "Your last save".
   Tests: `tests/uq-q4-backups-sandbox.test.mjs`.
+- No copies yet in the sandbox: the quiet line "You are trying things out on a pretend plan. Nothing is recorded for your real
+  plan yet." stays first, and the second sentence is "Changes you try on the pretend plan never show here." instead of the
+  promise above: the pretend plan stays in this browser (`core/store.js` returns from a sandbox save at once) and the
+  computer copies only its own plan file (`server/server.mjs` `writePlan`), so no change tried there is ever recorded
+  (p13-backups-sandbox, usability batch vc, track c3).
+- **The heading is the answer** (p13-audit-words, p13-hero-answer-shape; vc c3): the intro card's heading starts as the page's
+  name and the branch that knows the answer sets it before it finishes: saves with changes, "Last change: Dec 5, 2026, 3:04 PM"
+  (the newest change's day and time in Backups' own format, `short()`, so it reads as Backups' "Newest copy" when that save
+  changed something visible; "Your real plan's last change: ..." in the sandbox), only when that save has a time and its copy
+  could be read (a damaged copy first keeps the name); saves that changed nothing visible, "Nothing you can see changed"; no
+  copies, "Nothing has changed yet" ("A pretend plan keeps no record" in the sandbox); not connected, asking, reading or
+  failed, "What changed in your plan". The two-sentence lede stays whole. Tests: `tests/vc-c3-copies-head.test.mjs`.
 - Each visit starts fresh (`render` returns a cleanup the shell runs before every redraw and page: the list, the plan,
   the copies and the saves are forgotten; answers from an earlier visit are ignored); the page never redraws after
   you have left it.

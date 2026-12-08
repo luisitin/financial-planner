@@ -178,7 +178,10 @@ test("item 7: Backups' long intro keeps one sentence and folds the rest in a nam
   assert.match(src, /ui\.h\("p", \{ class: "lede" \}, `\$\{whereKept\(pcKeeps\)\} \$\{pcKeeps \? COPIES : COPIES_LATER\}`\),/);
   assert.match(src, /part\(ctx, \{ id: "about", kind: "item", title: "More about these copies", body: \[ui\.h\("p", \{ class: "lede" \}, "The newest are at the top/);
   // the card stays the plain one it was (the tinted hero drew the first sentence larger and grey: review P3)
-  assert.match(src, /ui\.h\("section", \{ class: "card" \}, ui\.h\("h1", \{\}, "Earlier copies of your plan"\)/);
+  // (vc c3, p13-backups-words: the heading is now the answer from headOf(); the page's name stays its fallback)
+  assert.match(src, /ui\.h\("section", \{ class: "card" \}, ui\.h\("h1", \{\}, headOf\(state, \{ sandbox, newest: list\.length \? at\(list\[0\]\.when\) : null \}\)\)/);
+  assert.match(src, /const HEAD = "Earlier copies of your plan";/);
+  assert.match(src, /function headOf\(state, [^)]*\) \{[\s\S]*?\n  return HEAD;\n\}/);
   // the Change log's two sentences stay as they were: a fold would save less than its own row
   const audit = fs.readFileSync(new URL("../modules/system/audit/view.js", import.meta.url), "utf8");
   assert.match(audit, /ui\.h\("p", \{ class: "lede" \}, "Each time your plan is saved, your computer keeps a copy of how it was just before\. Putting the copies in order shows what every save changed, newest first\."\)/);

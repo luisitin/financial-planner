@@ -34,7 +34,14 @@ function draw(page, ctx) {
   const redraw = () => { if (!root.isConnected || mine !== visit) return; page.replaceChildren(); draw(page, ctx); };
   const get = (p) => fetch(`${api.base()}${p}`, { headers: api.headers(), cache: "no-store" });
 
-  root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "What changed in your plan"),
+  // the heading starts as the page's name and becomes the answer in the branch that knows it (p13-audit-words); every draw
+  // starts fresh, so a branch that does not set it keeps the name (not connected, asking, reading, failed)
+  const head = ui.h("h1", {}, "What changed in your plan");
+  const sandboxed = store.sandbox();
+  // a save's day and time, as Backups writes a copy's, so the last change and the newest copy read alike
+  // (the AM or PM kept on the time's line with a no-break space, as Backups' heading does)
+  const short = (iso) => new Date(iso).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }).replace(/ ([AP]M)$/, "\u00a0$1");
+  root.append(ui.h("section", { class: "card" }, head,
     ui.h("p", { class: "lede" }, "Each time your plan is saved, your computer keeps a copy of how it was just before. Putting the copies in order shows what every save changed, newest first.")));
   // in the sandbox, a quiet line under the heading of the card that lists changes, not above every state (p13-sandbox-words)
   const pretend = (text) => (store.sandbox() ? ui.notice("info", `You are trying things out on a pretend plan. ${text}`) : null);
@@ -66,7 +73,11 @@ function draw(page, ctx) {
   const list = listOf(names);   // newest first
   if (!list.length) {
     // a fresh computer's first save makes no copy (server.mjs keeps a copy only of a plan file already there), so "after your first save"
-    root.append(ui.card("Changes", pretend("Nothing is recorded for your real plan yet."), ui.h("p", { class: "muted" }, "Nothing yet. Change something on any page, then come back; each change after your first save shows here.")));
+    // in the sandbox no change is ever recorded: its plan stays in this browser (core/store.js) and the computer copies only its
+    // own plan file (server.mjs writePlan), so the promise would never come true (p13-backups-sandbox)
+    head.textContent = sandboxed ? "A pretend plan keeps no record" : "Nothing has changed yet";
+    root.append(ui.card("Changes", pretend("Nothing is recorded for your real plan yet."), ui.h("p", { class: "muted" }, sandboxed ? "Changes you try on the pretend plan never show here."
+      : "Nothing yet. Change something on any page, then come back; each change after your first save shows here.")));
     return;
   }
   const slice = list.slice(0, Math.min(want, list.length));
@@ -101,6 +112,9 @@ function draw(page, ctx) {
   }
   const entries = known.filter((e) => e.unreadable || e.count);
   const quiet = known.length - entries.length;
+  // the answer: the last save that changed something, when its time is known and its copy could be read
+  if (!entries.length) head.textContent = "Nothing you can see changed";
+  else if (entries[0].when && !entries[0].unreadable) head.textContent = `${sandboxed ? "Your real plan's last change" : "Last change"}: ${short(entries[0].when)}`;
 
   // the time of a save; with seconds when another save shown has the same minute
   const minute = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });

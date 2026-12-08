@@ -18,6 +18,7 @@ const FIRST = 10;       // backups shown before "Show all"
 // what these copies are, after where.js's sentence: while the computer keeps the plan, and while this device keeps it alone
 const COPIES = "Every time your plan changes, your computer first keeps a copy of how it was.";
 const COPIES_LATER = "Earlier copies are kept only by your own computer, while this device is connected to it.";
+const HEAD = "Earlier copies of your plan";   // the heading while there is no answer yet (not connected, asking, failed)
 const POLL = 600;       // ms between looks for the copy a restore makes
 const TRIES = 8;        // looks before giving up on it
 
@@ -57,13 +58,17 @@ function draw(page, ctx) {
   // (the same test as Help and Settings: in the sandbox the plan on screen is the pretend one, kept in this browser; the
   // quiet sandbox line sits at the foot of the list, where putting a copy back is, not here above every state: p13-sandbox-words)
   const pcKeeps = store.backend() === "server";
-  root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, "Earlier copies of your plan"),
+  // what the page can say, worked out before the intro so its heading is the answer (p13-backups-words, p13-backups-sandbox)
+  const away = (store.backend() !== "server" && !sandbox) || !api.base();
+  const list = away || failed || names === null ? [] : listOf(names);
+  const state = away ? "away" : failed ? "failed" : names === null ? "asking" : list.length ? "list" : "empty";
+  root.append(ui.h("section", { class: "card" }, ui.h("h1", {}, headOf(state, { sandbox, newest: list.length ? at(list[0].when) : null })),
     ui.h("p", { class: "lede" }, `${whereKept(pcKeeps)} ${pcKeeps ? COPIES : COPIES_LATER}`),
     part(ctx, { id: "about", kind: "item", title: "More about these copies", body: [ui.h("p", { class: "lede" }, "The newest are at the top, and only the most recent ones are kept. If something went wrong, open a copy, see what changed since, and put it back. To keep a copy for good, use Download a copy in Settings.")] })));
 
   // the sandbox keeps its pretend plan in this browser, so the store is "local" there; the PC may still answer.
   // No PC address at all (the phone link, nothing typed on Settings): there is nobody to ask, in the sandbox too
-  if ((store.backend() !== "server" && !sandbox) || !api.base()) {
+  if (away) {
     root.append(ui.card("Not connected to your computer", ui.h("p", { class: "muted" }, "This device is not connected to your computer right now, so there are no copies to show. Tap Open Settings and look under PC connection."),
       ui.row(ui.h("a", { class: "btn", href: "#/system/settings" }, "Open Settings"))));
     return;
@@ -97,9 +102,11 @@ function draw(page, ctx) {
     return;
   }
 
-  const list = listOf(names);
   if (!list.length) {
-    root.append(ui.card("Copies", ui.h("p", { class: "muted" }, "No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you can go back if something goes wrong.")));
+    // the sandbox's plan stays in this browser (core/store.js) and the computer copies only its own plan file (server.mjs
+    // writePlan), so there the promise of a first copy would never come true (p13-backups-sandbox)
+    root.append(ui.card("Copies", ui.h("p", { class: "muted" }, sandbox ? "Your real plan has no copies yet. Changes you try on this pretend plan are never copied: it stays in this browser."
+      : "No copies yet. Your computer makes the first one the next time your plan is saved after a change, so you can go back if something goes wrong.")));
     return;
   }
   const shown = showAll ? list : list.slice(0, FIRST);
@@ -159,4 +166,13 @@ function draw(page, ctx) {
       close));
     return box;
   }
+}
+
+// the intro's heading: the answer once there is one (the newest copy's time, with at()'s seconds when two share a minute),
+// what the sandbox does when its real plan has none, else the page's name while it waits or cannot ask
+function headOf(state, { sandbox = false, newest = null } = {}) {
+  // the time keeps its AM or PM on its line (a no-break space: at 390 px "PM" fell alone onto the last line)
+  if (state === "list" && newest) { const t = newest.replace(/ ([AP]M)$/, "\u00a0$1"); return sandbox ? `Your real plan's newest copy: ${t}` : `Newest copy: ${t}`; }
+  if (state === "empty") return sandbox ? "A pretend plan makes no copies" : "No copies yet";
+  return HEAD;
 }
