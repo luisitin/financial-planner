@@ -1,6 +1,6 @@
-# Manifest (2026-12-08 02:10 UTC)
+# Manifest (2026-12-08 03:02 UTC)
 
-Shared branch tip when this was made: 96f7082; main: 96f7082
+Shared branch tip when this was made: 3b1df91; main: 3b1df91
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -14,88 +14,29 @@ tree: ac8d-96fc-8ee5-73bd-f167-0f36-4a18-edf0-8d3d-6c3c
   a0eb44b Import: the bank's Quicken or QuickBooks file (OFX, QFX, QBO), no columns to check
   67614f2 Document reader: a pay stub fills and checks the 401(k), Roth part and match
 
-### code/uxb/va/a1/wt
-worktree: $SP/uxb/va/a1/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 1d1696c
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: e89c-d675-52cf-bf7e-fb11-46e6-a4aa-9b31-16c9-61c1
-  1d1696c Plan health score and How am I doing?: points to gain, counts that add up, one way on
-
-### code/uxb/va/a2/wt
-worktree: $SP/uxb/va/a2/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 10132e4
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c34a-90e5-b99f-7cef-841e-7e29-1cf0-ec34-833f-890f
-  10132e4 Account detail, Asset register and Debts: one answer and one action on each
-
-### code/uxb/va/a3/wt
-worktree: $SP/uxb/va/a3/wt
-base (a commit on the shared branch): f82e162
-head when packaged: aef88a6
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3fc5-a2d9-07ac-5c09-8ae6-9f41-76e2-70e6-bcd0-7d12
-  aef88a6 Categorize tells sure from guess, keeps every Undo, takes a wrong import back
-
-### code/uxb/va/a4/wt
-worktree: $SP/uxb/va/a4/wt
-base (a commit on the shared branch): f82e162
-head when packaged: f876fca
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: ea8b-7281-6645-f7ce-5a65-4e0f-be07-4759-0cee-7890
-  f876fca Your credit score: the empty page's sentence no longer names the folded date box
-  57a69a6 People, Credit cards and Your credit score start with the answer
-
-### code/uxb/va/a5/wt
-worktree: $SP/uxb/va/a5/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 5ed0554
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 85c5-27bf-87c7-9cfd-b21d-191c-d0e4-b9a4-046c-e81e
-  5ed0554 Life insurance needs: "No life insurance needed" only without cover, one filled step, the working folded (p10-08, p10-14)
-  8c3d261 Long-term care: the headline is what the savings carry, one record per adult (p10-07, p10-14, j50)
-
-### code/uxb/va/a6/wt
-worktree: $SP/uxb/va/a6/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 1988886
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: f8c0-8335-3e8a-aa9e-0576-9f1f-6752-10e4-da38-d64e
-  1988886 Your home, Vehicles and Rental analysis open short; rows name their pages
-
-### code/uxb/va/a7/wt
-worktree: $SP/uxb/va/a7/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 8aa5b50
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 8a15-2ca0-19eb-ea89-9b1c-d908-00a3-339f-9468-c99d
-  8aa5b50 Categories: one category reads '1 category'
-  22be4ee Rules, Categories and Transfers open on the answer, with one filled step
-
-### code/uxb/va/a8/wt
-worktree: $SP/uxb/va/a8/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 019a970
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 56a2-9622-14cb-30cd-52ed-6c82-4e1c-71b8-7e1a-0c81
-  019a970 Check a statement, Duplicates and Voice notes answer first; the statement days filled in
-
-### code/uxb/va/a9/wt
-worktree: $SP/uxb/va/a9/wt
-base (a commit on the shared branch): f82e162
-head when packaged: f82e162
+### code/uxb/vb/b1/wt
+worktree: $SP/uxb/vb/b1/wt
+base (a commit on the shared branch): 3b1df91
+head when packaged: 3b1df91
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 8 (uncommitted.diff, on top, git apply --index)
-tree: 125d-7b1b-e7e5-f7ad-2cbb-e760-577e-cd9d-d759-7ad3
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7d76-451f-7a04-93ef-591d-6d1a-e9b2-3923-09d7-f3da
+
+### code/uxb/vb/b2/wt
+worktree: $SP/uxb/vb/b2/wt
+base (a commit on the shared branch): 3b1df91
+head when packaged: 3b1df91
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7d76-451f-7a04-93ef-591d-6d1a-e9b2-3923-09d7-f3da
+
+### code/uxb/vb/b3/wt
+worktree: $SP/uxb/vb/b3/wt
+base (a commit on the shared branch): 3b1df91
+head when packaged: 3b1df91
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 7d76-451f-7a04-93ef-591d-6d1a-e9b2-3923-09d7-f3da
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -148,27 +89,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/rv/b-doc/BASE.txt
 - code/rv/b-doc/commits/0001-Document-reader-a-pay-stub-fills-and-checks-the-401-.patch
 - code/rv/b-doc/commits/0002-Import-the-bank-s-Quicken-or-QuickBooks-file-OFX-QFX.patch
-- code/uxb/va/a1/wt/BASE.txt
-- code/uxb/va/a1/wt/commits/0001-Plan-health-score-and-How-am-I-doing-points-to-gain-.patch
-- code/uxb/va/a2/wt/BASE.txt
-- code/uxb/va/a2/wt/commits/0001-Account-detail-Asset-register-and-Debts-one-answer-a.patch
-- code/uxb/va/a3/wt/BASE.txt
-- code/uxb/va/a3/wt/commits/0001-Categorize-tells-sure-from-guess-keeps-every-Undo-ta.patch
-- code/uxb/va/a4/wt/BASE.txt
-- code/uxb/va/a4/wt/commits/0001-People-Credit-cards-and-Your-credit-score-start-with.patch
-- code/uxb/va/a4/wt/commits/0002-Your-credit-score-the-empty-page-s-sentence-no-longe.patch
-- code/uxb/va/a5/wt/BASE.txt
-- code/uxb/va/a5/wt/commits/0001-Long-term-care-the-headline-is-what-the-savings-carr.patch
-- code/uxb/va/a5/wt/commits/0002-Life-insurance-needs-No-life-insurance-needed-only-w.patch
-- code/uxb/va/a6/wt/BASE.txt
-- code/uxb/va/a6/wt/commits/0001-Your-home-Vehicles-and-Rental-analysis-open-short-ro.patch
-- code/uxb/va/a7/wt/BASE.txt
-- code/uxb/va/a7/wt/commits/0001-Rules-Categories-and-Transfers-open-on-the-answer-wi.patch
-- code/uxb/va/a7/wt/commits/0002-Categories-one-category-reads-1-category.patch
-- code/uxb/va/a8/wt/BASE.txt
-- code/uxb/va/a8/wt/commits/0001-Check-a-statement-Duplicates-and-Voice-notes-answer-.patch
-- code/uxb/va/a9/wt/BASE.txt
-- code/uxb/va/a9/wt/uncommitted.diff
+- code/uxb/vb/b1/wt/BASE.txt
+- code/uxb/vb/b2/wt/BASE.txt
+- code/uxb/vb/b3/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -932,6 +855,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uy.js
 - sp/uxb/ux-lean-batch-uz.js
 - sp/uxb/ux-lean-batch-va.js
+- sp/uxb/ux-lean-batch-vb.js
 - sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
@@ -1038,7 +962,13 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/va/a7/check.md
 - sp/uxb/va/a7/design-log.md
 - sp/uxb/va/a8/build.md
+- sp/uxb/va/a8/check.md
 - sp/uxb/va/a8/design-log.md
+- sp/uxb/va/a9/check.md
+- sp/uxb/va/a9/design-log.md
+- sp/uxb/vb-args.json
+- sp/uxb/vb-claim.txt
+- sp/uxb/vb-tracks.json
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md

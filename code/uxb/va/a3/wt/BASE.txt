@@ -1,7 +1,0 @@
-worktree: $SP/uxb/va/a3/wt
-base (a commit on the shared branch): f82e162
-head when packaged: aef88a6
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 3fc5-a2d9-07ac-5c09-8ae6-9f41-76e2-70e6-bcd0-7d12
-  aef88a6 Categorize tells sure from guess, keeps every Undo, takes a wrong import back

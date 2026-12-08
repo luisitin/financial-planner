@@ -1,6 +1,0 @@
-worktree: $SP/uxb/va/a9/wt
-base (a commit on the shared branch): f82e162
-head when packaged: f82e162
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 8 (uncommitted.diff, on top, git apply --index)
-tree: 125d-7b1b-e7e5-f7ad-2cbb-e760-577e-cd9d-d759-7ad3

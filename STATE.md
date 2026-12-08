@@ -9,7 +9,33 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-08 02:15 UTC (newest)**
+**Update 2026-12-08 03:10 UTC (newest)**
+
+- Batch va is LIVE: main = branch = 3b1df9159e8c (pushed and the live site checked at 9:01 PM CST Mon 7 Dec; 193,780
+  tests, fail 0; 169 pages opened). 13 commits plus the notes commit: a1 to a9 as listed in the block below, plus a9
+  fb66e0b + 5688ef6 (mine: the Retirement report's opening line says "the plan by year"). The last pick clashed in
+  tests/worked-balance-invariance.test.mjs (uz's annBack against a9's a9Back on the same line): both are kept,
+  . va's worktrees and the gate reports are removed (disk: 24 GB free).
+- Round 3 of the usability review: 63 jobs planned, 60 live. The last three are batch vb (base 3b1df9159e8c, ports 11400
+  on, script `$SP/uxb/ux-lean-batch-vb.js`, worktrees `$SP/uxb/vb/b1|b2|b3/wt`): b1 = j120 (Backtest, Risk),
+  b2 = j147 (Stress tests, What matters most, Export), b3 = j160 (Life timeline). The claim is being pushed
+  (`$SP/claim-vb.log`, done = "CLAIM-EXIT 0"); then build with
+  `Workflow({scriptPath: "$SP/uxb/ux-lanes.js", args: {script: "$SP/uxb/ux-lean-batch-vb.js", lanes: [["b1","b3"],["b2"]]}})`,
+  fix what the checkers find, `bash $SP/cross-test.sh vb <track>`, write `$SP/land-vb-note.py` (one m() call a
+  track, title starts from `$SP/uxb/vb-claim.txt`), dry-run it, and land with
+  `bash $SP/land-mix-run.sh vb:b1,vb:b2,vb:b3 <commits> "Usability review, batch vb: ..." $SP/land-vb-note.py`.
+  If a claim is on the workboard and its job is not built by the end of the week's budget, say so here: the next
+  session builds it first.
+- Not planned yet: the groups find and sys (`Workflow({scriptPath: "$SP/uxb/ux-plan-r3.js", args: {only:
+  ["find","sys"]}})`, after moving `$SP/uxr/app2` to the tip).
+- Usage at 02:36 UTC Tue 8 Dec: week 91%, five-hour 54% (the window resets 04:30 UTC). Stop starting jobs at 96; at 98
+  the final hand-over, the pipeline page and the restart prompt.
+- Pipeline page: version 68 is up (as of 6:38 PM CST Mon). The routine fires next at about 06:31 UTC Tue (12:31 AM CST):
+  window 6:31 PM Mon to 12:31 AM Tue CST, log base 174a3af: uz's 19 commits + notes 96f7082 (pushed 7:50 PM CST) and
+  va's 13 commits + notes 3b1df91 (pushed 9:01 PM CST), vb's claim, and vb if it lands by then. Rails newest first:
+  va, uz, ux and uy, uv (vb pushes uv off).
+
+**Update 2026-12-08 02:15 UTC**
 
 - Batch uz is LIVE: main = branch = 96f7082227a6 (pushed about 7:50 PM CST Mon 7 Dec, the live site checked 7:59 PM;
   193,704 tests, fail 0; 169 pages opened). Its worktrees and the gate reports are removed (disk: 24 GB free).

@@ -1,8 +1,0 @@
-worktree: $SP/uxb/va/a7/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 8aa5b50
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 8a15-2ca0-19eb-ea89-9b1c-d908-00a3-339f-9468-c99d
-  8aa5b50 Categories: one category reads '1 category'
-  22be4ee Rules, Categories and Transfers open on the answer, with one filled step

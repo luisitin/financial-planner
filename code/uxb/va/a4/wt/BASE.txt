@@ -1,8 +1,0 @@
-worktree: $SP/uxb/va/a4/wt
-base (a commit on the shared branch): f82e162
-head when packaged: f876fca
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: ea8b-7281-6645-f7ce-5a65-4e0f-be07-4759-0cee-7890
-  f876fca Your credit score: the empty page's sentence no longer names the folded date box
-  57a69a6 People, Credit cards and Your credit score start with the answer

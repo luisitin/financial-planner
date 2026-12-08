@@ -1,7 +1,0 @@
-worktree: $SP/uxb/va/a8/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 019a970
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 56a2-9622-14cb-30cd-52ed-6c82-4e1c-71b8-7e1a-0c81
-  019a970 Check a statement, Duplicates and Voice notes answer first; the statement days filled in

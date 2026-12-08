@@ -1,7 +1,0 @@
-worktree: $SP/uxb/va/a6/wt
-base (a commit on the shared branch): f82e162
-head when packaged: 1988886
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: f8c0-8335-3e8a-aa9e-0576-9f1f-6752-10e4-da38-d64e
-  1988886 Your home, Vehicles and Rental analysis open short; rows name their pages
