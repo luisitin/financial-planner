@@ -177,8 +177,10 @@ export function render(root, ctx) {
   // ---- PC connection (folded)
   const serverOut = out();
   const onPc = store.backend() === "server";
+  // whether the PC answers, as Diagnostics' "The PC" says it (vc-c5): where the plan is kept is whereKept's sentence below
+  const pcStatus = ui.h("span", { class: "fold-status" }, "Checking…");
   const pcFold = ui.h("details", { class: "card fold fold-card" },
-    ui.h("summary", {}, ui.h("h2", {}, "PC connection"), ui.h("span", { class: "fold-status" }, onPc ? "Connected" : "Not connected"), ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
+    ui.h("summary", {}, ui.h("h2", {}, "PC connection"), pcStatus, ui.h("span", { class: "fold-chev", "aria-hidden": "true" }, "›")),
     ui.h("div", { class: "fold-body" },
       ui.muted("Once connected, your plan is saved on your PC, which also does the heavy math. If you opened this page from the PC's own address, leave the address blank."),
       ui.form([
@@ -199,7 +201,11 @@ export function render(root, ctx) {
   // Once the PC answers: if it requires a token, say where to find it (design log 2026-09-15, pass 2).
   const tokenHelp = root.querySelector("input[name=token]")?.closest("label")?.querySelector(".help");
   const sayToken = () => { if (tokenHelp && api.health?.authRequired) tokenHelp.textContent = "Your PC asks for one. On the PC, run Show-Token to see it, then type it here once."; };
-  sayToken(); if (!api.health) api.ready().then(sayToken).catch(() => {});
+  // one ask of the PC feeds the token help and the fold's status (no second fetch; none when it already answered)
+  const pcSays = (ok) => { pcStatus.textContent = ok ? "Connected" : "Not connected"; };
+  sayToken();
+  if (!api.health) Promise.resolve().then(() => api.ready()).then((ok) => { sayToken(); pcSays(!!ok); }).catch(() => pcSays(false));
+  else pcSays(!!api.health.ok);
 
   // ---- AI assistant (folded)
   const aiOut = out();

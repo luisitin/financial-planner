@@ -338,3 +338,16 @@ export function checkPages(pages, plan, today) {
   }
   return { ran, skipped, failed };
 }
+
+/**
+ * The first card's headline, the verdict of what the plan check knows (vc-c5). `issues` = how many things the plan check
+ * found, `failed` = how many pages could not work out their numbers (null until the page check has answered).
+ */
+export function diagnosisHead({ empty = false, issues = 0, failed = null } = {}) {
+  const n = Number(issues) || 0, k = Number(failed) || 0;
+  const things = (one) => `${n} ${n === 1 ? "thing" : "things"}${one ? " in your plan" : ""} to look at`;
+  const pages = `${k} ${k === 1 ? "page" : "pages"} could not work out ${k === 1 ? "its" : "their"} numbers`;
+  if (k > 0) return n > 0 ? `${things(false)}; ${pages}` : pages;
+  if (empty) return "Your plan is empty";
+  return n > 0 ? things(true) : "No problems in your plan";
+}

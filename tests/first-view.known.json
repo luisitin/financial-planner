@@ -73,7 +73,7 @@
   "scenarios/sensitivity": {"plan":{"words":180,"figs":18}},
   "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
   "system/assumptions": {"plan":{"words":190,"figs":26,"boxes":4},"empty":{"words":190,"figs":26}},
-  "system/diagnostics": {"empty":{"words":210},"checks":{"S18":3}},
+  "system/diagnostics": {"empty":{"words":180}},
   "system/docs": {"checks":{"S18":4}},
   "system/help": {"empty":{"words":190},"checks":{"S18":4}},
   "system/methods": {"checks":{"S18":4}},

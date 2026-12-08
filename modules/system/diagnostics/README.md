@@ -11,13 +11,13 @@ the PC and the AI helper answer.
 - Every loaded page (`ctx.modules`: its `compute`, `status`, `heavy`), the store (`backend()`, `sandbox()`), the PC
   (`ctx.api.ready()`: the server's `/api/health`, its version, whether it holds the plan and asks for a sign-in code), the
   AI helper (`ctx.ai.status()`, `settings()`), the browser (`navigator.onLine`, a test write to its storage).
-- Writes only when a Fix is pressed and confirmed: the broken links, ids or rates listed below, in their own sections.
+- Writes only when a fix is tapped (at once, with an Undo: see below): the broken links, ids or rates listed below, in their own sections.
 
 ## Outputs
 `compute(plan, { today })` -> `{ issues: [{ key, level: "bad"|"warn", page, text, count, names, fix: null|{ label } }],
 counts: { people, accounts, transactions, income, expenses, goals, debts, holdings }, size: { chars, share, warn },
 schema: { plan, app, newer } }`. `applyFix(draft, key)` -> items changed. `checkPages(pages, plan, today)` ->
-`{ ran, skipped, failed: [{ key, title, error }] }`.
+`{ ran, skipped, failed: [{ key, title, error }] }`. `diagnosisHead({ empty, issues, failed })` -> the first card's headline (below).
 
 ## The checks (`compute`)
 - **Links that point at nothing** (`LINKS`): income, retirement savings, pensions, annuities, the employer's shares
@@ -104,3 +104,25 @@ in one plan).
 
 ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
 A fix runs at once (no pop-up): the green line names the fix and what it touched ("Give them labels: done, for Checking and Savings (2 items changed).") with one Undo ("Your plan is back as it was before the fix.").
+
+## Each result once, the headline as the verdict (usability batch vc, track c5, 2026-11-26)
+Review p13-diag-duplicates, p13-settings-connection-vs-diagnostics, p13-hero-answer-shape and kit j73 item 5 (S18).
+- The first card's heading is `diagnosisHead({ empty, issues, failed })` (counts; `failed` is null until the page check
+  answers, then the heading is set again): "Your plan is empty", "No problems in your plan", "N things in your plan to look
+  at" ("1 thing ..."), and once pages fail "K pages could not work out their numbers" (with problems too: "N things to
+  look at; K pages ..."). It said "Is everything working?" and never answered. The computer and AI checks answer after
+  the first paint, so the heading says only what the plan check (and later the page check) knows.
+- The line under it: "Checks your plan and the parts of the app that keep and use it. Nothing changes unless you tap a
+  fix, and each fix has an Undo." (it promised a confirm that never comes since ue-e1). The summary row "Every page's
+  sums" is "Every page's answers".
+- Each result once: "Problems in your plan" is drawn only when the plan check found something, and the "Every page's
+  answers" card only when a page failed (an empty `div.dg-pages` keeps its place). "N pages in the app: ..." is a row
+  "Pages in the app" in the shut "Versions and connection" fold; "Pages that run long simulations check themselves when
+  you open them." joins the summary row's line when nothing failed.
+- One filled button (S18): the first problem's fix; later fixes are outlined (`secondary small`); with no fix anywhere the
+  first problem's "Open <page>" link is the filled one; with no problem (or none with a fix or page) a filled
+  "See your plan ›" (`#/overview/plan`) sits under the summary. The empty plan keeps its "Add the people".
+- The AI helper row reads `ai.settings()` first: one nobody set up (`source` "defaults") that does not answer is a grey
+  pill with the same words; amber only when this device or the computer's settings name one ("device", "properties").
+- Settings' folded "PC connection" now reads the same `api.ready()` as "The PC" here, with the same words.
+Tests: `module.test.mjs` (the headline), `tests/vc-c5-pc-status.test.mjs`.

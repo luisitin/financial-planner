@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compute, applyFix, checkPages, LINKS, ID_LISTS, STORAGE_LIMIT, STORAGE_WARN } from "./compute.js";
+import { compute, applyFix, checkPages, diagnosisHead, LINKS, ID_LISTS, STORAGE_LIMIT, STORAGE_WARN } from "./compute.js";
 import { familyPlan } from "../../../qa/fixtures/family-plan.mjs";
 import { emptyPlan, SCHEMA_VERSION } from "../../../core/schema/migrate.js";
 
@@ -174,4 +174,15 @@ test("every fix changes exactly as many items as its confirm question says", () 
   assert.ok(fixable.length >= 15, `${fixable.length} fixable`);
   for (const x of fixable) assert.equal(applyFix(structuredClone(p), x.key), x.changes ?? x.count, x.key);
   assert.equal(issue(p, "link:beneficiaries.policy").names, "the list naming Bo");
+});
+
+test("the headline: what the plan check knows, then how many pages failed once the page check answers (vc-c5)", () => {
+  assert.equal(diagnosisHead({ empty: true, issues: 0, failed: null }), "Your plan is empty");
+  assert.equal(diagnosisHead({ issues: 0, failed: null }), "No problems in your plan");
+  assert.equal(diagnosisHead({ issues: 1, failed: 0 }), "1 thing in your plan to look at");
+  assert.equal(diagnosisHead({ issues: 2, failed: null }), "2 things in your plan to look at");
+  assert.equal(diagnosisHead({ empty: true, issues: 0, failed: 3 }), "3 pages could not work out their numbers");
+  assert.equal(diagnosisHead({ issues: 2, failed: 1 }), "2 things to look at; 1 page could not work out its numbers");
+  const p = compute(emptyPlan(), { today: TODAY });
+  assert.equal(diagnosisHead({ empty: true, issues: p.issues.length, failed: null }), "Your plan is empty");
 });

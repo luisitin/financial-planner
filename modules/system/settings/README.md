@@ -216,3 +216,12 @@ order with `on` and `total`; the fold says "N of M on", and N is the number Help
 computer, System no longer lists Backups and Change log (they could not open here). No words about the computer or the
 helper are added; the pills still say only when a page was switched. Not done: the gear icons of Backups and Change log are
 those pages' own module.js (another lane).
+
+## The PC connection's status (usability batch vc, track c5, 2026-11-26)
+The folded "PC connection" said "Connected" whenever the plan was kept on the computer (`store.backend() === "server"`),
+even with the computer off, and "Not connected" in the sandbox while the computer answered; Diagnostics' "The PC" said the
+opposite in the same session (review p13-settings-connection-vs-diagnostics). The fold's status now starts "Checking…" and
+then says "Connected" / "Not connected" from `api.ready()` (GET /api/health), as Diagnostics does. The one `api.ready()`
+call Settings already made for the token help feeds both, under the same guard: when `api.health` is already there it is
+read (`health.ok`) and nothing is fetched. `whereKept(onPc)`, Save, "Test the connection" and the token help are as they
+were; nothing else moves. Tests: `tests/vc-c5-pc-status.test.mjs`.
