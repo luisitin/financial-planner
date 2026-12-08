@@ -1535,7 +1535,8 @@ test("S11: the page saves nothing and its parts are the helper's: two shut rows 
   assert.ok(rows.some((e) => /^(Two rules|A rule) of thumb, for comparison ›$/.test(t(e.querySelector("summary")))));
   // off the path: the card, its row the question
   const card = r.root.querySelectorAll("section").find((e) => e.dataset.links !== undefined);
-  assert.equal(t(card), "More on this What else could go wrong? ›");
+  // (va/a5, p10-08: the row says its page's menu name, S17)
+  assert.equal(t(card), "More on this What else could go wrong? Stress tests ›");
   assert.equal(card.querySelector("a").getAttribute("href"), "#/scenarios/stress-tests");
   // on a step of the path: one shut row, the way on near the top (S16)
   const g = await draw({ guide: "plan", step: "protect" });

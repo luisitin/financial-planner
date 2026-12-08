@@ -117,7 +117,7 @@ export function render(page, ctx) {
     if (!d || !d.ready) {
       host.append(ui.h("section", { class: "card accent hero" },
         ui.h("h1", {}, "How much life insurance?"),
-        ui.h("p", { class: "lede" }, "If one of you died, how much money would the rest of the family need to stay on track? This page works it out from your own plan and checks it against the coverage you have. It needs the basics first:"),
+        ui.h("p", { class: "lede" }, "If one of you died, what would the family need to stay on track? This page works it out from your plan once it has:"),
         ui.h("ul", {}, (d?.missing ?? []).map((m) => ui.h("li", {}, needItem(m)))),
         ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "People"), ui.h("a", { class: "btn secondary", href: "#/retirement/projection" }, "Will the money last?"))));
       return;
@@ -190,7 +190,8 @@ export function render(page, ctx) {
       if (d.people.length && d.people.every((p) => p.plan?.eitherWay && p.need === 0)) return "Your plan is short for retirement either way, whoever lives, so life insurance would not fix it. Will the money last? shows what does.";
       if (ones.length && ones.every((p) => p.method === "child")) return ones.map((p) => coveredChild(p, d)).join(" ");
       if (ones.length && ones.every((p) => p.method === "dime")) return ones.map((p) => `If ${nm(p)} died, the ${money(p.cover)} of coverage on file would pay what a common rule of thumb says ${whoOf(p, d)} would need (${dimeNames(p.dime)}).`).join(" ");
-      return `With the coverage on file${anyCover ? "" : " (none yet)"} and the savings you have, the family's plan stays on track if one of you died this year.`;
+      // no cover on file: the savings alone carry it (never "coverage on file (none yet)", which reads as insured)
+      return anyCover ? "With the coverage on file and the savings you have, the family's plan stays on track if one of you died this year." : "If one of you died this year, the savings you have would keep the family's plan on track.";
     };
     // "How to get it": what to buy, for how long, and who to name, for everyone who is short (a local toggle, nothing saved)
     const how = raised.length ? howCard(raised, d) : null;
@@ -214,12 +215,13 @@ export function render(page, ctx) {
       ui.h("div", { class: "folds" }, part(ctx, { id: "why", kind: "item", title: "Why these amounts", body: () => raised.map((p) => ui.h("p", {}, lineOf(p))) })),
     ] : null;
     host.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, raised.length === 1 ? `${Nm(raised[0])} ${nm(raised[0]) === "you" ? "need" : "needs"} about ${money(gapOf(raised[0]))} more life insurance${ruleUntil(raised[0])}` : raised.length ? `${NamesIn(raised.map((p) => p.name))} need more life insurance` : small.length ? "Close to covered" : d.people.length && d.people.every((p) => p.plan?.eitherWay && p.need === 0 && !(p.cover > 0)) ? "No life insurance needed now" : depends ? "Your family is covered" : "Nobody depends on one income"),
+      ui.h("h1", {}, raised.length === 1 ? `${Nm(raised[0])} ${nm(raised[0]) === "you" ? "need" : "needs"} about ${money(gapOf(raised[0]))} more life insurance${ruleUntil(raised[0])}` : raised.length ? `${NamesIn(raised.map((p) => p.name))} need more life insurance` : small.length ? "Close to covered" : d.people.length && d.people.every((p) => p.plan?.eitherWay && p.need === 0 && !(p.cover > 0)) ? "No life insurance needed now" : depends ? (anyCover ? "Your family is covered" : "No life insurance needed: your plan would carry the family") : "Nobody depends on one income"),
       ...(short ? short : [ui.h("p", { class: "lede" }, raised.length ? raised.map(lineOf).join(" ")
         : small.length ? small.map(smallLine).join(" ")
         : depends ? coveredLine() : "No one else in the plan lives on one person's pay, so life insurance only needs to pay for a funeral and debts.")]),
       // the filled button is the next step (how to buy it); the policies link is secondary beside it
-      ui.row(howBtn, ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, anyCover ? "Your policies" : "Add a policy you have"))));
+      // nothing to buy: the next step is the other things that could go wrong (one filled button on every first view)
+      ui.row(howBtn ?? ui.h("a", { class: "btn", href: "#/scenarios/stress-tests" }, "See what else could go wrong ›"), ui.h("a", { class: "btn secondary", href: "#/insurance/policies" }, anyCover ? "Your policies" : "Add a policy you have"))));
     if (how) host.append(how);
     if (d.unassignedCover > 0) host.append(ui.notice("warn", `A ${money(d.unassignedCover)} life policy on Policies names nobody, so it is not counted for anyone. Pick who it covers on Policies.`));
     for (const p of d.people) host.append(personCard(p, d));
@@ -227,7 +229,8 @@ export function render(page, ctx) {
     // the helper's "More on this" (usability review 2026-11-26): a question with its answer under it, and on a step of the
     // path one shut row, so the way on stays near the top (first-view rule S16)
     // (the question alone: an answer line under it would add words to a first view already over its budget)
-    const more = links(ctx, [{ href: "#/scenarios/stress-tests", ask: "What else could go wrong?" }]);
+    // (each row says its page's menu name, S17; with the hero's button already on Stress tests, that row gives way to Disability)
+    const more = links(ctx, [howBtn ? { href: "#/scenarios/stress-tests", ask: "What else could go wrong?", says: "Stress tests" } : { href: "#/insurance/disability", ask: "Would anything replace the pay if you could not work?", says: "Disability" }]);
     if (more) host.append(more);
   }
 
@@ -347,11 +350,27 @@ export function render(page, ctx) {
     // how the plan's answer is worked out, then the two rules of thumb folded (they leave out the survivor's pay, Social
     // Security and savings, so they run several times higher and read as rival answers when shown at the same weight)
     const ways = ui.h("ul", { class: "ln-ways" });
+    // the plan's working and Social Security for the family, one tap away in "How we got $X" when there is a need (p10-08)
+    const howNodes = [];
+    let howPara = null;
     if (p.plan && p.plan.need !== null) {
       const g = p.plan.gapYears.filter((x) => x.amount > 0);
       const living = g.length ? ` Before ${nameIn(p.survivorName)} ${verbFor(p.survivorName, "retires", "retire")}, the household would be short about ${money(g[0].amount)} a year at first; the amount above already includes that.` : ` ${NameOf(p.survivorName)} pay${p.plan.benefits ? " and Social Security" : ""} would cover the household's living costs until retirement.`;
-      card.append(ui.h("p", { class: "small" }, `How it is worked out: the smallest lump sum that keeps ${nameOf(p.survivorName)} plan ${p.plan.eitherWay ? `going as long as your plan together's, which runs out${p.plan.jointFailYear ? ` in ${p.plan.jointFailYear}` : ""} either way` : "on track to the end"}, with ${nameIn(p.survivorName)} spending ${Math.round(SURVIVOR_SPENDING * 100)}% of what the two of you spend together, after paying for a funeral of about ${money(FUNERAL)}. ${NameOf(p.name)} savings pass to ${nameIn(p.survivorName)}.${living}`));
+      howPara = ui.h("p", { class: "small" }, `How it is worked out: the smallest lump sum that keeps ${nameOf(p.survivorName)} plan ${p.plan.eitherWay ? `going as long as your plan together's, which runs out${p.plan.jointFailYear ? ` in ${p.plan.jointFailYear}` : ""} either way` : "on track to the end"}, with ${nameIn(p.survivorName)} spending ${Math.round(SURVIVOR_SPENDING * 100)}% of what the two of you spend together, after paying for a funeral of about ${money(FUNERAL)}. ${NameOf(p.name)} savings pass to ${nameIn(p.survivorName)}.${living}`);
     }
+    // Social Security for the family
+    const b = p.plan?.benefits;
+    let ssNodes = null;
+    if (b && (b.childMonthly > 0 || b.parentMonthly > 0)) {
+      const kids = d.children.map((c) => c.name);
+      const parts = [];
+      if (b.childMonthly > 0) parts.push(`${kids.length === 1 ? kids[0] : "the children"} about ${money(b.childMonthly)} a month until ${b.childUntil}`);
+      parts.push(b.parentMonthly > 0 ? `${nameIn(p.survivorName)} about ${money(b.parentMonthly)} a month while caring for a child under 16${p.plan.survivorPay > earningsTestExempt(d.startYear) ? ` (most of it is held back because ${nameIn(p.survivorName)} ${verbFor(p.survivorName, "earns", "earn")} over ${money(earningsTestExempt(d.startYear))} a year)` : ""}` : `${nameIn(p.survivorName)} nothing while working (the benefit for a parent caring for a child under 16 is held back on pay over ${money(earningsTestExempt(d.startYear))} a year)`);
+      ssNodes = [ui.h("h3", { style: { margin: "16px 0 4px" } }, "Social Security for the family"), ui.h("p", {}, `On ${nameOf(p.name)} record Social Security would pay ${parts.join(", and ")}. This is in your plan's answer.`)];
+    }
+    const folded = p.need > 0 && (howPara || ssNodes);
+    if (folded) howNodes.push(...[howPara, ...(ssNodes ?? [])].filter(Boolean));
+    else if (howPara) card.append(howPara);
     // a single parent: the answer part by part
     if (p.method === "child") card.append(...childWays(p, d));
     const di = p.dime;
@@ -361,19 +380,11 @@ export function render(page, ctx) {
     if (p.lifetime.years > 0) ways.append(way("Lifetime earnings", money(p.lifetime.total), `The family's share of ${nameOf(p.name)} take-home pay (taken as ${Math.round(TAKE_HOME * 100)}% of pay, a rough share for a whole working life) for ${p.lifetime.years} more working year${p.lifetime.years === 1 ? "" : "s"} (about ${money(p.lifetime.yearly)} a year, after taking out ${nameOf(p.name)} own spending), in today's dollars.`));
     const rules = p.lifetime.years > 0 ? 2 : 1;
     // a row of the helper's inside the person's card (kind "item", core/ui/more.js), the same words as the fold it replaces
-    card.append(ui.h("div", { class: "folds ln-folds" }, part(ctx, { id: `rules-${p.id}`, kind: "item", title: rules === 2 ? "Two rules of thumb, for comparison" : "A rule of thumb, for comparison", body: [ways,
+    card.append(ui.h("div", { class: "folds ln-folds" }, folded ? part(ctx, { id: `how-${p.id}`, kind: "item", title: `How we got ${money(p.need)}`, says: p.method === "dime" ? "rule of thumb" : "your own plan", body: howNodes }) : null, part(ctx, { id: `rules-${p.id}`, kind: "item", title: rules === 2 ? "Two rules of thumb, for comparison" : "A rule of thumb, for comparison", body: [ways,
       p.plan && p.plan.need !== null ? ui.h("p", { class: "muted small" }, `${rules === 2 ? "Both leave" : "It leaves"} out ${nameOf(p.survivorName)} own pay, Social Security for the family and the savings you already have, so ${rules === 2 ? "they come" : "it comes"} out higher. ${rules === 2 ? "They are quick checks" : "It is a quick check"}; the figure above is the one built from your numbers.`)
       : p.method === "child" ? ui.h("p", { class: "muted small" }, rulesNote(p, rules)) : null] })));
 
-    // Social Security for the family
-    const b = p.plan?.benefits;
-    if (b && (b.childMonthly > 0 || b.parentMonthly > 0)) {
-      const kids = d.children.map((c) => c.name);
-      const parts = [];
-      if (b.childMonthly > 0) parts.push(`${kids.length === 1 ? kids[0] : "the children"} about ${money(b.childMonthly)} a month until ${b.childUntil}`);
-      parts.push(b.parentMonthly > 0 ? `${nameIn(p.survivorName)} about ${money(b.parentMonthly)} a month while caring for a child under 16${p.plan.survivorPay > earningsTestExempt(d.startYear) ? ` (most of it is held back because ${nameIn(p.survivorName)} ${verbFor(p.survivorName, "earns", "earn")} over ${money(earningsTestExempt(d.startYear))} a year)` : ""}` : `${nameIn(p.survivorName)} nothing while working (the benefit for a parent caring for a child under 16 is held back on pay over ${money(earningsTestExempt(d.startYear))} a year)`);
-      card.append(ui.h("h3", { style: { margin: "16px 0 4px" } }, "Social Security for the family"), ui.h("p", {}, `On ${nameOf(p.name)} record Social Security would pay ${parts.join(", and ")}. This is in your plan's answer.`));
-    }
+    if (ssNodes && !folded) card.append(...ssNodes);
 
     // how long
     if (p.method === "child" && p.termUntil && p.termUntil.year > d.startYear && p.need > 0) card.append(...howLong(p, d));

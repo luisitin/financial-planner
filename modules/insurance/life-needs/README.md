@@ -550,3 +550,22 @@ short." / "If Bo died: about $306,000 short.", then the usual cover once ("Term 
 22) is the usual way to cover it."), and the full sentences (who would need it, what is on file) sit under "Why these
 amounts". One person short keeps its two sentences under the headline (a fold of one figure is not worth a tap: first-view
 rule S7). First view only: every figure is compute's, unchanged; the chips that would write a policy were not built.
+
+## True headlines, one step, the working one tap away (batch va, track a5, 2026-12-08; review p10-08, p10-14)
+First view only: no figure moved (compute.js untouched). Tests: `tests/va-a5-life-ltc.test.mjs`, `module.test.mjs` "S11".
+- Headline when nobody is short (no `raise`, no gap under MIN_GAP) and someone depends on a pay: with no cover on file
+  (`cover` 0 for everyone) "No life insurance needed: your plan would carry the family" (said "your plan", which holds for a
+  single parent too: Social Security and savings), over "If one of you died this year, the savings you have would keep the
+  family's plan on track." With cover on file it stays "Your family is covered" over "With the coverage on file and the
+  savings you have, ...". The retired couple read "Your family is covered | With the coverage on file (none yet) ..." with no
+  policy at all, which a person hears as "insured". The figure behind it is each person's `need` (0 here) and `gap`.
+- One filled button on every first view: when nobody needs "How to get it", the filled step is "See what else could go
+  wrong ›" (Stress tests); the outlined "Add a policy you have" / "Your policies" stays beside it (the only way to add a
+  policy from here). "More on this" then asks "Would anything replace the pay if you could not work?" (Disability); with
+  someone short it asks "What else could go wrong?" (Stress tests). Each row says its page's menu name (S17).
+- Not ready: "If one of you died, what would the family need to stay on track? This page works it out from your plan once
+  it has:" then the list, "People" and "Will the money last?" as before.
+- Each person with a need above $0 (`need`): "How it is worked out: ..." and "Social Security for the family" moved word for
+  word into one shut part, "How we got $312,000" (kind `item`, id `how-<person>`, status "your own plan", or "rule of thumb"
+  for the `dime` method), before the rules of thumb. The verdict ("Short by about ..."), every notice and "For how long" stay
+  in sight. A person with no need keeps both paragraphs open as before (there is nothing to explain a figure of).
