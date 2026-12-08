@@ -184,7 +184,9 @@ test("C10 plain words: housing and debt rows lead with what they are, then the s
   // the page: "These comparisons", never "Benchmarks are"
   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
   const t = await pageText(new URL("./view.js", import.meta.url), familyPlan(), TODAY);
-  assert.match(t, /Compared with households your age and the usual rules of thumb\. A compass, not a grade\./);   // (ud/d3 p1-19: one plain sentence) assert.doesNotMatch(t, /Benchmarks are/);
+  // (va/a1: "Compared with ..." opens the sources part; the lede counts what the headline does not)
+  assert.match(t, /Behind on 1; behind the rule of thumb on 2, but your own plan lasts\. A compass, not a grade\./);   // (ud/d3 p1-19: one plain sentence) assert.doesNotMatch(t, /Benchmarks are/);
+  assert.match(t, /Where these numbers come from › Compared with households your age and the usual rules of thumb\. Net worth: /);
 });
 
 // --- critic C10 #3 (2026-11-13): the homeowner's grey line under Debt payments says which line ("usual line" alone did not) -----------
@@ -217,7 +219,9 @@ test("ud/d3 p1-19: 'How am I doing?', plain sentence, typical household, years o
   const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
   const r = await renderPage(new URL("./view.js", import.meta.url), familyPlan(), TODAY);
   const t = r.text();
-  assert.match(t, /Compared with households your age and the usual rules of thumb\. A compass, not a grade\./);
+  // (va/a1: the sentence moved to the sources part's first line; the lede ends "A compass, not a grade.")
+  assert.match(t, /plan lasts\. A compass, not a grade\./);
+  assert.match(t, /Where these numbers come from › Compared with households your age and the usual rules of thumb\./);
   assert.doesNotMatch(t, /Against families whose head is|\d\.\dx pay\b/);
   assert.match(t, /Typical household your age: \$155,600/);
   // (ud/d3 P12: the sentence in the same words, the bar's labels in text that follows Text size)

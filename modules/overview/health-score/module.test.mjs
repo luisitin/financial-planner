@@ -519,11 +519,14 @@ test("ha2 view: Ruth and Sam's first view is the score, the two biggest gains wi
   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
   const T = "2026-11-16";
   const { first, all, root } = await drawScore(retiredCouplePlan(T), T);
-  assert.match(first, /Good: 76 out of 100 You can gain the most points in "Protection" and "Goals"\./);
+  // (va/a1: the headline first, the ring beside the lede, the first row's page the one filled button)
+  assert.match(first, /Good: 76 out of 100 76 out of 100 You can gain the most points in "Protection" and "Goals"\. Open the page /);
   // the two rows: Protection's one ask, short and in plain words, saying the score may change (ha2 fix P1, P2, P3), and Goals;
   // what the ask does to the score and "The plan knows enough" are one tap away (no decimal, no second part's name here)
-  assert.match(first, /Where the points are \+15 Protection Not scored yet: checking life's shocks, like a death or a long life, needs Social Security for Sam\. Add Sam's Social Security estimate from ssa\.gov\/myaccount, or say Sam won't get it\. Your score may change once this is in\. Open the page \+5 Goals No goals with a date yet\. Add what you are saving for, with a date, on the Goals page\./);
-  assert.match(first, /Open the page 5 more parts How this is worked out 7 parts$/);
+  // (va/a1: "Where you can gain points", each circle the row's place, the gain said under the title)
+  assert.match(first, /Where you can gain points 1 Protection not scored yet Not scored yet: checking life's shocks, like a death or a long life, needs Social Security for Sam\. Add Sam's Social Security estimate from ssa\.gov\/myaccount, or say Sam won't get it\. Your score may change once this is in\. Open the page 2 Goals not scored yet No goals with a date yet\. Add what you are saving for, with a date, on the Goals page\./);
+  // (va/a1: "More on this" last, each row a question with its page's name)
+  assert.match(first, /Open the page 5 more parts How this is worked out 7 parts More on this What needs fixing first\? Needs attention Where should spare money go\? What to do with spare money$/);
   assert.doesNotMatch(first, /The plan knows enough|Still to do|Seven parts, each scored|Retirement on track|stress tests|1\.4|unlocks|up to/);
   // the ask's link opens Sam's row on the Social Security page, where "won't get it" is (ha2 fix P4)
   assert.ok(root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/retirement/social-security?show=person-p-sam"));
@@ -547,9 +550,10 @@ test("ha2 view: where the retirement part asks (01-single-adult), Protection, wh
   const { ARCHETYPES } = await import("../../../qa/households/lib/catalog.mjs");
   const plan = ARCHETYPES.find((a) => a.id === "01-single-adult").build();
   const { first, all } = await drawScore(plan, "2026-11-16");
-  const rows = first.slice(first.indexOf("Where the points are"), first.indexOf(" more parts"));
-  assert.match(rows, /^Where the points are \+25 Retirement on track Not scored yet: whether the money lasts needs your Social Security\. Add your Social Security estimate from ssa\.gov\/myaccount, or say you won't get it\. Your score may change once this is in\. Open the page \+\d+ Emergency fund /);
-  assert.doesNotMatch(rows, /\+15 Protection|Scored as soon as/);
+  // (va/a1: the new heading, the place in the circle and the gain line under the title)
+  const rows = first.slice(first.indexOf("Where you can gain points"), first.indexOf(" more parts"));
+  assert.match(rows, /^Where you can gain points 1 Retirement on track not scored yet Not scored yet: whether the money lasts needs your Social Security\. Add your Social Security estimate from ssa\.gov\/myaccount, or say you won't get it\. Your score may change once this is in\. Open the page 2 Emergency fund \d+ points? to gain /);
+  assert.doesNotMatch(rows, /\+\d|\d Protection|Scored as soon as/);
   // Protection is still on the page, once, one tap away
   assert.equal(count(all, "Not scored yet: the stress tests need your Social Security first, like the retirement part."), 1);
   assert.equal(count(all, "Add your Social Security estimate"), 1);

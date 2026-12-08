@@ -306,3 +306,21 @@ Protection waiting on Retirement too (a grade "Needs work: 43 out of 100" sat ab
 whose points wait on another part's ask (`askedIn`) is not a row of its own and is not counted twice. Sam at the end of the
 questions now has no score until Retirement can be worked out. The fold under "No score yet" is "The 7 parts", not "7 more
 parts" (none is shown above it).
+
+## The points you could gain, said as gains (va/a1, p1-health-points, 2026-12-07)
+A circle with "+13" under "Where the points are" read as points already had, the score was said twice side by side, and a
+scored page had no filled button. Now (view.js only; compute.js and every digest unchanged):
+- **Headline**: "Good: 76 out of 100" first, full width; under it the ring (88 px, `.hs-ring`; its "76" and "out of 100" kept)
+  beside the lede, side by side down to 320 px (`.hs-hero` flex without wrap, the lede `flex: 1 1 0; min-width: 0`).
+- **Lede**: 'You can gain the most points in "<row 1>" and "<row 2>".' from `firstRows(d)` (the rows below), not `d.gains`;
+  `d.gains` only if no row is drawn; "Every part is at full marks." only when `d.gains` is empty.
+- **Button rule**: one filled button in the hero under the lede, drawn after the score (inside computeRemote's `.then`): the
+  first row's own way on, `opens(first[0])` to `hrefOf(first[0])` ("Open Emergency fund ›" for the invented family; "Open
+  Social Security ›" to Sam's row for Ruth and Sam); at full marks "See your plan ›" to #/overview/plan. "No score yet"
+  keeps its own button.
+- **Gain line** (`gainWords(p)`): "Where you can gain points"; each row's circle holds its place (1, 2) and the title gets a
+  second line: `round(max - points)` "points to gain" ("1 point to gain"; "under 1 point to gain" when the rounded gain is 0,
+  parts score fractions), or "not scored yet" for a part with status `unknown`. Reason, step and "Open ..." lines as before.
+- **More on this** (`MORE_ROWS`): "What needs fixing first?" (Needs attention) and "Where should spare money go?" (What to do
+  with spare money), last, with a score and with "No score yet" from compute's `notYet`; not before the questions are done.
+First view (`node qa/first-view-node.mjs overview/health-score`): checks S17 and S18 gone; 148 words at worst (budget 160).

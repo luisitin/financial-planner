@@ -1,17 +1,21 @@
 // modules/overview/health-score/view.js -- DOM only. Simple first (opt spec 6.2, ha2): the score as a ring with its band, the
 // two parts that would gain the most (each with its reason and the one step that earns the points), then one card of two quiet
-// rows: "N more parts" (every other part) and "How this is worked out". Runs on the PC when connected (it runs the stress tests).
+// rows: "N more parts" (every other part) and "How this is worked out", then "More on this". Runs on the PC when connected (it
+// runs the stress tests). va/a1 (p1-health-points): the headline first, the ring at 88 px beside the lede, the first row's page
+// as the one filled button, and "Where you can gain points" with each row's place in its circle and "13 points to gain" under it.
 import { PARTS, BANDS } from "./compute.js";
 import { setupCard } from "../start/compute.js";
 import { firstStep } from "../dashboard/compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
 
 const STYLE = `
-.hs-root .hs-hero { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
-.hs-root .hs-ring { flex: none; width: 132px; height: 132px; }
-.hs-root .hs-ring text { font: 700 34px system-ui, sans-serif; }
-.hs-root .hs-ring .sub { font: 600 12px system-ui, sans-serif; }
-.hs-root .hs-lede { flex: 1 1 200px; min-width: 0; }
+.hs-root .hs-hero { display: flex; gap: 14px; align-items: center; }
+.hs-root .hs-ring { flex: none; width: 88px; height: 88px; }
+.hs-root .hs-ring text { font: 700 40px system-ui, sans-serif; }
+.hs-root .hs-ring .sub { font: 600 15px system-ui, sans-serif; }
+.hs-root .hs-lede { flex: 1 1 0; min-width: 0; }
+.hs-root .hs-lede .lede { margin: 0; }
+.hs-root .hs-gain { font-weight: 600; }
 .hs-root .hs-parts { list-style: none; margin: 0; padding: 0; }
 .hs-root .hs-part > a { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; min-height: 44px; }
 .hs-root .hs-part:last-child > a { border-bottom: 0; }
@@ -42,6 +46,18 @@ export const firstRows = (d) => {
 export const MAY_CHANGE = "Your score may change once this is in.";
 /** A part's step as the page says it: the ask's with MAY_CHANGE after it. */
 const stepOf = (p) => (p.fix && p.unlock ? `${p.fix} ${MAY_CHANGE}` : p.fix);
+/** A row's second line under its title (va/a1, p1-health-points: "+13" in a circle read as points already had):
+ * "13 points to gain", "1 point to gain", "under 1 point to gain" (a part's points can be fractions), or "not scored yet". */
+export function gainWords(p) {
+  if (p?.status === "unknown") return "not scored yet";
+  const n = Math.round((p?.max ?? 0) - (p?.points ?? 0));
+  return n <= 0 ? "under 1 point to gain" : n === 1 ? "1 point to gain" : `${n} points to gain`;
+}
+/** The deeper pages, as questions (design log 2026-11-26 "More on this"): drawn last with a score and with "No score yet" (notYet). */
+export const MORE_ROWS = Object.freeze([
+  Object.freeze({ href: "#/overview/alerts", ask: "What needs fixing first?", says: "Needs attention" }),
+  Object.freeze({ href: "#/overview/next-best-action", ask: "Where should spare money go?", says: "What to do with spare money" }),
+]);
 const TONE = { ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)", unknown: "var(--line-2)" };
 
 export function render(page, ctx) {
@@ -120,21 +136,27 @@ export function render(page, ctx) {
         // "The 7 parts", not "7 more parts": none is shown above it (c3 fix P18)
         { id: "parts", kind: "item", title: `The ${d.parts.length} parts`, body: () => ui.h("ul", { class: "hs-parts" }, d.parts.map(partRow)) },
         { id: "how", kind: "how", says: `${d.parts.length} parts`, body: () => how(true) }));
+      host.append(links(ctx, MORE_ROWS));
       return;
     }
     const tone = d.score >= 85 ? "var(--ok)" : d.score >= 50 ? "var(--accent)" : "var(--warn)";
+    // the two parts that would gain the most, each with its reason and the one step that earns the points; a part whose points
+    // wait on another's ask is not a row of its own (ha2: one missing figure, one ask). The lede names these rows, and the
+    // first one's page is the hero's one filled button (va/a1); at full marks, the plan.
+    const first = firstRows(d), shownIds = new Set(first.map((p) => p.id));
+    const named = first.length ? first : d.gains;
+    const btn = first.length ? [hrefOf(first[0]), opens(first[0])] : !d.gains.length ? ["#/overview/plan", "See your plan \u203a"] : null;
     host.append(ui.h("section", { class: "card accent hero" },
+      ui.h("h1", {}, `${d.band}: ${d.score} out of 100`),
       ui.h("div", { class: "hs-hero" }, ring(d.score, d.band, tone),
         ui.h("div", { class: "hs-lede" },
-          ui.h("h1", {}, `${d.band}: ${d.score} out of 100`),
-          ui.h("p", { class: "lede" }, d.gains.length ? `You can gain the most points in "${d.gains[0].title}"${d.gains[1] ? ` and "${d.gains[1].title}"` : ""}.` : "Every part is at full marks.")))));
-    // the two parts that would gain the most, each with its reason and the one step that earns the points; a part whose points
-    // wait on another's ask is not a row of its own (ha2: one missing figure, one ask)
-    const first = firstRows(d), shownIds = new Set(first.map((p) => p.id));
-    if (first.length) host.append(ui.card("Where the points are",
+          ui.h("p", { class: "lede" }, named.length ? `You can gain the most points in "${named[0].title}"${named[1] ? ` and "${named[1].title}"` : ""}.` : "Every part is at full marks."))),
+      btn ? ui.row(ui.h("a", { class: "btn", href: btn[0] }, btn[1])) : null));
+    if (first.length) host.append(ui.card("Where you can gain points",
       ui.h("ol", { class: "steps" }, first.map((p, i) => ui.h("li", { class: i === 0 ? "next" : null },
-        ui.h("a", { class: "step-link", href: hrefOf(p) }, ui.h("span", { class: "num" }, `+${Math.round(p.max - p.points)}`),
-          ui.h("span", { class: "lbl" }, ui.h("strong", {}, p.title), ui.h("br"), ui.h("span", { class: "muted small" }, p.detail),
+        ui.h("a", { class: "step-link", href: hrefOf(p) }, ui.h("span", { class: "num" }, String(i + 1)),
+          ui.h("span", { class: "lbl" }, ui.h("strong", {}, p.title), ui.h("br"), ui.h("span", { class: "small hs-gain" }, gainWords(p)),
+            ui.h("br"), ui.h("span", { class: "muted small" }, p.detail),
             p.fix ? [ui.h("br"), ui.h("span", { class: "muted small" }, stepOf(p))] : null,
             ui.h("br"), ui.h("span", { class: "small", style: { color: "var(--accent-ink)", fontWeight: "600" } }, opens(p, false))),
           ui.h("span", { class: "chev", "aria-hidden": "true" }, "›")))))));
@@ -143,6 +165,7 @@ export function render(page, ctx) {
     host.append(parts(ctx,
       others.length && { id: "parts", kind: "more", n: others.length, noun: "parts", one: "part", body: () => ui.h("ul", { class: "hs-parts" }, others.map(partRow)) },
       { id: "how", kind: "how", says: `${d.parts.length} parts`, body: () => how(true) }));
+    host.append(links(ctx, MORE_ROWS));
   });
 }
 
@@ -154,7 +177,7 @@ function ring(score, band, tone) {
   s.append(e("circle", { cx: 66, cy: 66, r, fill: "none", stroke: "var(--line)", "stroke-width": 12 }));
   s.append(e("circle", { cx: 66, cy: 66, r, fill: "none", stroke: tone, "stroke-width": 12, "stroke-linecap": "round", "stroke-dasharray": `${(score / 100) * c} ${c}`, transform: "rotate(-90 66 66)" }));
   s.append(e("text", { x: 66, y: 74, "text-anchor": "middle", fill: "var(--text)" }, String(score)));
-  s.append(e("text", { x: 66, y: 94, "text-anchor": "middle", fill: "var(--muted)", class: "sub" }, "out of 100"));
+  s.append(e("text", { x: 66, y: 93, "text-anchor": "middle", fill: "var(--muted)", class: "sub" }, "out of 100"));
   return s;
 }
 /**

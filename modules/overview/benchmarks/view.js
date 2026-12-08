@@ -1,8 +1,11 @@
 // modules/overview/benchmarks/view.js -- DOM only. Each comparison as a ruler: where you are, where the
-// benchmark is, a word for which side of it you are on, a sentence and its source.
+// benchmark is, a word for which side of it you are on, a sentence and its source. va/a1 (p1-benchmarks-mixed): the lede
+// counts what the headline does not, the grey pill says "behind, plan lasts", the hero's one filled button is What to do with
+// spare money's next step (the plan's one order), and "More on this" links Will the money last?.
 import { compute } from "./compute.js";
 import { monthsNear } from "../../../core/words.js";
-import { part } from "../../../core/ui/more.js";
+import { part, links } from "../../../core/ui/more.js";
+import { answerOf } from "../next-best-action/view.js";
 
 const STYLE = `
 .bm-root .bm-items { list-style: none; margin: 0; padding: 0; }
@@ -20,9 +23,10 @@ const STYLE = `
 .bm-root .bm-s { color: var(--text-2); font-size: var(--fs-sm); }
 .bm-root .bm-src { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--text-2); font-size: var(--fs-sm); }
 .bm-root .bm-src b { color: var(--text); font-weight: 600; }
+.bm-root .bm-intro { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 `;
 // "lasts": retired and the plan's own answer is that the money lasts, counted as ahead (round 8 review, 2026-11-06)
-const PILL = { ahead: ["ok", "ahead"], "on par": ["accent", "on par"], behind: ["warn", "behind"], rule: ["", "your plan lasts"], lasts: ["ok", "your plan lasts"], unknown: ["", "not yet"] };
+const PILL = { ahead: ["ok", "ahead"], "on par": ["accent", "on par"], behind: ["warn", "behind"], rule: ["", "behind, plan lasts"], lasts: ["ok", "your plan lasts"], unknown: ["", "not yet"] };
 
 export function render(page, ctx) {
   const { ui, fmt, plan } = ctx;
@@ -31,15 +35,20 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "bm-root" }, ui.h("style", {}, STYLE));
   page.append(root);
   if (!d.ready) {
-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How am I doing?"),
-      ui.h("p", { class: "lede" }, "Your net worth against families of your age, your retirement savings against the usual guideline for your age, and the rules of thumb most planners use. It starts from your age:"),
-      ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, m))), ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add your birth date \u203a"))));
+    // what it starts from, said as the headline (va/a1); a birth date after today is a different fix
+    const late = (d.missing ?? []).some((m) => /before today/.test(m));
+    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, late ? "Check the birth date" : "First, your birth date"),
+      ui.h("p", { class: "lede" }, late ? "The birth date on the People page is after today. Fix it, and this page compares what you own, save and owe with households your age."
+        : "Then this page compares what you own, save and owe with households your age and the usual rules of thumb."),
+      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add your birth date \u203a"))));
     return;
   }
+  const way = nextStep(ctx);
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.judged ? `Ahead on ${d.ahead} of ${d.judged}` : "How am I doing?"),
-    // one sentence (p1-19: the survey's name and the age band were here; they are in "Where these numbers come from")
-    ui.h("p", { class: "lede" }, "Compared with households your age and the usual rules of thumb. A compass, not a grade.")));
+    // what the headline does not count, then the one sentence (p1-19); "Compared with ..." is the sources' first line (va/a1)
+    ui.h("p", { class: "lede" }, `${countWords(d).text ? `${countWords(d).text} ` : ""}A compass, not a grade.`),
+    ui.row(ui.h("a", { class: "btn", href: way.href }, way.words))));
   // the figures in words a person reads: years of pay, not "0.9x pay"; nothing is a word, never "0.0x" or "0%" (p1-19)
   const show = (x, v) => (v === null ? "-" : x.unit === "money" ? fmt.money(Math.round(v / 100) * 100, cur) : x.unit === "multiple" ? `${v.toFixed(1)} years of pay` : x.unit === "months" ? monthsNear(v, x.benchmark) : `${Math.round(v * 100)}%`);
   root.append(ui.h("section", { class: "card" }, ui.h("ul", { class: "bm-items" }, d.items.map((x) => {
@@ -47,12 +56,49 @@ export function render(page, ctx) {
     return ui.h("li", { class: "bm-item" },
       ui.h("a", { class: "bm-head", href: `#/${x.go[0]}/${x.go[1]}` }, ui.h("span", { class: "bm-t" }, x.title), ui.h("span", { class: `pill ${tone}` }, word), ui.h("span", { class: "bm-chev", "aria-hidden": "true" }, "›")),
       x.you !== null && x.benchmark !== null ? ruler(x, show, ui) : null,
-      ui.h("div", { class: "bm-s" }, plainSentence(x)));
+      ui.h("div", { class: "bm-s" }, rowSentence(x)));
   }))));
   // the sources once, at the foot, one quiet tap away (p1-19: a source line stood under every card)
   const seen = new Set(), sources = d.items.filter((x) => x.source && !seen.has(x.source) && seen.add(x.source));
   if (sources.length) root.append(part(ctx, { id: "sources", kind: "more", title: "Where these numbers come from", card: true,
-    body: ui.h("ul", { class: "bm-src" }, sources.map((x) => ui.h("li", {}, ui.h("b", {}, `${x.title}: `), x.id === "net-worth" ? `${x.source}; households whose head is ${d.group.label}` : x.source))) }));
+    body: [ui.h("p", { class: "bm-intro" }, "Compared with households your age and the usual rules of thumb."), ui.h("ul", { class: "bm-src" }, sources.map((x) => ui.h("li", {}, ui.h("b", {}, `${x.title}: `), x.id === "net-worth" ? `${x.source}; households whose head is ${d.group.label}` : x.source)))] }));
+  root.append(links(ctx, MORE_ROWS));
+}
+
+/** "More on this" (design log 2026-11-26): one row, the page that answers whether a plan lasts (its name is the question). */
+export const MORE_ROWS = Object.freeze([Object.freeze({ href: "#/retirement/projection", ask: "Will the money last?" })]);
+
+/**
+ * countWords(d) -> { behind, rule, par, unknown, text }: what the lede counts that "Ahead on N of M" does not (va/a1,
+ * p1-benchmarks-mixed): "Behind on 1; behind the rule of thumb on 2, but your own plan lasts." Clauses only above zero, in this
+ * order; text is "" when there is none. d.ahead already holds the "lasts" rows, so d.ahead + behind + rule + par = d.judged.
+ */
+export function countWords(d) {
+  const n = (v) => (d?.items ?? []).filter((x) => x.verdict === v).length;
+  const behind = n("behind"), rule = n("rule"), par = n("on par"), unknown = n("unknown");
+  const c = [behind && `behind on ${behind}`, rule && `behind the rule of thumb on ${rule}, but your own plan lasts`, par && `about even on ${par}`, unknown && `not known yet on ${unknown}`].filter(Boolean);
+  const t = c.join("; ");
+  return { behind, rule, par, unknown, text: t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : "" };
+}
+
+/** The tail compute adds to a "rule" row; the pill and the lede say it, and "More on this" opens that page (va/a1). */
+export const RULE_TAIL = " Behind the rule of thumb, but your own plan lasts (see the Will the money last? page).";
+/** A row's sentence on this page: plainSentence's, without RULE_TAIL on a "rule" row, and the no-pay row in words (va/a1). */
+export function rowSentence(x) {
+  const t = plainSentence(x);
+  if (x?.verdict === "rule" && t.endsWith(RULE_TAIL)) return t.slice(0, -RULE_TAIL.length);
+  if (x?.verdict === "unknown" && t === "Needs pay on the Income page.") return "This compares savings with pay, and the Income page has no pay now.";
+  return t;
+}
+
+/** The hero's button: What to do with spare money's next step, in that page's words and address (the plan's one order);
+ * with no step, the plan. Read through its answerOf, as that page draws it. */
+export function nextStep(ctx) {
+  try {
+    const a = answerOf(ctx);
+    if (a?.ready && a.next) return { href: `#/${a.next.go[0]}/${a.next.go[1]}`, words: `Open ${ctx.modules?.get?.(a.next.go.join("/"))?.title ?? "the page"} \u203a` };
+  } catch { /* no answer: the plan */ }
+  return { href: "#/overview/plan", words: "See your plan \u203a" };
 }
 
 /**

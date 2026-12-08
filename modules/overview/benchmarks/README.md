@@ -137,3 +137,25 @@ words ("you: nothing saved yet", "you: nothing going in yet"). The source lines 
 "Where these numbers come from" (core/ui/more.js part, kind more, its own card); the age band of the survey goes there. The
 empty page's button is "Add your birth date ›". compute.js unchanged (its sentences still name "the median for families whose
 head is ...": not changed here; see ud/d3 build.md "not done").
+
+## The counts said, one way on (va/a1, p1-benchmarks-mixed, 2026-12-07)
+"Ahead on 3 of 6" sat over two grey "your plan lasts" pills and one amber "behind", so the count could not be checked by eye,
+and the page had no filled button. Now (view.js only; compute.js unchanged, `plainSentence` unchanged):
+- **Counts** (`countWords(d)`): the lede says what the headline does not, from `d.items`: "behind on B", "behind the rule of
+  thumb on R, but your own plan lasts", "about even on P", "not known yet on U", only those above zero, in that order, joined
+  with "; ", then "A compass, not a grade." Family: "Behind on 1; behind the rule of thumb on 2, but your own plan lasts."
+  `d.ahead` already holds the `lasts` rows, so `d.ahead + B + R + P = d.judged` (pinned for every invented household).
+- **Pill**: verdict `rule` reads "behind, plan lasts", still grey (amber means something to do; the plan's own answer says
+  nothing is). `lasts` keeps the green "your plan lasts".
+- **Row sentence** (`rowSentence(x)`): `plainSentence(x)`, without the tail " Behind the rule of thumb, but your own plan lasts
+  (see the Will the money last? page)." on a `rule` row (the pill and lede say it), and "Needs pay on the Income page." reads
+  "This compares savings with pay, and the Income page has no pay now."
+- **Button rule** (`nextStep(ctx)`): one filled button under the lede, What to do with spare money's next step in that page's
+  words and address, read through its `answerOf(ctx)` (the guesses' ranges included, as that page draws it); no step: "See
+  your plan ›" to #/overview/plan. Not the first behind row: Net worth is not a step, and the plan has one order.
+- "Compared with households your age and the usual rules of thumb." is the first line of "Where these numbers come from".
+- **More on this** (`MORE_ROWS`): one row, "Will the money last?" (the question is its page's name).
+- **Empty**: "First, your birth date" / "Then this page compares what you own, save and owe with households your age and the
+  usual rules of thumb." / "Add your birth date ›"; a birth date after today: "Check the birth date" / "The birth date on the
+  People page is after today. Fix it, and this page compares what you own, save and owe with households your age."
+First view: S17 and S18 gone; 205 words at worst (the renter; entry 210), 15 figures.
