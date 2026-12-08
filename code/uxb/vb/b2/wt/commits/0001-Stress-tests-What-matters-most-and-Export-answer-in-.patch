@@ -1,0 +1,671 @@
+From 2fedb52 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 03:29:46 +0000
+Subject: [PATCH] Stress tests, What matters most and Export answer in their
+ first card
+
+Stress tests names its closest call from its own Spending room, says the
+no-shock figure is the average-markets one, has one filled button and opens
+a shock with the dip; What matters most moves the row sentence into the bars
+card with its figure named, gains a filled Goal seek button and one how fold;
+Export says "Save a copy" and puts the whole plan second. Both what-if pages
+end with "More on this". First-view counts S17, S18, S19 lowered to 0.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/reports/export/README.md              |   9 +
+ modules/reports/export/view.js                |  26 +--
+ modules/scenarios/sensitivity/README.md       |  16 ++
+ modules/scenarios/sensitivity/compute.js      |  11 +-
+ modules/scenarios/sensitivity/module.test.mjs |  15 +-
+ modules/scenarios/sensitivity/view.js         |  48 +++--
+ modules/scenarios/stress-tests/README.md      |  17 ++
+ modules/scenarios/stress-tests/compute.js     |  10 +
+ modules/scenarios/stress-tests/view.js        |  35 +++-
+ tests/first-view.known.json                   |   5 +-
+ tests/vb-b2-stress-sense-export.test.mjs      | 171 ++++++++++++++++++
+ 12 files changed, 315 insertions(+), 49 deletions(-)
+ create mode 100644 tests/vb-b2-stress-sense-export.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a0292f7..e63487e 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Stress tests, What matters most and Export answer in their first card (review j3-19, j3-20, p12-06, p12-07, p12-15, p12-18, j8-save-copy; S17, S18, S19): Stress tests for Pat and Lee reads "Your plan survives all 12 shocks" / 'The closest call is "If Lee died this year": the money still lasts, with about $2,690 a month to spare.' and "Without any shock, if markets do as well as average, the money lasts to 2062 with about $1,128,000 left (today's dollars).", with one filled "What matters most? ›" ("What would it take? ›" when a shock runs out); an opened shock leads with "At worst" ("12% lower" / "than your plan's path, in 2026" for Ruth and Sam's crash like 2008), then Spending room, then "Left at the end" ("markets recovered, so more than with no shock" when it ends higher), and the page ends with "More on this"; What matters most keeps "Inflation moves your plan the most" and its limit sentence, adds the filled "How far each change could go ›" under them, opens "Which numbers matter most" with "Inflation: 2.0% instead of 3.0% raises the most it can pay by $1,980 a month; 4.0% cuts it by $1,310.", folds its two "how" cards into "How to read this and how it is worked out" and ends with "More on this"; Export for the invented family reads "Save a copy: your whole plan and 9 lists" / "Made on this device; nothing is sent anywhere. A spreadsheet opens the lists (CSV files)." with "A copy of the whole plan" right under it.
+ - [design:claude-b] Plan health score and How am I doing? say what their numbers mean and where to go (review p1-health-points, p1-benchmarks-mixed; S17, S18): the invented family's score reads "Good: 76 out of 100" with the ring beside 'You can gain the most points in "Emergency fund" and "Protection".' and a filled "Open Emergency fund ›" (Ruth and Sam: "Open Social Security ›"), under "Where you can gain points" each row is numbered 1, 2 with "13 points to gain" or "not scored yet" under its title (it showed "+13"), and the page ends with "More on this" (Needs attention, What to do with spare money); How am I doing? reads "Ahead on 3 of 6" / "Behind on 1; behind the rule of thumb on 2, but your own plan lasts. A compass, not a grade." with What to do with spare money's own filled button ("Open Emergency fund ›"; "See your plan ›" when it has no step), its grey pill reads "behind, plan lasts", the rows lose the tail that repeated it, the no-pay row reads "This compares savings with pay, and the Income page has no pay now.", "More on this" asks "Will the money last?", and with no birth date it reads "First, your birth date".
+ - [design:claude-b] Account detail, Asset register and Debts give one answer and one action (review p3-accounts-first, p3-empty-pages-heading-sentence, p3-assets-register, p3-liabilities-stats): Account detail's one filled button is "Update this balance on Net worth" under the balance ("Add this balance" is outlined), and with no account it reads "No account to show yet" / "Add your first account on Net worth; this page then shows its balance over time, what goes in and out, and your notes."; Asset register says "No home insurance on file for House." once, in "Worth a look" (the row's "No policy on file" pill and the "Your belongings / None listed" tile went), and when empty reads "Nothing listed yet" / "List your home, your car and the things in your home; if there is ever a fire or a break-in, this list is what your insurer will ask for." over a shut "How this is worked out"; Debts for the invented family reads "$285,600 You owe" and "You pay $2,790 a month, $1,577 of it interest." with "Paying each month", "Interest each month" and "20% Income going to debts" (was "Debt payments vs income") under "3 more numbers", while a share above its line (the renter's 21%, over the 20% guideline) stays in sight.
+ - [design:claude-b] Categorize tells a sure suggestion from a guess and keeps every Undo (review p11-categorize-bulk, j7-file-all-count, j7-select-files-at-once, j7-payroll-no-suggestion, j7-import-no-undo, j7-rule-invisible, j7-next-drift): a payee with a rule or earlier filings reads "suggested: Groceries", a shop or move read from the bank line "a guess: Transport", and the one filled button now stands in the first card as "File the 1 sure one (2 transactions)" and files only those (with no sure one, "File the 3 guesses (5 transactions)"), its green line ending "Change any on the Ledger."; "ACME CORP PAYROLL" coming in reads "a guess: Pay from a job"; each filing keeps its Undo while you stay on the page ("... Undo also puts back Shell Oil."), a filing that writes a rule shows "See your rules ›"; "Added 10 transactions from chase-checking.csv." has an Undo that takes the file out again ("The 10 transactions from chase-checking.csv are out again; you can import the file again."); the empty page reads "No transactions to file yet"; and an import started from the check-in keeps its way back on Categorize.
+diff --git a/modules/reports/export/README.md b/modules/reports/export/README.md
+index 60c5eaf..0c6d0b5 100644
+--- a/modules/reports/export/README.md
++++ b/modules/reports/export/README.md
+@@ -47,3 +47,12 @@ An empty plan (no row in any list) shows the hero, the sentence "There is nothin
+ on the Net worth page." and one filled "Add your accounts ›" (Net worth); every list waits in the shut part "What you
+ could export later  11 lists", with the whole plan's JSON download last inside it (it still downloads). With rows in
+ some list, "The whole plan, as one file" keeps its own card. Every download that worked still does.
++
++## Save a copy, the whole plan first (usability review 2026-11-26, j8-save-copy, p12-15; kits j60, j73; test `tests/vb-b2-stress-sense-export.test.mjs`)
++- A plan with lists: the headline is "Save a copy: your whole plan and 9 lists" (the lists with rows) and the lede "Made on this
++  device; nothing is sent anywhere. A spreadsheet opens the lists (CSV files)."; the hero is marked data-no-filled="downloads"
++  (every download outlined, as the design log chose). "A copy of the whole plan" (was "The whole plan, as one file", at the very
++  bottom) comes right after the hero; then the lists. "to check the numbers your own way, share them with an advisor, or keep a
++  copy" moved to the muted line of "What you typed in".
++- An empty plan keeps "Export" and its filled "Add your accounts ›"; its lede is shorter: "Any table in the app as a file a
++  spreadsheet opens (CSV), made on this device: nothing is sent anywhere."
+diff --git a/modules/reports/export/view.js b/modules/reports/export/view.js
+index 940e6a7..9a47cf8 100644
+--- a/modules/reports/export/view.js
++++ b/modules/reports/export/view.js
+@@ -1,6 +1,6 @@
+ // modules/reports/export/view.js -- DOM only. Every table as a file a spreadsheet opens: what you typed
+-// in, then what the pages work out, each with its size and a download button; and the whole plan as
+-// one file. Only lists with rows in them are shown with a download; the empty ones wait in one shut part (core/ui/more.js).
++// in, then what the pages work out, each with its size and a download button; the whole plan as one file
++// comes first, right under the hero ("Save a copy: ...", usability review 2026-11-26). Only lists with rows in them are shown with a download; the empty ones wait in one shut part (core/ui/more.js).
+ // An empty plan shows one sentence and one filled way to start. Downloads happen in the browser; nothing is sent anywhere.
+ import { compute, datasetCsv } from "./compute.js";
+ import { parts } from "../../../core/ui/more.js";
+@@ -23,9 +23,13 @@ export function render(root, ctx) {
+     say.replaceChildren(ui.notice(...pending));
+   };
+   const empty = d.total === 0;
+-  root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, "Export"),
+-    ui.h("p", { class: "lede" }, "Any table in the app as a file a spreadsheet opens (CSV), to check the numbers your own way, share them with an advisor, or keep a copy. The files are made on this device; nothing is sent anywhere."),
++  // a plan with lists says what the page is for in a person's words, "save a copy" (usability review 2026-11-26, j8-save-copy,
++  // p12-15), and the whole plan comes first; every download stays outlined (logged), so the hero says why it has no filled button
++  const n = d.datasets.filter((x) => x.rows).length;
++  root.append(ui.h("section", { class: "card accent hero", ...(empty ? {} : { dataset: { noFilled: "downloads" } }) },
++    ui.h("h1", {}, empty ? "Export" : `Save a copy: your whole plan and ${n} list${n === 1 ? "" : "s"}`),
++    ui.h("p", { class: "lede" }, empty ? "Any table in the app as a file a spreadsheet opens (CSV), made on this device: nothing is sent anywhere."
++      : "Made on this device; nothing is sent anywhere. A spreadsheet opens the lists (CSV files)."),
+     empty ? ui.h("p", {}, "There is nothing to export yet: start with your accounts on the Net worth page.") : null,
+     empty ? ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add your accounts ›")) : null));
+   root.append(say);
+@@ -41,15 +45,16 @@ export function render(root, ctx) {
+         ui.h("div", { class: "rec-sub" }, x.what),
+         ui.h("div", { class: "rec-foot" }, ui.h("span", { class: "rec-actions" }, download(x))))))) : null;
+   };
+-  const typed = group("What you typed in", "typed", "The lists you keep in the app, as they are today.");
++  const typed = group("What you typed in", "typed", "The lists you keep in the app, as they are today: to check the numbers your own way, share them with an advisor, or keep a copy.");
+   const worked = group("What the app works out", "worked", "The plan's own figures, as the pages show them today (money in today's dollars).");
+-  if (typed) root.append(typed);
+-  if (worked) root.append(worked);
+   const none = d.datasets.filter((x) => !x.rows);
+-  // the whole plan as one file: its own card, or the last thing in the shut part on an empty plan (it still downloads)
+-  const whole = (tag) => [ui.h(tag, {}, "The whole plan, as one file"),
++  // the whole plan as one file: its own card right under the hero, or the last thing in the shut part on an empty plan (it still downloads)
++  const whole = (tag) => [ui.h(tag, {}, empty ? "The whole plan, as one file" : "A copy of the whole plan"),
+     ui.h("p", { class: "muted small" }, "Everything in one JSON file: what Settings saves as a backup, and what Settings can load back in."),
+     ui.row(ui.button("Download the plan (JSON)", () => save(`plan-${today}.json`, JSON.stringify(plan, null, 2), "application/json"), { class: "secondary" }))];
++  if (!empty) root.append(ui.h("section", { class: "card" }, ...whole("h2")));
++  if (typed) root.append(typed);
++  if (worked) root.append(worked);
+   // a shut part must be worth a tap (docs/OPTIONAL.md R14): one or two empty lists are named in one quiet line instead
+   const few = !empty && none.length > 0 && none.length < 3;
+   if (few) root.append(ui.h("p", { class: "muted small" }, `Nothing to download yet in ${none.map((x) => x.title).join(" and ")}.`));
+@@ -59,5 +64,4 @@ export function render(root, ctx) {
+       ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, x.title), ui.h("span", { class: "rec-value" }, "nothing yet")),
+       ui.h("div", { class: "rec-sub" }, x.what)))),
+       ...(empty ? whole("h3") : [])] }));
+-  if (!empty) root.append(ui.h("section", { class: "card" }, ...whole("h2")));
+ }
+diff --git a/modules/scenarios/sensitivity/README.md b/modules/scenarios/sensitivity/README.md
+index 5000579..1348f88 100644
+--- a/modules/scenarios/sensitivity/README.md
++++ b/modules/scenarios/sensitivity/README.md
+@@ -235,3 +235,19 @@ form. The grey line of what the usual saving would let the plan pay stays under
+   "less · at 62: $5,210" and "more · at 70: $6,530" (a one-sided bar: "more · in full: $6,220", the plan as it is).
+ - A plan that cannot answer: `needsFirst` from `modules/retirement/needs.js` (one purpose line, "This page needs 3 things first",
+   one filled verb button, the three-line checklist with done lines ticked). Its own list only when no line of it applies.
++
++## The row's sentence under the bars, one button, one "how" fold (usability review 2026-11-26, p12-07, p12-18; kits j55, j68, j96; test `tests/vb-b2-stress-sense-export.test.mjs`)
++- `heroLine(top, base, cur, { it = "it" } = {})`: the optional fourth argument is the words for the figure on the first side
++  ("raises the most it can pay by $1,980 a month; 4.0% cuts it by $1,310"); "it" after, and by default, so `compute()` and
++  `d.headline` are unchanged (tests/worked-balance-invariance.test.mjs). The saving row keeps its own sentence.
++- The hero keeps the headline and the limit sentence (or the warning) word for word, and gets the one filled button, Goal seek in
++  its own words for the plan ("How far each change could go ›" / "What it would take ›"); the outlined one at the bars card's
++  foot went. The row's sentence left the hero (it read as about the limit) and opens the bars card, its figure named. While that
++  sentence shows, the caption "Bars: the most a month at each setting. Line: the plan now." is not drawn (it says the same); the
++  other measures keep theirs. "Measure it another way" carries a line only once the person picked another measure.
++- "How to read this" and "How it is worked out" are one hand-written fold, "How to read this and how it is worked out", with
++  "Check the figures we use ›" last; the page ends with "More on this" (one row: "Would my plan survive a crash?" / Stress tests),
++  drawn by a local `moreOn` in the parts kit's markup (importing the kit would mark the page adopted). One row and the quiet
++  measure line keep the first view at 180 words.
++- Nothing saved yet: the usual saving's line stands right under the hero, in sight, with data-worth (S5), so the first card is
++  the headline, the sentence and its button.
+diff --git a/modules/scenarios/sensitivity/compute.js b/modules/scenarios/sensitivity/compute.js
+index 7038a5a..c0c3022 100644
+--- a/modules/scenarios/sensitivity/compute.js
++++ b/modules/scenarios/sensitivity/compute.js
+@@ -231,13 +231,14 @@ export function spendFit(base) {
+ }
+ 
+ /**
+- * heroLine(top, base, cur) -> the sentence under the page's headline for the row that moves the plan most, or null (fix round 1,
++ * heroLine(top, base, cur, { it }) -> the sentence under the page's headline for the row that moves the plan most, or null (fix round 1,
+  * 2026-11-12, B1): an end that is the plan as it is, or that moves it by less than $5 a month, is left out (the "nothing goes in"
+  * saving row read "nothing instead of nothing raises it by $0 a month" on 592 of 1,368 qa plans). The saving row when nothing goes
+  * in says what the person can do, with each share and its dollars: "If Casey put in 6.6% of pay (about $400 a month) plus the usual
+  * match, as people with pay like Casey's usually do, the plan could pay about $610 a month more."
++ * `it` (default "it"): the words for the figure on the first side, as the bars card says it: { it: "the most it can pay" }.
+  */
+-export function heroLine(top, base, cur = "USD") {
++export function heroLine(top, base, cur = "USD", { it = "it" } = {}) {
+   if (!top || !base) return null;
+   const m = (n) => fmtMoney(Math.round(Math.abs(n) / 10) * 10, cur);
+   const diff = (side) => side.affordableMonthly - base.affordableMonthly;
+@@ -250,8 +251,10 @@ export function heroLine(top, base, cur = "USD") {
+   }
+   const sides = [top.low, top.high].filter((side) => side.label !== top.baseLabel && Math.abs(diff(side)) >= 5);
+   if (!sides.length) return null;
+-  const verb = (n) => (n < 0 ? "cuts it by" : "raises it by");
+-  return `${top.label}: ${sides.map((side, i) => `${side.label}${i ? "" : ` instead of ${top.baseLabel}`} ${verb(diff(side))} ${m(diff(side))}${i ? "" : " a month"}`).join("; ")}.`;
++  // `it` names the figure on the first side ("raises the most it can pay by"), when the sentence stands without the page's headline
++  // over it (usability review 2026-11-26, p12-07); "it" after, and by default, so every caller's words stay as they were
++  const verb = (n, i) => `${n < 0 ? "cuts" : "raises"} ${i ? "it" : it} by`;
++  return `${top.label}: ${sides.map((side, i) => `${side.label}${i ? "" : ` instead of ${top.baseLabel}`} ${verb(diff(side), i)} ${m(diff(side))}${i ? "" : " a month"}`).join("; ")}.`;
+ }
+ 
+ /**
+diff --git a/modules/scenarios/sensitivity/module.test.mjs b/modules/scenarios/sensitivity/module.test.mjs
+index bf52ac9..3be6c88 100644
+--- a/modules/scenarios/sensitivity/module.test.mjs
++++ b/modules/scenarios/sensitivity/module.test.mjs
+@@ -305,9 +305,9 @@ test("simple first (owner, 2026-11-12 and 2026-11-13): three numbers first, the
+   const links = r.root.querySelectorAll("a").map((a) => [a.textContent, a.getAttribute("href")]);
+   assert.deepEqual(links.filter(([, h]) => String(h).includes("assumptions")), [["Check the figures we use ›", "#/system/assumptions?show=returnStocks"]]);
+   assert.ok(read.querySelectorAll("a").some((a) => a.getAttribute("href") === "#/system/assumptions?show=returnStocks"));
+-  // one way on, in plain words, outlined; no filled button on the page
++  // one way on, in plain words: the hero's one filled button (vb-b2, kit j68: it was outlined at the bars card's foot)
+   assert.deepEqual(links.filter(([, h]) => h === "#/scenarios/goal-seek"), [["What it would take ›", "#/scenarios/goal-seek"]]);
+-  assert.equal(r.root.querySelectorAll("a").filter((a) => a.classList.contains("btn") && !a.classList.contains("secondary")).length, 0);
++  assert.equal(r.root.querySelectorAll("a").filter((a) => a.classList.contains("btn") && !a.classList.contains("secondary")).length, 1);
+   // four rows: three shown, the fourth one tap away (retired this year, no Social Security: no retirement, saving or claiming row)
+   const few = casey(); few.household.people[0].retirementAge = 46; few.income = []; few.retirement.contributions = [];
+   few.retirement.socialSecurity = { c: { source: "none" } };
+@@ -452,11 +452,14 @@ test("simple first (fix round 2): the bars show the page's own measure; the othe
+   // every measure chip is inside the closed fold; its line names the other two
+   const fold = r.root.querySelectorAll("details").find((x) => x.classList.contains("sn-measure"));
+   assert.ok(fold && !fold.hasAttribute("open"));
+-  assert.equal(fold.querySelector("summary").textContent, "Measure it another wayhow long it lasts›");
++  assert.equal(fold.querySelector("summary").textContent, "Measure it another way›");   // vb-b2: the line only once it holds a change
+   const chips = r.root.querySelectorAll(".chip");
+   assert.deepEqual(chips.map((c) => c.textContent), ["What you can spend", "How long it lasts"]);
+   assert.ok(chips.every((c) => fold.all().includes(c)));
+-  assert.match(r.text(), /Bars: the most a month at each setting/);   // p12-09: the caption names the figure as the hero does
++  // vb-b2 (p12-07): on the page's own measure the bars card opens with the row's own sentence, which names the figure; the
++  // caption "Bars: the most a month at each setting" is for the other measures' words only when that sentence is missing
++  assert.doesNotMatch(r.text(), /Bars: the most a month at each setting/);
++  assert.match(r.root.querySelectorAll("section").find((x) => /^Which numbers matter most/.test(x.textContent)).querySelector("p").textContent, /^When Casey retires: age 63 instead of age 65 cuts the most it can pay by \$[\d,]+ a month; age 67 raises it by \$[\d,]+\.$/);
+   // another measure picked: the line says so, the bars and their caption follow, the fold stays open (a view choice, never the plan)
+   fold.setAttribute("open", ""); fold.open = true; fold.dispatch("toggle");
+   chips.find((c) => c.textContent === "How long it lasts").click();
+@@ -465,11 +468,11 @@ test("simple first (fix round 2): the bars show the page's own measure; the othe
+   assert.ok(fold.hasAttribute("open"));
+   assert.deepEqual(r.saved, []);
+   r.root.querySelectorAll(".chip").find((c) => c.textContent === "What you can spend").click();
+-  assert.equal(fold.querySelector("summary").textContent, "Measure it another wayhow long it lasts›");
++  assert.equal(fold.querySelector("summary").textContent, "Measure it another way›");   // vb-b2: back on the page's own measure, no line
+   // the family's money lasts with every setting: "how long it lasts" moves nothing, so it is not offered; the line names the end
+   const fam = familyPlan(T11);
+   assert.deepEqual(compute(fam, { today: T11 }).measures, ["spend", "end"]);
+   const rf = await renderPage(new URL("./view.js?measure-fold-2", import.meta.url), fam, T11, { computeRemote: live });
+-  assert.equal(rf.root.querySelectorAll("details").find((x) => x.classList.contains("sn-measure")).querySelector("summary").textContent, "Measure it another waywhat is left at the end›");
++  assert.equal(rf.root.querySelectorAll("details").find((x) => x.classList.contains("sn-measure")).querySelector("summary").textContent, "Measure it another way›");   // vb-b2: no line while nothing is changed
+   assert.deepEqual(rf.root.querySelectorAll(".chip").map((c) => c.textContent), ["What you can spend", "What is left at the end"]);
+ });
+diff --git a/modules/scenarios/sensitivity/view.js b/modules/scenarios/sensitivity/view.js
+index 063d78d..d20db3e 100644
+--- a/modules/scenarios/sensitivity/view.js
++++ b/modules/scenarios/sensitivity/view.js
+@@ -1,6 +1,6 @@
+ // modules/scenarios/sensitivity/view.js -- DOM only. The tornado: one bar per input, from the result
+ // with its low setting to the result with its high one, around the plan as it is; the widest first.
+-import { NUDGE, MOVES, valueOn, swingOn, spendFit } from "./compute.js";
++import { NUDGE, MOVES, valueOn, swingOn, spendFit, heroLine } from "./compute.js";
+ import { needItem } from "../../../core/words.js";
+ import { unknownWords } from "../../retirement/projection/compute.js";
+ import { needsFirst } from "../../retirement/needs.js";
+@@ -29,7 +29,6 @@ const STYLE = `
+ .sn-root .sn-about .fold-title { font-weight: 500; font-size: var(--fs-sm); color: var(--text-2); }
+ .sn-root .sn-about .fold-body { padding-top: 0; }
+ .sn-root .sn-rest { border-top: 1px solid var(--line); }
+-.sn-root .sn-way { margin-top: 12px; }
+ .sn-root .sn-still .sn-label { font-weight: 600; }
+ .sn-root .sn-none { margin: 8px 0; }
+ .sn-root .sn-rest .fold-status, .sn-root .sn-measure .fold-status { white-space: normal; text-align: right; }
+@@ -68,10 +67,12 @@ export function render(page, ctx) {
+     // told rather than untold (fix round 1, 2026-11-12, B4): an empty 401(k) on file or "None" in Get started reads "Nothing is saved
+     // for retirement yet", with one grey line of what the usual saving would let the plan pay
+     if (d.noSavings) {
++      // the usual saving's line stands under the hero, in sight (usability review 2026-11-26, kit j55: the first card is short;
++      // S5: a hint worth money is never behind a shut part)
+       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "We don't know yet"),
+         ui.h("p", { class: "lede" }, unknownWords({ nothingSaved: d.nothingSaved }, "which of your numbers change the answer most")),
+-        d.usualLine ? ui.h("p", { class: "muted small" }, d.usualLine.text) : null,
+         ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›"))));
++      if (d.usualLine) host.append(ui.h("p", { class: "muted small", dataset: { worth: "" } }, d.usualLine.text));
+       return;
+     }
+     const top = d.biggest;
+@@ -100,8 +101,11 @@ export function render(page, ctx) {
+     host.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, !top ? "None of these numbers changes the answer" : tie ? `${top.label} and ${lowerFirst(tie.label)} move your plan the most` : `${top.label} moves your plan the most`),
+       warn ? ui.notice("warn", said) : ui.h("p", { class: "lede" }, said),
+-      // the sentence is built in compute (heroLine; fix round 1, 2026-11-12, B1: "nothing instead of nothing raises it by $0")
+-      d.headline ? ui.h("p", {}, d.headline) : null));
++      // the hero's one filled button: Goal seek, in its own words for this plan (usability review 2026-11-26, kit j68)
++      ui.row(ui.h("a", { class: "btn", href: "#/scenarios/goal-seek" }, d.base.success ? "How far each change could go ›" : "What it would take ›"))));
++    // the row's own sentence opens the bars card, with its figure named (p12-07: under the hero it read as about the limit); the
++    // sentence is built in compute (heroLine; fix round 1, 2026-11-12, B1: "nothing instead of nothing raises it by $0")
++    const barsLine = d.measure === "spend" && top ? heroLine(top, d.base, cur, { it: "the most it can pay" }) : d.headline;
+ 
+     const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "Measure" });
+     const ms = d.measures ?? ["spend", "end"];   // the measures something moves (fix round 2, N1): no fold, and no chips, for one
+@@ -118,7 +122,8 @@ export function render(page, ctx) {
+       // the measures something moves (fix round 2, N1); the person's pick when it is one of them, else the page's own; no chips for one
+       const m = d.measures?.includes(metric) ? metric : d.measure ?? "spend";
+       chips.replaceChildren(...(ms.length > 1 ? ms.map((k) => ui.h("button", { type: "button", class: `chip${m === k ? " on" : ""}`, "aria-pressed": m === k ? "true" : "false", onClick: () => { metric = k; draw(); } }, MEASURE_WORDS[k])) : []));
+-      measureStatus.textContent = m !== (d.measure ?? "spend") ? `showing ${MEASURE_LOWER[m]}` : ms.filter((k) => k !== m).map((k) => MEASURE_LOWER[k]).join(", ");
++      // the fold's line only when it holds a change (the person picked another measure); quiet otherwise (the first view's words)
++      measureStatus.textContent = m !== (d.measure ?? "spend") ? `showing ${MEASURE_LOWER[m]}` : "";
+       const cap = d.runoutCap ?? 0;
+       const val = (side) => valueOn(side, m, cap);
+       const baseVal = val(d.base);
+@@ -129,7 +134,8 @@ export function render(page, ctx) {
+       const fmtOn = m === "spend" ? (n) => money(round10(n)) : m === "end" ? (n) => short(n, cur, fmt) : (n) => (n >= cap ? "lasts" : `to ${n}`);
+       const all = live.flatMap((r) => [val(r.low), val(r.high)]).concat(baseVal);
+       const lo = Math.min(...all), hi = Math.max(...all);
+-      caption.textContent = !live.length ? "" : m === "spend"
++      // on the page's own measure the bars card's first line says what the bars are (barsLine names "the most it can pay")
++      caption.textContent = !live.length || (m === "spend" && barsLine) ? "" : m === "spend"
+         ? "Bars: the most a month at each setting. Line: the plan now."
+         : m === "end" ? `Bars: what is left at the end of the plan (today's dollars) with each setting. The line is your plan as it is, ${money(round1000(baseVal))}.`
+         : `Bars: the age the money lasts to with each setting ("lasts": to the end of the plan). The line is your plan as it is: ${baseVal >= cap ? "it lasts" : `to age ${baseVal}`}.`;
+@@ -158,26 +164,22 @@ export function render(page, ctx) {
+     };
+     const restHost = ui.h("div");
+     draw();
+-    host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Which numbers matter most"), caption, none, list, restHost, ms.length > 1 ? measureFold : null,
+-      // the way on, in Goal seek's own words for this plan (outlined; this page has no filled button)
+-      ui.h("div", { class: "sn-way" }, ui.h("a", { class: "btn secondary small", href: "#/scenarios/goal-seek" }, d.base.success ? "How far each change could go ›" : "What it would take ›"))));
+-    // how to read the bars: there for whoever wants it (owner, 2026-11-12: simple first). The way to the figures we use is in here
+-    // and says "check" (fix round 1, P8: an "Assumptions" button sat next to a green "8.0%" bar; spec D-A7: never "raise")
++    host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Which numbers matter most"), barsLine ? ui.h("p", {}, barsLine) : null, caption, none, list, restHost, ms.length > 1 ? measureFold : null));
++    // how to read the bars and how they are worked out: one fold (p12-18; owner, 2026-11-12: simple first). The way to the figures
++    // we use is the last thing in it and says "check" (fix round 1, P8: an "Assumptions" button sat next to a green "8.0%" bar)
+     host.append(ui.h("details", { class: "card fold fold-card" },
+-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "How to read this"), ui.h("span", { class: "fold-chev" }, "›")),
++      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "How to read this and how it is worked out"), ui.h("span", { class: "fold-chev" }, "›")),
+       ui.h("div", { class: "fold-body" }, ui.h("ul", {},
+         ui.h("li", {}, "Each of your plan's numbers is nudged down and up, one at a time, with everything else kept the same."),
+         ui.h("li", {}, "The longest bars are the numbers worth getting right, or worth acting on: a short bar means the plan barely cares."),
+         ui.h("li", {}, "Some you choose (when to retire, how much to save, when to claim Social Security); some you only guess (returns, inflation, how long you live). Plan around the guesses with room to spare; move the choices."),
+         ui.h("li", {}, "Inflation weighs heavily because your return assumptions are before inflation: one percentage point more inflation means one percentage point less growth after inflation on everything you hold."),
+-      ), ui.row(ui.h("a", { class: "btn secondary small", href: "#/system/assumptions?show=returnStocks" }, "Check the figures we use ›")))));
+-    host.append(ui.h("details", { class: "card fold fold-card" },
+-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "How it is worked out"), ui.h("span", { class: "fold-chev" }, "›")),
+-      ui.h("div", { class: "fold-body" }, ui.h("ul", {},
+         ui.h("li", {}, `Returns, inflation and pay raises: ${Math.round(NUDGE.returns * 100)} percentage point either way. Retirement age: ${NUDGE.retireYears} years (never earlier than next year). Plan end: ${NUDGE.endYears} years. Saving: ${Math.round(NUDGE.saving * 100)}% less or more. Stocks in retirement: ${Math.round(NUDGE.mix * 100)} points. Flat tax: ${Math.round(NUDGE.tax * 100)} points.${d.ssMethod ? ` ${d.ssMethod}` : ""}`),
+         ui.h("li", {}, "The most it can pay a month is the largest steady spending, in today's dollars, that still lasts to the end of the plan if markets do as well as average (the same search as on the Will the money last? page). It is a limit, not a target: in a bad run of years less would last."),
+         ui.h("li", {}, "How long it lasts: the age the money runs out at with each setting, from the same year-by-year run (\"lasts\": it reaches the end of the plan). A number that moves the answer by less than $5 a month, less than $500 at the end, or not by a year is listed as no change."),
+-      ))));
++      ), ui.row(ui.h("a", { class: "btn secondary small", href: "#/system/assumptions?show=returnStocks" }, "Check the figures we use ›")))));
++    // one row, for the first view's words (180 at most)
++    host.append(moreOn(ui, [{ href: "#/scenarios/stress-tests", ask: "Would my plan survive a crash?", says: "Stress tests" }]));
+   });
+ }
+ 
+@@ -206,3 +208,13 @@ const lowerFirst = (t) => (/^Social Security/.test(t) ? t : t.charAt(0).toLowerC
+ const round10 = (n) => Math.round(n / 10) * 10;
+ const round1000 = (n) => Math.round(n / 1000) * 1000;
+ const short = (n, cur, fmt) => fmt.money(round1000(n), cur);
++
++/** The "More on this" card, in the markup of the shared parts kit's links() (section data-links, h2, page-list of questions with the page's
++ * name under each). Drawn here because importing the kit marks a page adopted, and this page's folds are still hand-written
++ * (usability review 2026-11-26, kit j96). */
++function moreOn(ui, rows) {
++  return ui.h("section", { class: "card", dataset: { links: "" } }, ui.h("h2", {}, "More on this"),
++    ui.h("ul", { class: "page-list" }, rows.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, class: "row-link" },
++      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.ask), ui.h("div", { class: "d" }, r.says)),
++      ui.h("span", { "aria-hidden": "true", style: { color: "var(--muted)", fontSize: "22px", lineHeight: "1", alignSelf: "center" } }, "›"))))));
++}
+diff --git a/modules/scenarios/stress-tests/README.md b/modules/scenarios/stress-tests/README.md
+index b5df22f..2a90283 100644
+--- a/modules/scenarios/stress-tests/README.md
++++ b/modules/scenarios/stress-tests/README.md
+@@ -93,3 +93,20 @@ summary without that row). Life insurance needs keeps its 75% planning share (it
+ A plan without the basics shows the retirement pages' one block (`modules/retirement/needs.js` `needsFirst`): one purpose
+ line, "This page needs 3 things first", one filled button for the first thing missing and the checklist. The old list of
+ three and the button to Will the money last? (which listed them again) stay only for a `missing` line no page types.
++
++## How close the call is, the dip first (usability review 2026-11-26, j3-19, j3-20, p12-06; kits j68, j96; test `tests/vb-b2-stress-sense-export.test.mjs`)
++- `closestCall(scenarios)` (compute.js, an addition; `compute()` is unchanged): the passing shock with the least `roomMonthly`
++  (the page's own Spending room), null when none passes, the first in list order on a tie. When every shock passes the hero says
++  'The closest call is "If Lee died this year": the money still lasts, with about $2,690 a month to spare.' (the room to the
++  nearest $10, as the Spending room tile shows it; under $5: "with nothing to spare"). Twelve green "Lasts" did not tell a
++  comfortable pass from a squeak; one sentence answers that once, where twelve amounts on the pills would crowd 320 px.
++- The no-shock line says it is the average-markets figure ("Without any shock, if markets do as well as average, ...") and lost
++  "Worked out on this device." (the first view's words).
++- One filled button after the progress bar: "What would it take? ›" (Goal seek) when a shock runs out, else "What matters most? ›".
++- An opened shock leads with the dip: "At worst" ("12% lower", "than your plan's path, in 2026"), then Spending room, then "Left at
++  the end" last; a market shock that ends above the plan says "today's dollars; markets recovered, so more than with no shock" (a
++  life shock ending higher, as with life insurance paid out, keeps "today's dollars"). A failing shock keeps "Runs out" first.
++- The Markets line is "A crash hurts most early in retirement:" and the page ends with "More on this" (one row: "What is the
++  chance the money lasts?" / Chance the money lasts), both cut to keep the first view at 210 words. The card is drawn in the
++  markup of the parts kit's links() by a local `moreOn`, because importing the kit marks a page adopted and its folds are still
++  hand-written.
+diff --git a/modules/scenarios/stress-tests/compute.js b/modules/scenarios/stress-tests/compute.js
+index d951fa8..c3851fa 100644
+--- a/modules/scenarios/stress-tests/compute.js
++++ b/modules/scenarios/stress-tests/compute.js
+@@ -230,4 +230,14 @@ export function survivorInputs(plan, deceasedId, { today, ss = null } = {}) {
+   return { inputs: S, survivor: { id: survivor.id, name: survivor.name }, keep, kids };
+ }
+ 
++/**
++ * closestCall(scenarios) -> the passing shock with the least Spending room (`roomMonthly`, the page's own figure), or null when no
++ * shock passes; on a tie the first in list order (usability review 2026-11-26, j3-20: "survives all 12" did not say how close).
++ */
++export function closestCall(scenarios) {
++  let best = null;
++  for (const s of scenarios ?? []) if (s?.success && Number.isFinite(s.roomMonthly) && (!best || s.roomMonthly < best.roomMonthly)) best = s;
++  return best;
++}
++
+ function pctOne(x) { return `${(Math.round(x * 1000) / 10).toFixed(1)}%`; }
+diff --git a/modules/scenarios/stress-tests/view.js b/modules/scenarios/stress-tests/view.js
+index 6bd5d4d..27ccb29 100644
+--- a/modules/scenarios/stress-tests/view.js
++++ b/modules/scenarios/stress-tests/view.js
+@@ -2,7 +2,7 @@
+ // shock as a fold: what happens, whether the money lasts, how deep it cuts, the spending it can
+ // still carry, and a small chart against the plan's own path. Runs on the PC when connected.
+ import { lineChart } from "../../retirement/charts.js";
+-import { TAKE_HOME, SURVIVOR_SPENDING, JOB_LOSS_MONTHS, CARE_HOME_YEARLY, FUNERAL, LOWER_RETURNS } from "./compute.js";
++import { TAKE_HOME, SURVIVOR_SPENDING, JOB_LOSS_MONTHS, CARE_HOME_YEARLY, FUNERAL, LOWER_RETURNS, closestCall } from "./compute.js";
+ import { needItem } from "../../../core/words.js";
+ import { unknownHero, needsFirst } from "../../retirement/needs.js";
+ import { unknownWords } from "../../retirement/projection/compute.js";
+@@ -52,20 +52,27 @@ export function render(page, ctx) {
+     // (whole-app sweep x3, 2026-11-16: "Your plan survives 0 of 10 shocks" beside its "We don't know yet")
+     if (d.unknown) { host.append(unknownHero(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { title: "Stress tests" })); return; }
+     const failed = d.scenarios.filter((s) => !s.success);
++    // all pass: the hero names the closest call by the page's own Spending room (usability review 2026-11-26, j3-20: twelve green
++    // "Lasts" did not tell a comfortable pass from a squeak); some fail: the failures list, as before
++    const close = failed.length ? null : closestCall(d.scenarios);
++    const closeRoom = close ? Math.round(close.roomMonthly / 10) * 10 : 0;
+     host.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, failed.length ? `Your plan survives ${d.passed} of ${d.total} shocks` : `Your plan survives all ${d.total} shocks`),
+       ui.h("p", { class: "lede" }, failed.length
+         ? `The money runs out in ${failed.length === 1 ? "one of them" : `${failed.length} of them`}, marked below: tap one to see what happens. Each shock changes one thing; everything else is your plan as it stands.`
++        : close ? `The closest call is “${close.title}”: the money still lasts, with ${close.roomMonthly < 5 ? "nothing to spare" : `about ${money(closeRoom)} a month to spare`}.`
+         : "Real crises from the record and the things that happen to people, one at a time; everything else is your plan as it stands."),
+       failed.length ? ui.h("ul", { class: "records" }, failed.map((s) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${s.icon} ${s.title}`), ui.h("span", { class: "rec-value bad" }, s.failAge ? `out at ${s.failAge}` : `out in ${s.failYear}`))))) : null,
+       ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round(d.passed / d.total * 100)}%`, background: failed.length ? "var(--warn)" : "var(--ok)" } })),
+-      ui.h("p", { class: "muted small" }, `Without any shock the money lasts${d.base.success ? "" : " only"} ${d.base.success ? `to ${d.years[d.years.length - 1]} with about ${money(Math.round(d.base.endReal / 1000) * 1000)} left` : `to ${d.base.failYear}`} (today's dollars). ${ctx.store.backend() === "server" ? "Worked out on your computer." : "Worked out on this device."}`)));
++      // the figure is the average-markets one (j3-19); the hero's one filled button keeps the person in the what-if pages (kit j68)
++      ui.h("p", { class: "muted small" }, `Without any shock, if markets do as well as average, the money lasts${d.base.success ? "" : " only"} ${d.base.success ? `to ${d.years[d.years.length - 1]} with about ${money(Math.round(d.base.endReal / 1000) * 1000)} left` : `to ${d.base.failYear}`} (today's dollars).`),
++      ui.row(failed.length ? ui.h("a", { class: "btn", href: "#/scenarios/goal-seek" }, "What would it take? ›") : ui.h("a", { class: "btn", href: "#/scenarios/sensitivity" }, "What matters most? ›"))));
+ 
+     const markets = d.scenarios.filter((s) => s.group === "market"), life = d.scenarios.filter((s) => s.group === "life");
+     const timing = d.retireYear > d.startYear ? ui.h("div", { class: "chips", role: "group", "aria-label": "When markets fall" },
+       [["retire", `As you retire (${d.retireYear})`], ["now", "Now"]].map(([k, label]) => ui.h("button", { type: "button", class: `chip${d.when === k ? " on" : ""}`, "aria-pressed": d.when === k ? "true" : "false", onClick: () => { when = k; load(); } }, label))) : null;
+     host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Markets"),
+-      ui.h("p", { class: "muted small" }, d.retireYear > d.startYear ? "When a crash comes matters most in the first years of retirement, when money is coming out. Pick when it hits:" : "The actual returns and inflation of those years, starting now; your plan's own assumptions before and after."),
++      ui.h("p", { class: "muted small" }, d.retireYear > d.startYear ? "A crash hurts most early in retirement:" : "The actual returns and inflation of those years, starting now; your plan's own assumptions before and after."),
+       timing, ui.h("div", { class: "folds" }, markets.map((s) => fold(ui, fmt, money, d, s, ctx.modules)))));
+     host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Life"), ui.h("div", { class: "folds" }, life.map((s) => fold(ui, fmt, money, d, s, ctx.modules)))));
+     if (d.notes.length) host.append(ui.card("Left out", ui.h("ul", {}, d.notes.map((n) => ui.h("li", { class: "muted" }, n)))));
+@@ -80,6 +87,8 @@ export function render(page, ctx) {
+         ui.h("li", {}, `Lower returns: stocks and bonds both earn ${Math.round(LOWER_RETURNS * 100)} percentage points a year less than on the Assumptions page.`),
+         ui.h("li", {}, "Spending room is the largest steady spending (after inflation) that still lasts to the end under that shock, compared with your plan's spending."),
+       ))));
++    // one row, for the first view's words (210 at most; a shock that leaves a family short has its own Life insurance needs button)
++    host.append(moreOn(ui, [{ href: "#/retirement/monte-carlo", ask: "What is the chance the money lasts?", says: "Chance the money lasts" }]));
+   };
+   root.append(host);
+   load();
+@@ -99,11 +108,13 @@ function fold(ui, fmt, money, d, s, modules) {
+     ui.h("summary", {}, ui.h("span", { class: "st-sum", style: { flex: "1", minWidth: "0" } }, ui.h("span", { class: "st-ic", "aria-hidden": "true" }, s.icon), ui.h("span", { class: "st-t" }, s.title), pill), ui.h("span", { class: "fold-chev" }, "›")),
+     ui.h("div", { class: "fold-body" },
+       ui.h("p", { class: "st-story" }, s.story),
+-      ui.row(
+-        s.success ? ui.stat("Left at the end", money(Math.round(s.endReal / 1000) * 1000), "today's dollars") : ui.stat("Runs out", String(s.failYear), s.failAge ? `at ${s.failAge}` : ""),
+-        !s.success ? null : s.worstGap ? ui.stat("At worst", `${Math.round(s.worstGap.share * 100)}% below`, `the plan's path, in ${s.worstGap.year}`) : ui.stat("At worst", "on track", "never below the plan's path"),
++      // an opened shock leads with the dip (usability review 2026-11-26, p12-06: "Left at the end" first read $1,200,000 for a crash
++      // against $1,128,000 with none); what is left comes last, and says why it can be more than with no shock
++      s.success ? ui.row(
++        s.worstGap ? ui.stat("At worst", `${Math.round(s.worstGap.share * 100)}% lower`, `than your plan's path, in ${s.worstGap.year}`) : ui.stat("At worst", "on track", "never below the plan's path"),
+         roomStat,
+-      ),
++        ui.stat("Left at the end", money(Math.round(s.endReal / 1000) * 1000), s.group === "market" && s.endReal > d.base.endReal + 500 ? "today's dollars; markets recovered, so more than with no shock" : "today's dollars"),
++      ) : ui.row(ui.stat("Runs out", String(s.failYear), s.failAge ? `at ${s.failAge}` : ""), roomStat),
+       lineChart({ years, series: [{ values: pad(d.base.path), color: "var(--muted)", width: 1.5, dash: "4 3" }, { values: pad(s.path), color: s.success ? "var(--accent)" : "var(--bad)" }], marks: d.retireYear > d.startYear ? [{ year: d.retireYear, label: "retire" }] : [], height: 160, label: `${s.title}: savings by year` }),
+       ui.h("div", { class: "st-key" }, ui.h("span", {}, ui.h("i", { style: { borderColor: s.success ? "var(--accent)" : "var(--bad)" } }), "with this shock"), ui.h("span", {}, ui.h("i", { style: { borderColor: "var(--muted)", borderTopStyle: "dashed" } }), "your plan as it is")),
+       s.go ? ui.row(ui.h("a", { class: "btn secondary", href: `#/${s.go[0]}/${s.go[1]}` }, `${linkLabel(s, modules)} ›`)) : null));
+@@ -122,3 +133,13 @@ export function linkLabel(s, modules = null) {
+   if (s.id === "care-home") return "Will the money last?";
+   return "Order of returns";
+ }
++
++/** The "More on this" card, in the markup of the shared parts kit's links() (section data-links, h2, page-list of questions with the page's
++ * name under each). Drawn here because importing the kit marks a page adopted, and this page's folds are still hand-written
++ * (usability review 2026-11-26, kit j96). */
++function moreOn(ui, rows) {
++  return ui.h("section", { class: "card", dataset: { links: "" } }, ui.h("h2", {}, "More on this"),
++    ui.h("ul", { class: "page-list" }, rows.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, class: "row-link" },
++      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.ask), ui.h("div", { class: "d" }, r.says)),
++      ui.h("span", { "aria-hidden": "true", style: { color: "var(--muted)", fontSize: "22px", lineHeight: "1", alignSelf: "center" } }, "›"))))));
++}
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index cf0d40e..059ae8e 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -58,7 +58,6 @@
+   "property/renovation": {"plan":{"words":360,"figs":30,"boxes":3},"empty":{"words":230,"figs":11,"tiles":1}},
+   "property/rent-vs-buy": {"plan":{"words":270,"figs":15,"boxes":5},"empty":{"words":270,"figs":15,"tiles":2}},
+   "property/vehicles": {"plan":{"figs":27}},
+-  "reports/export": {"checks":{"S18":3,"S19":1},"hero":60},
+   "retirement/buckets": {"plan":{"words":170,"figs":12}},
+   "retirement/contributions": {"checks":{"S19":1},"hero":50},
+   "retirement/historical": {"checks":{"S17":1,"S18":2}},
+@@ -72,8 +71,8 @@
+   "retirement/withdrawal-strategy": {"plan":{"words":310,"figs":13},"checks":{"S17":1,"S18":2,"S19":1},"hero":100},
+   "scenarios/advisor-plan": {"plan":{"boxes":5}},
+   "scenarios/goal-seek": {"plan":{"words":300,"figs":17}},
+-  "scenarios/sensitivity": {"plan":{"words":180,"figs":18},"checks":{"S17":1,"S18":2,"S19":3},"hero":60},
+-  "scenarios/stress-tests": {"plan":{"words":210,"parts":13},"checks":{"S17":1,"S18":2}},
++  "scenarios/sensitivity": {"plan":{"words":180,"figs":18}},
++  "scenarios/stress-tests": {"plan":{"words":210,"parts":13}},
+   "system/assumptions": {"plan":{"words":210,"figs":26,"boxes":4},"empty":{"words":210,"figs":26},"checks":{"S17":1}},
+   "system/diagnostics": {"empty":{"words":210},"checks":{"S18":3}},
+   "system/docs": {"checks":{"S18":4}},
+diff --git a/tests/vb-b2-stress-sense-export.test.mjs b/tests/vb-b2-stress-sense-export.test.mjs
+new file mode 100644
+index 0000000..9838052
+--- /dev/null
++++ b/tests/vb-b2-stress-sense-export.test.mjs
+@@ -0,0 +1,171 @@
++// tests/vb-b2-stress-sense-export.test.mjs -- usability review 2026-11-26, batch vb track b2 (j3-19, j3-20, p12-06, p12-07,
++// p12-15, p12-18, j8-save-copy; kits j55, j60, j68, j73, j96): Stress tests names its closest call in the hero (the page's own
++// Spending room), says the no-shock figure is the average-markets one, has one filled button, opens a shock with the dip and ends
++// with "More on this"; What matters most keeps its headline and limit sentence, opens the bars card with the row's own sentence
++// (its figure named), has one filled button, one "how" fold and "More on this"; Export says "Save a copy" and puts the whole plan
++// first.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { measurePage, HOUSEHOLDS } from "../qa/first-view-lib.mjs";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import * as Personas from "../qa/fixtures/setup-personas.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { compute as stressCompute, closestCall } from "../modules/scenarios/stress-tests/compute.js";
++import { compute as senseCompute, heroLine } from "../modules/scenarios/sensitivity/compute.js";
++
++const T = "2026-11-13";
++const STRESS = new URL("../modules/scenarios/stress-tests/view.js", import.meta.url);
++const SENSE = new URL("../modules/scenarios/sensitivity/view.js", import.meta.url);
++const EXPORT = new URL("../modules/reports/export/view.js", import.meta.url);
++const patLee = () => Personas.finishSetup("patLee", Personas.patLee(T), T);
++const remote = (key, fn) => ({ [key]: (plan, params) => fn(plan, params) });
++const stressPage = (plan) => renderPage(STRESS, plan, T, { computeRemote: remote("scenarios/stress-tests", stressCompute), route: { group: "scenarios", id: "stress-tests", rest: [], query: {} } });
++const sensePage = (plan, tweak = (d) => d) => renderPage(SENSE, plan, T, { computeRemote: remote("scenarios/sensitivity", (p, o) => tweak(senseCompute(p, o))), route: { group: "scenarios", id: "sensitivity", rest: [], query: {} } });
++const heroOf = (root) => root.all().find((e) => e.tagName === "SECTION" && e.classList.contains("hero"));
++const shut = (n) => { for (let a = n.parentNode; a; a = a.parentNode) if (a.tagName === "DETAILS" && !a.hasAttribute("open")) return true; return false; };
++const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && /\bbtn\b/.test(e.className))) && !/secondary|chip|danger/.test(e.className) && !shut(e));
++const linkRows = (root) => root.all().filter((e) => e.dataset?.links !== undefined).flatMap((c) => c.all().filter((a) => a.tagName === "A").map((a) => ({ href: a.getAttribute("href"), ask: textOf(a.all().find((x) => x.className === "t")), says: textOf(a.all().find((x) => x.className === "d")) })));
++
++// ---------------------------------------------------------------- closestCall
++test("closestCall: the passing shock with the least Spending room; null when none passes; ties go to the first", () => {
++  const pat = closestCall(stressCompute(patLee(), { today: T }).scenarios);
++  assert.equal(pat.title, "If Lee died this year");
++  assert.equal(Math.round(pat.roomMonthly), 2686);
++  const rc = closestCall(stressCompute(retiredCouplePlan(T), { today: T }).scenarios);
++  assert.equal(rc.title, "If Sam died this year");
++  assert.equal(Math.round(rc.roomMonthly), 1935);
++  assert.equal(closestCall([{ success: false, roomMonthly: -50 }]), null);
++  assert.equal(closestCall([]), null);
++  assert.equal(closestCall(undefined), null);
++  const a = { id: "a", success: true, roomMonthly: 100 }, b = { id: "b", success: true, roomMonthly: 100 };
++  assert.equal(closestCall([{ id: "x", success: true, roomMonthly: 900 }, a, b, { success: false, roomMonthly: -5 }]), a);
++});
++
++// ---------------------------------------------------------------- Stress tests
++test("Stress tests, all pass: the hero names the closest call, the average-markets figure, and one filled button to What matters most", async () => {
++  const r = await stressPage(patLee());
++  const hero = textOf(heroOf(r.root));
++  assert.match(hero, /Your plan survives all 12 shocks/);
++  assert.match(hero, /The closest call is “If Lee died this year”: the money still lasts, with about \$2,690 a month to spare\./);
++  assert.match(hero, /Without any shock, if markets do as well as average, the money lasts to 2062 with about \$1,128,000 left \(today's dollars\)\./);
++  assert.doesNotMatch(hero, /Worked out on/);
++  const f = filled(r.root);
++  assert.equal(f.length, 1);
++  assert.equal(f[0].getAttribute("href"), "#/scenarios/sensitivity");
++  assert.equal(textOf(f[0]), "What matters most? ›");
++  const rc = await stressPage(retiredCouplePlan(T));
++  // the room as the shock's own Spending room shows it: 1,934.69 to the nearest $10
++  assert.match(textOf(heroOf(rc.root)), /The closest call is “If Sam died this year”: the money still lasts, with about \$1,930 a month to spare\./);
++  assert.deepEqual(r.saved, []); assert.deepEqual(rc.saved, []);
++});
++
++test("Stress tests, some fail: the failures list as before, and the one filled button asks what it would take", async () => {
++  const r = await stressPage(familyPlan(T));
++  const hero = heroOf(r.root);
++  assert.match(textOf(hero), /Your plan survives 9 of 12 shocks/);
++  assert.match(textOf(hero), /The money runs out in 3 of them, marked below/);
++  assert.doesNotMatch(textOf(hero), /closest call/);
++  assert.ok(hero.querySelector(".records"), "the failures list stands");
++  assert.ok(hero.querySelector(".progress"), "the progress bar stands");
++  const f = filled(r.root);
++  assert.equal(f.length, 1);
++  assert.equal(f[0].getAttribute("href"), "#/scenarios/goal-seek");
++  assert.equal(textOf(f[0]), "What would it take? ›");
++});
++
++test("Stress tests: an opened shock leads with the dip; what is left comes last; a failing one keeps Runs out first", async () => {
++  const r = await stressPage(patLee());
++  const folds = r.root.all().filter((e) => e.tagName === "DETAILS" && e.classList.contains("fold") && !e.classList.contains("fold-card"));
++  assert.ok(folds.every((d) => !d.hasAttribute("open")), "each shock shut by default");
++  const crash = folds.find((d) => /A crash like 2008/.test(textOf(d.querySelector("summary"))));
++  const labels = crash.all().filter((e) => e.classList?.contains("stat-label")).map(textOf);
++  assert.deepEqual(labels, ["At worst", "Spending room", "Left at the end"]);
++  const body = textOf(crash);
++  assert.match(body, /\d+% lower/);
++  assert.match(body, /than your plan's path, in \d{4}/);
++  assert.doesNotMatch(body, /% below/);
++  const fam = await stressPage(familyPlan(T));
++  const bad = fam.root.all().filter((e) => e.tagName === "DETAILS").find((d) => /Runs out at/.test(textOf(d.querySelector("summary") ?? d)));
++  assert.equal(textOf(bad.all().find((e) => e.classList?.contains("stat-label"))), "Runs out");
++});
++
++test("Stress tests: the Markets line is short, and the page ends with More on this", async () => {
++  const r = await stressPage(patLee());
++  assert.match(r.text(), /A crash hurts most early in retirement:/);
++  assert.deepEqual(linkRows(r.root), [{ href: "#/retirement/monte-carlo", ask: "What is the chance the money lasts?", says: "Chance the money lasts" }]);
++});
++
++// ---------------------------------------------------------------- What matters most
++test("heroLine's fourth argument names the figure on the first side; the default keeps every caller's words", () => {
++  const d = senseCompute(familyPlan(T), { today: T });
++  assert.equal(heroLine(d.biggest, d.base, "USD"), d.headline);
++  assert.equal(d.headline, "Inflation: 2.0% instead of 3.0% raises it by $1,980 a month; 4.0% cuts it by $1,310.");
++  assert.equal(heroLine(d.biggest, d.base, "USD", { it: "the most it can pay" }), "Inflation: 2.0% instead of 3.0% raises the most it can pay by $1,980 a month; 4.0% cuts it by $1,310.");
++  const p = senseCompute(patLee(), { today: T });
++  assert.equal(heroLine(p.biggest, p.base, "USD", { it: "the most it can pay" }), "When Social Security starts: at 62 instead of at 67 cuts the most it can pay by $1,010 a month; at 70 raises it by $320.");
++  assert.equal(heroLine(null, p.base, "USD", { it: "x" }), null);
++});
++
++test("What matters most: the hero keeps the headline and limit sentence, without the row's sentence; the bars card opens with it", async () => {
++  const r = await sensePage(familyPlan(T));
++  const hero = heroOf(r.root);
++  assert.match(textOf(hero), /^Inflation moves your plan the most/);
++  assert.match(textOf(hero), /If markets do as well as average, the most it can pay and still last is about \$8,430 a month\. That is a limit, not a target; you plan \$7,000\./);
++  assert.doesNotMatch(textOf(hero), /raises/);
++  const bars = r.root.all().find((e) => e.tagName === "SECTION" && /^Which numbers matter most/.test(textOf(e)));
++  assert.equal(textOf(bars.querySelector("p")), "Inflation: 2.0% instead of 3.0% raises the most it can pay by $1,980 a month; 4.0% cuts it by $1,310.");
++  const f = filled(r.root);
++  assert.equal(f.length, 1);
++  assert.equal(f[0].getAttribute("href"), "#/scenarios/goal-seek");
++  assert.equal(textOf(f[0]), "How far each change could go ›");
++  assert.ok(hero.all().includes(f[0]), "the filled button is in the hero");
++  const how = r.root.all().filter((e) => e.tagName === "DETAILS" && e.classList.contains("fold-card"));
++  assert.equal(how.length, 1);
++  assert.match(textOf(how[0].querySelector("summary")), /How to read this and how it is worked out/);
++  const last = how[0].all().filter((e) => e.tagName === "A").pop();
++  assert.equal(textOf(last), "Check the figures we use ›");
++  assert.deepEqual(linkRows(r.root), [{ href: "#/scenarios/stress-tests", ask: "Would my plan survive a crash?", says: "Stress tests" }]);
++  assert.deepEqual(r.saved, []);
++});
++
++test("What matters most, nothing saved: the usual saving's line stands under the hero, in sight, marked worth money", async () => {
++  const usual = "With the usual saving for pay like yours, the plan could pay about $1,000 a month.";
++  const r = await sensePage(familyPlan(T), () => ({ ready: true, noSavings: true, nothingSaved: true, usualLine: { text: usual, affordableMonthly: 1000 } }));
++  const hero = heroOf(r.root);
++  assert.doesNotMatch(textOf(hero), /usual saving/);
++  assert.equal(filled(r.root).map(textOf).join(), "Add what you own ›");
++  const line = r.root.all().find((e) => e.dataset?.worth !== undefined);
++  assert.equal(textOf(line), usual);
++  assert.ok(!shut(line));
++});
++
++// ---------------------------------------------------------------- the first views (every household)
++test("first views: the first card at most 40 words, one filled button (or Export's logged reason) on every household", async () => {
++  for (const key of ["scenarios/stress-tests", "scenarios/sensitivity", "reports/export"]) {
++    const r = await measurePage(key, { kind: key === "reports/export" ? "report" : "answer" });
++    for (const who of HOUSEHOLDS) {
++      const fc = r.hero?.[who];
++      if (fc) assert.ok(fc.words <= 40, `${key} ${who}: the first card says ${fc.words} words`);
++    }
++    assert.deepEqual(r.checks.filter((c) => ["S17", "S18", "S19"].includes(c.id)), [], `${key}: ${JSON.stringify(r.checks)}`);
++    if (key !== "reports/export") for (const who of HOUSEHOLDS) assert.equal(r.households[who].filled, 1, `${key} ${who}`);
++  }
++});
++
++// ---------------------------------------------------------------- Export
++test("Export with lists: 'Save a copy' in the hero, marked for its outlined downloads, and the whole plan second", async () => {
++  const r = await renderPage(EXPORT, familyPlan(T), T, { route: { group: "reports", id: "export", rest: [], query: {} } });
++  const hero = heroOf(r.root);
++  assert.match(textOf(hero.querySelector("h1")), /^Save a copy: your whole plan and \d+ lists$/);
++  assert.equal(textOf(hero.querySelector("p")), "Made on this device; nothing is sent anywhere. A spreadsheet opens the lists (CSV files).");
++  assert.equal(hero.dataset.noFilled, "downloads");
++  assert.equal(filled(r.root).length, 0);
++  const cards = r.root.all().filter((e) => e.tagName === "SECTION" && e.classList.contains("card"));
++  assert.ok(cards[0] === hero);
++  assert.equal(textOf(cards[1].querySelector("h2")), "A copy of the whole plan");
++  assert.match(textOf(cards[1]), /Everything in one JSON file: what Settings saves as a backup, and what Settings can load back in\./);
++  assert.match(textOf(cards[1]), /Download the plan \(JSON\)/);
++  assert.match(r.text(), /to check the numbers your own way, share them with an advisor, or keep a copy/);
++  assert.deepEqual(r.saved, []);
++});
+-- 
+2.43.0
+

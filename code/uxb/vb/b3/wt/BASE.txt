@@ -1,6 +1,7 @@
 worktree: $SP/uxb/vb/b3/wt
 base (a commit on the shared branch): 3b1df91
-head when packaged: 3b1df91
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 220075f
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 7d76-451f-7a04-93ef-591d-6d1a-e9b2-3923-09d7-f3da
+tree: e6bd-cb0a-165b-f588-d001-eefa-3d3c-f3eb-2a19-0f3a
+  220075f Life timeline: six years first, the rest in "N more years"; one filled button

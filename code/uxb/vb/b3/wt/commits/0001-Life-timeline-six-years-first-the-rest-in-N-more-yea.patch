@@ -1,0 +1,359 @@
+From 220075f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 03:22:30 +0000
+Subject: [PATCH] Life timeline: six years first, the rest in "N more years";
+ one filled button
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Review finding p1-timeline-length (with S18, S19): the invented family's timeline was
+about 6,900 px. "Year by year" now shows the first six years that have a moment (and
+any later year with a warning) and folds the rest with rest() from core/ui/more.js
+(R19); the gap lines and the retirement band stay true across the cut. A filled
+"See your plan ›" sits under the tiles; the empty plan leads with what to do first,
+the old sentence in "How this is worked out". compute.js unchanged.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                              |   1 +
+ modules/overview/timeline/README.md       |  17 +++
+ modules/overview/timeline/module.test.mjs |  15 +++
+ modules/overview/timeline/view.js         |  56 +++++---
+ tests/first-view.known.json               |   1 -
+ tests/vb-b3-timeline.test.mjs             | 153 ++++++++++++++++++++++
+ 6 files changed, 224 insertions(+), 19 deletions(-)
+ create mode 100644 tests/vb-b3-timeline.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index a0292f7..a8ea785 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The Life timeline is a few screens, not a wall (review p1-timeline-length; S18, S19): the invented family's "Year by year" shows 2026 to 2036 and 2038 (Cy's college, behind) and then one quiet row "15 more years" with the rest, the gaps and "retirement begins" band still right when it is opened and under each chip; a filled "See your plan ›" sits under the three tiles; an empty plan reads "Your timeline starts with your household" / "Add each person with a birth date, and this page lays out the years that change your money." with "Add the people in your household ›" and the old long sentence in "How this is worked out".
+ - [design:claude-b] Plan health score and How am I doing? say what their numbers mean and where to go (review p1-health-points, p1-benchmarks-mixed; S17, S18): the invented family's score reads "Good: 76 out of 100" with the ring beside 'You can gain the most points in "Emergency fund" and "Protection".' and a filled "Open Emergency fund ›" (Ruth and Sam: "Open Social Security ›"), under "Where you can gain points" each row is numbered 1, 2 with "13 points to gain" or "not scored yet" under its title (it showed "+13"), and the page ends with "More on this" (Needs attention, What to do with spare money); How am I doing? reads "Ahead on 3 of 6" / "Behind on 1; behind the rule of thumb on 2, but your own plan lasts. A compass, not a grade." with What to do with spare money's own filled button ("Open Emergency fund ›"; "See your plan ›" when it has no step), its grey pill reads "behind, plan lasts", the rows lose the tail that repeated it, the no-pay row reads "This compares savings with pay, and the Income page has no pay now.", "More on this" asks "Will the money last?", and with no birth date it reads "First, your birth date".
+ - [design:claude-b] Account detail, Asset register and Debts give one answer and one action (review p3-accounts-first, p3-empty-pages-heading-sentence, p3-assets-register, p3-liabilities-stats): Account detail's one filled button is "Update this balance on Net worth" under the balance ("Add this balance" is outlined), and with no account it reads "No account to show yet" / "Add your first account on Net worth; this page then shows its balance over time, what goes in and out, and your notes."; Asset register says "No home insurance on file for House." once, in "Worth a look" (the row's "No policy on file" pill and the "Your belongings / None listed" tile went), and when empty reads "Nothing listed yet" / "List your home, your car and the things in your home; if there is ever a fire or a break-in, this list is what your insurer will ask for." over a shut "How this is worked out"; Debts for the invented family reads "$285,600 You owe" and "You pay $2,790 a month, $1,577 of it interest." with "Paying each month", "Interest each month" and "20% Income going to debts" (was "Debt payments vs income") under "3 more numbers", while a share above its line (the renter's 21%, over the 20% guideline) stays in sight.
+ - [design:claude-b] Categorize tells a sure suggestion from a guess and keeps every Undo (review p11-categorize-bulk, j7-file-all-count, j7-select-files-at-once, j7-payroll-no-suggestion, j7-import-no-undo, j7-rule-invisible, j7-next-drift): a payee with a rule or earlier filings reads "suggested: Groceries", a shop or move read from the bank line "a guess: Transport", and the one filled button now stands in the first card as "File the 1 sure one (2 transactions)" and files only those (with no sure one, "File the 3 guesses (5 transactions)"), its green line ending "Change any on the Ledger."; "ACME CORP PAYROLL" coming in reads "a guess: Pay from a job"; each filing keeps its Undo while you stay on the page ("... Undo also puts back Shell Oil."), a filing that writes a rule shows "See your rules ›"; "Added 10 transactions from chase-checking.csv." has an Undo that takes the file out again ("The 10 transactions from chase-checking.csv are out again; you can import the file again."); the empty page reads "No transactions to file yet"; and an import started from the check-in keeps its way back on Categorize.
+diff --git a/modules/overview/timeline/README.md b/modules/overview/timeline/README.md
+index 6b36574..1baa291 100644
+--- a/modules/overview/timeline/README.md
++++ b/modules/overview/timeline/README.md
+@@ -138,3 +138,20 @@ June 30. Behind: needs about $1,200 a month."; a goal waiting for the goals' tur
+ spare money that finishes as the turn starts: "$8,000 by October 1. Saving starts in December, once the emergency fund has
+ one month in it."; otherwise "On track at what goes in each month." No figure moved: the amounts, dates, needs and turn are
+ the ones the page already worked out.
++
++## Six years first, the rest one tap away (vb/b3, p1-timeline-length, 2026-12-08; tests `tests/vb-b3-timeline.test.mjs`)
++The invented family's page was about 6,900 px long: 33 moments over 59 years in one list. Now:
++- **Year by year** shows the first six years that have a moment under the chip that is on, plus any later year with a
++  warning or a red ("bad") card, in its place; the other years sit in one quiet row "N more years" (`rest()` from
++  `core/ui/more.js`, the owner's rule R19 in `docs/OPTIONAL.md`: six rows, then "N more <things>"; never fewer than three
++  hidden, never a row with a warning). A gap line ("N quiet years") is drawn only when the years between this one and the
++  year just above it in the same list are truly quiet (none of them sits in the other list), and the "retirement begins"
++  band once, above the year retirement begins, in whichever list that year is: both stay true across the cut. A chip tap draws the lists and the part afresh (the part's count is fixed when made); whether
++  the part is open is remembered on the phone by `more.js`, never in the plan. Above 40 hidden years the part's body is
++  built when opened. Nothing is folded for a list that would hide fewer than three years (the retired couple's four).
++- **One filled button** under the hero's tiles: "See your plan ›" (`#/overview/plan`, the Dashboard's words).
++- **The empty plan** reads "Your timeline starts with your household" / "Add each person with a birth date, and this page
++  lays out the years that change your money." with "Add the people in your household ›"; the old long sentence ("Every
++  moment from today ...") is whole in "How this is worked out" under the card.
++- Not taken from the review: defaulting the chip to Money (it would hide work, family and health moments) and folding the
++  Tax rules chip (a chip is already a choice). `compute.js` did not change.
+diff --git a/modules/overview/timeline/module.test.mjs b/modules/overview/timeline/module.test.mjs
+index edb6802..9345022 100644
+--- a/modules/overview/timeline/module.test.mjs
++++ b/modules/overview/timeline/module.test.mjs
+@@ -365,3 +365,18 @@ test("z1 fix P2: the last moment that leaves Sam's Social Security out ends with
+   const typed = retiredCouplePlan(T); typed.retirement.socialSecurity = { "p-sam": { monthlyAtFRA: 1500 } };
+   assert.deepEqual(await toSs(typed), []);
+ });
++
++test("S11: there is nothing to save on this page; drawing it, tapping its chips and opening its parts writes nothing to the plan (vb/b3)", async () => {
++  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
++  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
++  const { openAll } = await import("../../../core/ui/more.js");
++  const T = "2026-11-26";
++  for (const p of [familyPlan(T), emptyPlan()]) {
++    const r = await renderPage(new URL("./view.js", import.meta.url), p, T);
++    for (const c of r.root.querySelectorAll("button").filter((b) => String(b.getAttribute("class")).includes("chip"))) c.click();
++    r.root.querySelectorAll("button").find((b) => /^Everything/.test(String(b.textContent)))?.click();
++    assert.ok(r.root.querySelectorAll("details").length >= 1);
++    openAll(r.root);
++    assert.equal(r.saved.length, 0);
++  }
++});
+diff --git a/modules/overview/timeline/view.js b/modules/overview/timeline/view.js
+index 039dee6..142a042 100644
+--- a/modules/overview/timeline/view.js
++++ b/modules/overview/timeline/view.js
+@@ -1,8 +1,10 @@
+ // modules/overview/timeline/view.js -- DOM only. The household's money life on one line: a hero with
+ // the three dates that matter most, the savings curve, topic chips, then every year that has
+-// something in it, each moment a card that opens the page where it is worked out.
++// something in it, each moment a card that opens the page where it is worked out. The years list shows its first six years
++// (and any later year with a warning), the rest one tap away as "N more years" (rest(), docs/OPTIONAL.md R19).
+ import { compute, TOPICS } from "./compute.js";
+ import { lineChart } from "../../retirement/charts.js";
++import { parts, rest } from "../../../core/ui/more.js";
+ 
+ let topic = "all";   // the chip picked on this device; kept across re-renders, not saved in the plan
+ 
+@@ -45,10 +47,12 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "tl-root" }, ui.h("style", {}, STYLE));   // scoped styles; #content is shared by every page
+   page.append(root);
+   if (!d.ready) {
++    // (the headline is the answer: on an empty plan, what to do first; the long sentence one quiet tap away; vb/b3)
+     root.append(ui.h("section", { class: "card accent hero" },
+-      ui.h("h1", {}, "Life timeline"),
+-      ui.h("p", { class: "lede" }, "Every moment from today to the end of the plan that changes your money: retiring, Social Security, Medicare, the last mortgage payment, a child growing up, the year the savings could carry you. It starts from the people in your household and their birthdays."),
+-      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your household"))));
++      ui.h("h1", {}, "Your timeline starts with your household"),
++      ui.h("p", { class: "lede" }, "Add each person with a birth date, and this page lays out the years that change your money."),
++      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your household ›"))),
++      parts(ctx, { id: "how", kind: "how", body: ui.h("p", {}, "Every moment from today to the end of the plan that changes your money: retiring, Social Security, Medicare, the last mortgage payment, a child growing up, the year the savings could carry you. It starts from the people in your household and their birthdays.") }));
+     return;
+   }
+ 
+@@ -65,7 +69,8 @@ export function render(page, ctx) {
+         // (an answer that stands without the Social Security not in yet says whose it leaves out, as the Dashboard does; z1)
+         : h.lastsTo ? statBox("The money lasts", String(h.lastsTo), h.withoutSs ? `to the end of the plan, even without ${h.withoutSs}` : "to the end of the plan", "good")
+         : statBox("Will it last?", "Not yet known", h.unknown ? (h.unknown.nothingSaved ? "nothing saved for retirement yet" : "add what you own") : h.needsSS ? `needs ${h.needs ?? "Social Security and birth dates"}` : "add accounts and spending"),
+-    )));
++    ),
++    ui.row(ui.h("a", { class: "btn", href: "#/overview/plan" }, "See your plan ›"))));
+ 
+   if (d.savings.length > 1) {
+     const marks = [{ year: h.retireYear, label: "retire" }];
+@@ -77,25 +82,40 @@ export function render(page, ctx) {
+   }
+ 
+   const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "Show" });
+-  const list = ui.h("ol", { class: "tl", "aria-label": "Timeline" });
++  const list = ui.h("div", { class: "tl-list" });
+   const draw = () => {
+     chips.replaceChildren(...TOPICS.filter((t) => t.id === "all" || d.counts[t.id]).map((t) => ui.h("button", { type: "button", class: `chip${topic === t.id ? " on" : ""}`, "aria-pressed": topic === t.id ? "true" : "false", onClick: () => { topic = t.id; draw(); } }, `${t.label} ${d.counts[t.id] ?? 0}`)));
+-    list.replaceChildren();
+-    let shown = 0, lastEra = null, lastYear = null;
+-    for (const y of d.years) {
+-      const evs = y.events.filter((e) => topic === "all" || e.topic === topic || e.kind === "now");
+-      if (!evs.length) continue;
+-      if (lastYear !== null && y.year - lastYear > 1) list.append(ui.h("li", { class: "tl-gap", "aria-hidden": "true" }, `${y.year - lastYear - 1} quiet year${y.year - lastYear - 1 === 1 ? "" : "s"}`));
+-      if (lastEra === "work" && y.era === "retired") list.append(ui.h("li", { class: "tl-era" }, `${h.retireYear}: retirement begins. The line turns green.`));
+-      lastEra = y.era; lastYear = y.year;
++    // the years that have a moment under the chip that is on, each with its moments
++    const items = d.years.map((y) => ({ y, evs: y.events.filter((e) => topic === "all" || e.topic === topic || e.kind === "now") })).filter((x) => x.evs.length);
++    if (!items.length) { list.replaceChildren(ui.h("ul", { class: "tl" }, ui.h("li", { class: "muted" }, "Nothing of this kind on the timeline."))); return; }
++    const FIRST = 6;
++    const keep = (x) => x.evs.some((e) => e.tone === "warn" || e.tone === "bad");   // R19: a year with a warning is never hidden
++    const stays = (i) => i < FIRST || keep(items[i]);
++    const folds = items.length - items.filter((x, i) => stays(i)).length >= 3;       // rest() folds only when it hides three or more
++    // the year drawn just above this one in the same list (the shown list, or the part's), so the gaps and the band stay right
++    const above = (i) => {
++      if (!folds) return i - 1;
++      const mine = stays(i);
++      for (let j = i - 1; j >= 0; j--) if (stays(j) === mine) return j;
++      return i - 1;   // the first of the hidden years: it follows the year before it in the whole list
++    };
++    const row = ({ y, evs }, i) => {
++      const k = above(i), prev = k >= 0 ? items[k].y : null;
++      const between = k >= 0 && k < i - 1;   // years between this one and the one above it sit in the other list: not quiet
++      const out = [];
++      if (prev && !between && y.year - prev.year > 1) out.push(ui.h("li", { class: "tl-gap", "aria-hidden": "true" }, `${y.year - prev.year - 1} quiet year${y.year - prev.year - 1 === 1 ? "" : "s"}`));
++      // the band once, at the year retirement begins, in whichever list that year is
++      if (i > 0 && items[i - 1].y.era === "work" && y.era === "retired") out.push(ui.h("li", { class: "tl-era" }, `${h.retireYear}: retirement begins. The line turns green.`));
+       const isNow = y.events.some((e) => e.kind === "now");
+-      list.append(ui.h("li", { class: `tl-year ${y.era}${isNow ? " now" : ""}` },
++      out.push(ui.h("li", { class: `tl-year ${y.era}${isNow ? " now" : ""}` },
+         ui.h("div", { class: "tl-head" }, ui.h("span", { class: "tl-y" }, String(y.year)), ui.h("span", { class: "tl-ages" }, y.ages.map((a) => `${a.name} ${a.age}`).join(" · "))),
+         // (the money lasts without the Social Security not in yet: the sentence that says so ends with a way to add it, beside
+         // the card, which opens Will the money last?; z1 fix round, critic P2)
+-        ui.h("ul", { class: "tl-events" }, evs.map((e) => { shown++; return ui.h("li", {}, card(ui, e), e.id === "lasts" && h.withoutSs ? ui.h("a", { class: "tl-add", href: "#/retirement/social-security" }, "Add it ›") : null); }))));
+-    }
+-    if (!shown) list.append(ui.h("li", { class: "muted" }, "Nothing of this kind on the timeline."));
++        ui.h("ul", { class: "tl-events" }, evs.map((e) => ui.h("li", {}, card(ui, e), e.id === "lasts" && h.withoutSs ? ui.h("a", { class: "tl-add", href: "#/retirement/social-security" }, "Add it ›") : null)))));
++      return out;
++    };
++    // a part's count is fixed when it is made: every chip tap draws the lists and the part afresh (open or shut is kept by more.js)
++    list.replaceChildren(...rest(ctx, { id: "later", items, first: FIRST, noun: "years", one: "year", list: "tl", keep, row }));
+   };
+   draw();
+   root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Year by year"), chips, list));
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index cf0d40e..c34dd50 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -52,7 +52,6 @@
+   "overview/pages": {"empty":{"words":3970,"figs":4},"checks":{"S18":4}},
+   "overview/plan": {"plan":{"words":230}},
+   "overview/quick": {"plan":{"words":340},"empty":{"words":330}},
+-  "overview/timeline": {"checks":{"S18":3,"S19":1},"hero":50},
+   "property/home": {"plan":{"words":290,"figs":26,"boxes":4}},
+   "property/purchase": {"plan":{"words":200,"figs":11,"boxes":5},"empty":{"words":160,"figs":7,"tiles":1}},
+   "property/renovation": {"plan":{"words":360,"figs":30,"boxes":3},"empty":{"words":230,"figs":11,"tiles":1}},
+diff --git a/tests/vb-b3-timeline.test.mjs b/tests/vb-b3-timeline.test.mjs
+new file mode 100644
+index 0000000..eee7415
+--- /dev/null
++++ b/tests/vb-b3-timeline.test.mjs
+@@ -0,0 +1,153 @@
++// tests/vb-b3-timeline.test.mjs -- usability batch vb, track b3 (review finding p1-timeline-length): the Life timeline shows
++// its first six years that have a moment (and any later year with a warning), the rest one tap away as "N more years"
++// (rest(), docs/OPTIONAL.md R19); one filled button on every first view; the empty plan's first card is a headline and one
++// short sentence, the long one in "How this is worked out". Invented households only (qa/fixtures).
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { renderPage, textOf } from "../qa/fixtures/fake-dom.mjs";
++import { migrate, emptyPlan } from "../core/schema/migrate.js";
++import { openAll } from "../core/ui/more.js";
++import { compute } from "../modules/overview/timeline/compute.js";
++
++const T = "2026-11-26";
++const VIEW = new URL("../modules/overview/timeline/view.js", import.meta.url);
++const classes = (e) => String(e.getAttribute?.("class") ?? "").split(/\s+/);
++const filled = (root) => root.all().filter((e) => (e.tagName === "BUTTON" || (e.tagName === "A" && classes(e).includes("btn"))) && !e.disabled
++  && !["secondary", "danger", "link", "chip", "ghost"].some((c) => classes(e).includes(c)));
++const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
++const yearsIn = (ul) => ul ? ul.children.filter((li) => classes(li).includes("tl-year")) : [];
++const lists = (root) => {
++  const sec = root.all().find((e) => e.tagName === "SECTION" && textOf(e).startsWith("Year by year"));
++  const part = sec.all().find((e) => e.tagName === "DETAILS");
++  const shown = sec.all().find((e) => e.tagName === "UL" && classes(e).includes("tl") && !part?.all().includes(e));
++  return { sec, part, shown, hidden: part?.all().find((e) => e.tagName === "UL" && classes(e).includes("tl")) ?? null };
++};
++const chip = (root, label) => root.all().find((e) => e.tagName === "BUTTON" && classes(e).includes("chip") && textOf(e).startsWith(label));
++
++// the chip picked is a module-level memory: put "Everything" back before each drawing
++async function draw(plan) {
++  const r = await renderPage(VIEW, plan, T);
++  chip(r.root, "Everything")?.click();
++  return r;
++}
++
++test("one filled button on every first view: 'See your plan ›' under the tiles, 'Add the people in your household ›' on an empty plan", async () => {
++  for (const make of [familyPlan, renterDebtPlan, retiredCouplePlan]) {
++    const { root } = await draw(make(T));
++    const f = filled(root);
++    assert.equal(f.length, 1, make.name);
++    assert.equal(textOf(f[0]), "See your plan ›");
++    assert.equal(f[0].getAttribute("href"), "#/overview/plan");
++    // in the hero, after its tiles; none inside a part
++    const hero = root.all().find((e) => classes(e).includes("hero"));
++    assert.ok(hero.all().includes(f[0]));
++    assert.ok(!root.querySelectorAll("details").some((d) => d.all().includes(f[0])));
++  }
++  const { root } = await draw(emptyPlan());
++  const f = filled(root);
++  assert.equal(f.length, 1);
++  assert.equal(textOf(f[0]), "Add the people in your household ›");
++  assert.equal(f[0].getAttribute("href"), "#/household/people");
++});
++
++test("the empty plan: a headline that says what to do first, at most 25 words under it, the old sentence whole in 'How this is worked out'", async () => {
++  const { root } = await draw(emptyPlan());
++  const hero = root.all().find((e) => classes(e).includes("hero"));
++  assert.equal(textOf(hero.all().find((e) => e.tagName === "H1")), "Your timeline starts with your household");
++  const lede = textOf(hero.all().find((e) => classes(e).includes("lede")));
++  assert.equal(lede, "Add each person with a birth date, and this page lays out the years that change your money.");
++  assert.ok(words(textOf(hero)) - words("Your timeline starts with your household") <= 25);
++  const how = root.querySelectorAll("details").find((d) => d.dataset?.part === "how" || d.getAttribute("data-part") === "how");
++  assert.ok(how, "the 'how' part");
++  assert.match(textOf(how), /^How this is worked out/);
++  assert.match(textOf(how), /Every moment from today to the end of the plan that changes your money: retiring, Social Security, Medicare, the last mortgage payment, a child growing up, the year the savings could carry you\. It starts from the people in your household and their birthdays\./);
++  assert.ok(!hero.all().includes(how));
++});
++
++test("the family: six years and any later year with a warning shown, the rest in 'N more years'; nothing lost under Everything or Money", async () => {
++  const plan = familyPlan(T);
++  const d = compute(migrate(structuredClone(plan)), { today: T });
++  const r = await draw(plan);
++  for (const label of ["Everything", "Money"]) {
++    chip(r.root, label).click();
++    const topic = label === "Everything" ? "all" : "money";
++    const want = d.years.filter((y) => y.events.some((e) => topic === "all" || e.topic === topic || e.kind === "now"));
++    const { shown, part, hidden } = lists(r.root);
++    assert.ok(part, `${label}: a part`);
++    const n = yearsIn(shown).length, m = yearsIn(hidden).length;
++    assert.ok(n >= 6 && m >= 3, `${label}: ${n} shown, ${m} hidden`);
++    assert.equal(n + m, want.length, `${label}: shown + hidden = years with a moment`);
++    assert.equal(textOf(part.children[0]).replace(/\s*›$/, ""), `${m} more year${m === 1 ? "" : "s"}`);
++    // the years in order, each once
++    const got = [...yearsIn(shown), ...yearsIn(hidden)].map((li) => Number(textOf(li).slice(0, 4))).sort((a, b) => a - b);
++    assert.deepEqual(got, want.map((y) => y.year));
++  }
++  // the chip changes the lists
++  chip(r.root, "Everything").click();
++  const all = yearsIn(lists(r.root).hidden).length;
++  chip(r.root, "Money").click();
++  assert.notEqual(yearsIn(lists(r.root).hidden).length, all);
++  chip(r.root, "Everything").click();
++});
++
++test("R19: a year with a warning or a 'bad' card stays among the years shown, in its place", async () => {
++  const plan = familyPlan(T);
++  const d = compute(migrate(structuredClone(plan)), { today: T });
++  const warned = d.years.filter((y) => y.events.some((e) => e.tone === "warn" || e.tone === "bad")).map((y) => y.year);
++  assert.ok(warned.length);
++  const r = await draw(plan);
++  const shown = yearsIn(lists(r.root).shown).map((li) => Number(textOf(li).slice(0, 4)));
++  for (const y of warned) assert.ok(shown.includes(y), `${y} shown`);
++  assert.deepEqual(shown, [...shown].sort((a, b) => a - b));
++  const late = warned.find((y) => !d.years.filter((x) => x.events.length).slice(0, 6).some((x) => x.year === y));
++  assert.ok(late, "the family has a warned year after its sixth");
++});
++
++test("every moment's title is in the page's text once the part is open, for each household", async () => {
++  for (const make of [familyPlan, renterDebtPlan, retiredCouplePlan]) {
++    const plan = make(T);
++    const d = compute(migrate(structuredClone(plan)), { today: T });
++    const { root } = await draw(plan);
++    openAll(root);
++    const t = textOf(root);
++    for (const y of d.years) for (const e of y.events) assert.ok(t.includes(e.title), `${make.name}: ${e.title}`);
++  }
++});
++
++test("a short list folds nothing: the retired couple's four years all shown, no part", async () => {
++  const { root } = await draw(retiredCouplePlan(T));
++  const { shown, part } = lists(root);
++  assert.equal(part, undefined);
++  assert.equal(yearsIn(shown).length, 4);
++});
++
++test("across the cut: every 'N quiet years' line is true (no year with a moment in between) and 'retirement begins' is drawn once", async () => {
++  for (const make of [familyPlan, renterDebtPlan]) {
++    const plan = make(T);
++    const d = compute(migrate(structuredClone(plan)), { today: T });
++    const { root } = await draw(plan);
++    for (const label of ["Everything", "Money"]) {
++      chip(root, label)?.click();
++      const topic = label === "Everything" ? "all" : "money";
++      const busy = new Set(d.years.filter((y) => y.events.some((e) => topic === "all" || e.topic === topic || e.kind === "now")).map((y) => y.year));
++      const { shown, hidden } = lists(root);
++      for (const ul of [shown, hidden].filter(Boolean)) {
++        const kids = ul.children;
++        kids.forEach((li, j) => {
++          if (!classes(li).includes("tl-gap")) return;
++          const n = Number(textOf(li).match(/^(\d+) quiet year/)[1]);
++          const next = kids.slice(j + 1).find((x) => classes(x).includes("tl-year"));
++          const y = Number(textOf(next).slice(0, 4));
++          for (let q = y - n; q < y; q++) assert.ok(!busy.has(q), `${make.name} ${label}: ${q} is not quiet`);
++          assert.ok(busy.has(y - n - 1), `${make.name} ${label}: the year before the gap has a moment`);
++        });
++      }
++      const bands = [shown, hidden].filter(Boolean).flatMap((ul) => ul.children.filter((li) => classes(li).includes("tl-era")));
++      assert.ok(bands.length <= 1, `${make.name} ${label}: ${bands.length} bands`);
++    }
++    chip(root, "Everything").click();
++  }
++});
+-- 
+2.43.0
+

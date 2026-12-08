@@ -1,0 +1,92 @@
+From 7fe5120 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 03:51:04 +0000
+Subject: [PATCH 2/2] Risk: the no-holdings note says "a typical mix" when the
+ headline does
+
+Under "A typical mix (70% stocks)" the note still read "the figures use your
+plan's mix (the stock share set on the Will the money last? page)". It now
+reads "No holdings yet: the figures use a typical mix and the balances of
+your investment accounts." A changed share keeps the old words. Words only
+(noteWords in view.js); compute's text is unchanged.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                       | 1 +
+ modules/investments/risk/view.js   | 7 ++++++-
+ tests/first-view.known.json        | 2 +-
+ tests/vb-b1-backtest-risk.test.mjs | 6 ++++++
+ 4 files changed, 14 insertions(+), 2 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c450b0f..19cca65 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Risk: with no holdings, the note under the first card says "a typical mix" when the headline does (it said "your plan's mix" one line below "A typical mix").
+ - [design:claude-b] Backtest and Risk call a mix nobody chose "typical" and show one filled step (review p6-backtest-headline, p6-redesign-backtest, p6-risk-empty-confident, p6-unknown-class-hidden; j72, j89, j91, S17, S18, S19): under Backtest's sentence the invented family reads "Not adjusted for rising prices; the past is no forecast. Your plan's mix is a typical 70% in stocks until you set your own." over a filled "Set the mix you aim for ›" (with a target or holdings, a filled "How rough is the ride? ›"), the picture's low point reads "lowest, 1932", "Log scale, so equal slopes are equal growth rates." opens "9 more numbers", and "More on this" asks "Is my mix right?"; Risk reads "A typical mix (70% stocks): a bad year is the kind that comes about one year in six; ..." with a filled "Set the mix you aim for ›" ("Change the mix you aim for ›" with a target; "Add an investment account ›" or "Type your first fund ›" with no money), "How this is worked out" first says a bad year is a fall as big as the usual swing (13%), about one year in six, while any loss comes about one year in four, holdings with no kind say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with "Pick a kind for ACME ›", and "More on this" asks "How did this mix do in the past?" and "What if a crash comes as I retire?".
+ - [design:claude-b] Plan health score and How am I doing? say what their numbers mean and where to go (review p1-health-points, p1-benchmarks-mixed; S17, S18): the invented family's score reads "Good: 76 out of 100" with the ring beside 'You can gain the most points in "Emergency fund" and "Protection".' and a filled "Open Emergency fund ›" (Ruth and Sam: "Open Social Security ›"), under "Where you can gain points" each row is numbered 1, 2 with "13 points to gain" or "not scored yet" under its title (it showed "+13"), and the page ends with "More on this" (Needs attention, What to do with spare money); How am I doing? reads "Ahead on 3 of 6" / "Behind on 1; behind the rule of thumb on 2, but your own plan lasts. A compass, not a grade." with What to do with spare money's own filled button ("Open Emergency fund ›"; "See your plan ›" when it has no step), its grey pill reads "behind, plan lasts", the rows lose the tail that repeated it, the no-pay row reads "This compares savings with pay, and the Income page has no pay now.", "More on this" asks "Will the money last?", and with no birth date it reads "First, your birth date".
+ - [design:claude-b] Account detail, Asset register and Debts give one answer and one action (review p3-accounts-first, p3-empty-pages-heading-sentence, p3-assets-register, p3-liabilities-stats): Account detail's one filled button is "Update this balance on Net worth" under the balance ("Add this balance" is outlined), and with no account it reads "No account to show yet" / "Add your first account on Net worth; this page then shows its balance over time, what goes in and out, and your notes."; Asset register says "No home insurance on file for House." once, in "Worth a look" (the row's "No policy on file" pill and the "Your belongings / None listed" tile went), and when empty reads "Nothing listed yet" / "List your home, your car and the things in your home; if there is ever a fire or a break-in, this list is what your insurer will ask for." over a shut "How this is worked out"; Debts for the invented family reads "$285,600 You owe" and "You pay $2,790 a month, $1,577 of it interest." with "Paying each month", "Interest each month" and "20% Income going to debts" (was "Debt payments vs income") under "3 more numbers", while a share above its line (the renter's 21%, over the 20% guideline) stays in sight.
+diff --git a/modules/investments/risk/view.js b/modules/investments/risk/view.js
+index dce4033..b824c53 100644
+--- a/modules/investments/risk/view.js
++++ b/modules/investments/risk/view.js
+@@ -92,6 +92,11 @@ export function heroMix(d, plan) {
+   const m = d.main;
+   return m.label === "Your plan's mix" && d.targetSource !== "own" && planIsTypical(plan) ? { ...m, label: "A typical mix" } : m;
+ }
++/** noteWords(n, d, plan) -> a note as shown: while the headline says "A typical mix", the no-holdings note says it too
++ *  (it used to say "your plan's mix" one line under "A typical mix"). Words only; compute's own text is unchanged. */
++export function noteWords(n, d, plan) {
++  return heroMix(d, plan).label === "A typical mix" ? n.replace("your plan's mix (the stock share set on the Will the money last? page)", "a typical mix") : n;
++}
+ /** heroAct(d, plan) -> { href, label }: the one filled button in the first card (S18): with money, set (or change) the
+  *  mix you aim for; with none, the first step of every investment page (holdings/first.js). */
+ export function heroAct(d, plan) {
+@@ -155,7 +160,7 @@ export function render(root, ctx) {
+     const go = unsortedGo(unsorted);
+     root.append(ui.notice("info", [ui.h("span", {}, `${unsortedSentence(unsorted, unknownRow.value, money)} `), ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]));
+   }
+-  for (const n of d.notes) root.append(ui.notice(n.includes("Retirement is") ? "warn" : "info", n));
++  for (const n of d.notes) root.append(ui.notice(n.includes("Retirement is") ? "warn" : "info", noteWords(n, d, plan)));
+   root.append(ui.card(null, ui.row(
+     ui.stat("Average year", fmt.pct(m.mean, 1), "since 1871, before fees"),
+     ui.stat("Ups and downs", fmt.pct(m.stdev, 0), "typical swing in a year"),
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index c080979..63cf8a5 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -44,7 +44,7 @@
+   "investments/backtest": {"plan":{"words":170,"figs":12},"empty":{"words":140,"figs":8}},
+   "investments/glide-path": {"empty":{"words":110,"figs":2}},
+   "investments/limits": {"plan":{"words":280,"figs":23},"checks":{"S17":6,"S18":2}},
+-  "investments/risk": {"plan":{"words":170},"empty":{"words":160,"figs":5,"tiles":3}},
++  "investments/risk": {"empty":{"words":150,"figs":5,"tiles":3}},
+   "overview/alerts": {"plan":{"words":270}},
+   "overview/benchmarks": {"plan":{"words":210,"figs":15}},
+   "overview/dashboard": {"plan":{"figs":10}},
+diff --git a/tests/vb-b1-backtest-risk.test.mjs b/tests/vb-b1-backtest-risk.test.mjs
+index 0a298d4..263144a 100644
+--- a/tests/vb-b1-backtest-risk.test.mjs
++++ b/tests/vb-b1-backtest-risk.test.mjs
+@@ -95,6 +95,12 @@ test("(b) Risk says \"A typical mix\" only while the plan's share is the usual o
+   const d = riskCompute(migrate(familyPlan(T)), { today: T });
+   assert.equal(RK.heroMix(d, migrate(familyPlan(T))).label, "A typical mix");
+   assert.equal(d.main.label, "Your plan's mix", "compute's own label is unchanged");
++  // the note under the first card says the same (it said "your plan's mix" one line under "A typical mix")
++  const note = d.notes.find((n) => n.startsWith("No holdings yet"));
++  assert.equal(RK.noteWords(note, d, migrate(familyPlan(T))), "No holdings yet: the figures use a typical mix and the balances of your investment accounts.");
++  assert.match(textOf(F.root), /No holdings yet: the figures use a typical mix and the balances/);
++  const d60 = riskCompute(migrate(p), { today: T });
++  assert.match(RK.noteWords(d60.notes.find((n) => n.startsWith("No holdings yet")), d60, migrate(p)), /use your plan's mix \(the stock share set on the Will the money last\? page\)/);
+ });
+ 
+ test("(b) Risk's \"How this is worked out\" first tells the headline's bad year from a losing year", () => {
+-- 
+2.43.0
+

@@ -9,7 +9,25 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-08 03:10 UTC (newest)**
+**Update 2026-12-08 04:05 UTC (newest)**
+
+- Batch vb is BUILT and LANDING (background, started 03:57 UTC Tue 8 Dec): 4 commits picked cleanly onto bc4cedb
+  (b1 6f69a3b + 7fe5120 (mine: Risk's no-holdings note says "a typical mix" when the headline does); b2 2fedb52;
+  b3 220075f). All three were checked ready and passed `cross-test.sh`. Notes script `$SP/land-vb-note.py` (dry-run OK).
+  Logs: `$SP/land-vb-run.log` (done = "LANDING-EXIT 0" and "END main=<hash>" in `$SP/land-mix-b1-b2-b3.log`).
+  If it was cut off after the picks: in `$SP/land` (clean, 4 commits ahead of bc4cedb) run
+  `RESUME=1 bash $SP/land-track.sh mix b1,b2,b3 $SP/land-vb-note.py "Usability review, batch vb: Backtest, Risk, Stress
+  tests, What matters most, Export and Life timeline"` in the background; if only main is behind, `bash $SP/land-main.sh`.
+  After it is live: remove `$SP/uxb/vb/b?/wt` and `/tmp/planner-main-gate-*`.
+- With vb, all 63 planned jobs of round 3 are built. PLANNING the last two groups now (workflow wkv65u8vx, run
+  wf_73c1b149-4e7: `ux-plan-r3.js` with `only: ["find","sys"]`; planners read `$SP/uxr/app2` at bc4cedb). When it is
+  back: `python3 $SP/uxb/plan4/add.py <output file> E` adds its jobs to `$SP/uxb/plan/plan4.json` (j161 on) and writes
+  `$SP/uxb/plan4/notes-E.json` (owner items, later); then a wave as usual (batch vc, ports 11600 on).
+- Usage at 03:50 UTC Tue 8 Dec: week 92%, five-hour 64% (the window resets 04:30 UTC). The three vb jobs cost about one
+  weekly point together. Stop starting jobs at 95 (the pipeline page still has to be refreshed every 6 hours until the
+  week resets Sun 13 Dec 08:00 UTC); at 98 the final hand-over, the pipeline page and the restart prompt.
+
+**Update 2026-12-08 03:10 UTC**
 
 - Batch va is LIVE: main = branch = 3b1df9159e8c (pushed and the live site checked at 9:01 PM CST Mon 7 Dec; 193,780
   tests, fail 0; 169 pages opened). 13 commits plus the notes commit: a1 to a9 as listed in the block below, plus a9

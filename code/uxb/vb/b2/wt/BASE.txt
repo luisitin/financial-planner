@@ -1,6 +1,7 @@
 worktree: $SP/uxb/vb/b2/wt
 base (a commit on the shared branch): 3b1df91
-head when packaged: 3b1df91
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 2 (uncommitted.diff, on top, git apply --index)
-tree: 15f1-8f79-9b35-8554-be3d-6345-923b-2b33-d2ac-ee56
+head when packaged: 2fedb52
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: d6cd-f985-3910-e063-4dc1-acc9-17f7-2ae7-45fc-1260
+  2fedb52 Stress tests, What matters most and Export answer in their first card

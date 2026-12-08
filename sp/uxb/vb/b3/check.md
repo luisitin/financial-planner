@@ -1,0 +1,4 @@
+# check: vb/b3 p1-timeline-length, commit 220075f
+Closed. Family 390px: 2759 px (was ~6900), one filled button "See your plan ›", 7 years shown (2038 kept: warning), "15 more years"; opened lists the rest; Money chip redraws (7 more years); gaps/band true. renter 6+4 more, retired couple no fold, empty plan 17-word lede + one filled button + "How this is worked out". 320px/dark: no horizontal overflow. Diff only allowed files; known.json one entry removed; compute.js untouched; no digest touched; trailers OK; one CHANGELOG line; design-log true.
+Tests: 962 pass, 0 fail, 1 skipped, 12 todo (other builders' wording); check OK; leak-guard OK.
+Minor: frame's "Next in Overview" row still shows beside the new button (known, frame.js not editable). Reload in sandbox lost the pretend plan (harness behavior, not the change).
