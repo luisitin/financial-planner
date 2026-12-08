@@ -124,5 +124,7 @@ Review p13-diag-duplicates, p13-settings-connection-vs-diagnostics, p13-hero-ans
   "See your plan ›" (`#/overview/plan`) sits under the summary. The empty plan keeps its "Add the people".
 - The AI helper row reads `ai.settings()` first: one nobody set up (`source` "defaults") that does not answer is a grey
   pill with the same words; amber only when this device or the computer's settings name one ("device", "properties").
+  With the computer connected its built-in default reaches `ai.settings()` as "properties" too, so the pill stays amber
+  there even when nobody wrote a setting; telling the two apart needs `core/ai.js` or the server to say so (later).
 - Settings' folded "PC connection" now reads the same `api.ready()` as "The PC" here, with the same words.
 Tests: `module.test.mjs` (the headline), `tests/vc-c5-pc-status.test.mjs`.
