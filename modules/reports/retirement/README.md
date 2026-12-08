@@ -88,3 +88,17 @@ when it can't say, the outlined "Add what you own ›" beside it (moved here fro
 is removed). The sheet keeps its opening paragraph and every section for paper; on screen that paragraph is hidden. Not
 ready: the shared needs block (needs.js `needsFirst`: "This page needs 3 things first", one button, the checklist); a gate
 it does not know keeps the list and "Check Will the money last? ›".
+
+## Sentences that read true (usability review 2026-11-26, p12-11, j3-19; tests `tests/va-a9-reports-true.test.mjs`)
+- `survivorWords(survivorMonthly, names, money)`: Social Security's `survivorMonthly` is keyed by the one who survives. Equal
+  amounts: "If either of you dies, the other keeps $3,040 a month."; different: "If Lee dies, Pat keeps $X a month; if Pat dies,
+  Lee keeps $Y a month." (it read "$3,040 a month (Pat) or $3,040 a month (Lee)"). No figure: no line.
+- The list is "The plan by year" (it holds the first year and the year spending starts as well as every fifth, so not "every 5
+  years"); columns "Coming in" (was Income) and "Spent, with health insurance" (cash-flow's spending includes health insurance); one line
+  under it, `YEARS_NOTE`, says which years and what "Coming in" counts. That sentence was checked against cash-flow's
+  `rows[].in.lines` for patLee, the family and the retired couple: Social Security, a pension, a rental, and the pay of someone
+  who works past the year spending starts (patLee's Lee); pay that stops then is not a line.
+- The short version's chance line: "The money lasts in 93% of 1,000 pretend futures; the middle one leaves about $1,008,000."
+  (`chanceLine`, the last band's middle figure in today's dollars, the one the band chart draws), so the head's expected-returns
+  "leaves about $1,128,000" and the middle future's figure are told apart. A middle future that runs out says so. The head is
+  unchanged.

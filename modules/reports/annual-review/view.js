@@ -61,7 +61,8 @@ export function reviewAnswer(d, { money, pct, longDate }) {
   const all = [
     [1, used !== "money" && m ? `${money(m.in)} came in and ${money(m.out)} went out${kept ? `; ${pct(m.rate)} of it was kept` : ""}.` : null],
     [5, used === "money" && nw ? `${nw.last.netWorth >= 0 ? `Your net worth ${nw.last.live ? "today is" : `on ${longDate(nw.last.date)} was`} ${money(nw.last.netWorth)}` : `You owe ${money(-nw.last.netWorth)} more than you own ${at(nw.last)}`}.` : null],
-    [2, `${n} of ${monthsIn} ${monthsIn === 1 ? "month" : "months"} checked in on${n ? "" : " yet"}.`],
+    // (p12-09: "0 of 12 months checked in on yet." read as a failure; none yet says the way on)
+    [2, n ? `${n} of ${monthsIn} ${monthsIn === 1 ? "month" : "months"} checked in on.` : "No month checked in on yet: the Monthly check-in takes ten minutes."],
     [4, goalLine],
     [3, healthWords(d.health)],
     [6, !nw || nw.change === null ? "Save your totals each month on Net worth and next year's review shows the change." : null],
@@ -146,9 +147,11 @@ export function render(page, ctx) {
     else missing.push("months you checked in on (the Monthly check-in page walks through one in ten minutes)");
     if (d.goals.reached.length || d.goals.open.length) sheet.append(section(ui, "Goals", list(ui, d.goals.reached.length ? [`Reached: ${d.goals.reached.join(", ")}.`, d.goals.open.length ? `Still open: ${d.goals.open.map((g) => `${g.name} (${g.status})`).join(", ")}.` : null] : [`Still open: ${d.goals.open.map((g) => `${g.name} (${g.status})`).join(", ")}.`, "None reached yet."])));
     else missing.push("goals");
-    if (d.ahead.moments.length || d.ahead.steps.length) sheet.append(section(ui, `What ${d.ahead.year} holds`,
+    // a Plan health part not scored yet is a wait note, not a step (p12-09: "Protection. Scored as soon as the retirement part above is.")
+    const steps = d.ahead.steps.filter((s) => !s.wait);
+    if (d.ahead.moments.length || steps.length) sheet.append(section(ui, `What ${d.ahead.year} holds`,
       d.ahead.moments.length ? rtable(ui, [{ label: "When", get: (e) => (e.date ? new Date(Number(e.date.slice(0, 4)), Number(e.date.slice(5, 7)) - 1, 1).toLocaleDateString("en-US", { month: "short" }) : "") }, { label: "", get: (e) => `${e.icon} ${e.title}` }], d.ahead.moments) : null,
-      d.ahead.steps.length ? ui.h("ol", { class: "rp-list" }, d.ahead.steps.map((s) => ui.h("li", {}, ui.h("b", {}, `${s.title}. `), s.detail))) : null));
+      steps.length ? ui.h("ol", { class: "rp-list" }, steps.map((s) => ui.h("li", {}, ui.h("b", {}, `${s.title}. `), s.detail))) : null));
     else missing.push("next year's moments");
     if (missing.length) sheet.append(ui.h("p", { class: "rp-sub" }, `Not in this review yet: ${missing.length > 1 ? `${missing.slice(0, -1).join(", ")} and ${missing[missing.length - 1]}` : missing[0]}.`));
     if (d.ours) sheet.append(guessFoot(ui));

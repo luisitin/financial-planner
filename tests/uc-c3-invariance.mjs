@@ -29,12 +29,13 @@ export async function digests(root) {
   // (ud/d1, 2026-11-26 and its fix round: the renamed required withdrawal step, the debt guide's first step on Debts and the health
   // score's name for What to do with spare money read in new words; tests/ud-d1-words-back.mjs puts them back before the digest)
   const { d1WordsBack } = await import("./ud-d1-words-back.mjs");
+  const { a9Back } = await import("./va-a9-words-back.mjs");   // (va/a9: the steps' `wait` added on purpose; taken back out)
   const dig = (v) => crypto.createHash("sha256").update(JSON.stringify(d1WordsBack(v)) ?? "undefined").digest("base64url").slice(0, 22);
   const run = (f) => { try { return f(); } catch (e) { return { threw: String(e.message) }; } };
   const out = {};
   for (const [name, mk] of plans) {
     const h = run(() => { const d = health(migrate(mk()), { today: T }); if (d && typeof d === "object") delete d.notYet; return d; });
-    const a = run(() => { const d = annual(migrate(mk()), { today: T, year: 2026 }); if (d?.health) delete d.health.notYet; return d; });
+    const a = run(() => { const d = a9Back("reports/annual-review", annual(migrate(mk()), { today: T, year: 2026 })); if (d?.health) delete d.health.notYet; return d; });
     const s = run(() => { const d = summary(migrate(mk()), { today: T }); if (d?.health) delete d.health.notYet; return d; });
     out[name] = { health: dig(h), annual: dig(a), summary: dig(s) };
   }

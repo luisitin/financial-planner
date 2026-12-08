@@ -15,6 +15,7 @@
 //     above)" while the retirement part was scored without it, else "add a Social Security figure for every adult"; "add a birth
 //     date for every adult");
 //   - `askedIn` (new: the part whose ask these points wait on) is taken out.
+import { a9StepsBack } from "./va-a9-words-back.mjs";   // (va/a9: the Annual review's steps gained `wait` on purpose; taken back out)
 import { lastsWithoutSs, retirementGap } from "../modules/overview/setup/compute.js";
 import { ssOnIncome } from "../modules/retirement/projection/compute.js";
 
@@ -75,7 +76,7 @@ export function healthBack(d, plan, today) {
 /** A list of steps quoting the score's fixes ({ title, detail }: Plan summary's next steps, the yearly review's), as then. */
 export function stepsBack(steps, plan, today) {
   if (!Array.isArray(steps)) return steps;
-  return steps.map((s) => {
+  return a9StepsBack(steps).map((s) => {
     if (!s || typeof s.detail !== "string") return s;
     if (UNLOCK.test(s.detail)) return { ...s, detail: s.detail.replace(UNLOCK, "") };
     if (ASK.test(s.detail)) return { ...s, detail: askBack(plan) };

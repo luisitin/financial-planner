@@ -3,6 +3,7 @@
 import { reportFrame, printSheet, figs, rtable, section, list, settleReport } from "../report-kit.js";
 import { ratePct } from "../../taxes/federal/compute.js";
 import { isYou, nameOf, NameOf } from "../../../core/words.js";
+import { unknownWords } from "../../retirement/projection/compute.js";
 
 // the answer on top (usability review 2026-11-26, p12-04): one line, the year's tax and what comes back or is owed, a short
 // version, then printing. Screen only: the printed sheet keeps its opening paragraph, which the answer repeats on screen, so
@@ -22,7 +23,7 @@ export function nextWhy(x, careMoves = false) {
 }
 
 /** A tax walk's label in plain words: the tax forms' "Adjusted gross income" reads "Income after adjustments" (p12-17). */
-export const STEP_WORDS = { "Adjusted gross income": ["Income after adjustments", "what the tax forms call adjusted gross income: your income after the adjustments above"] };
+export const STEP_WORDS = { "Adjusted gross income": ["Income after adjustments", "what the tax forms call adjusted gross income"] };
 
 /**
  * taxAnswer(d, { money, pct, ratePct }) -> { head, lines }: the report's answer from its own compute (`d`, ready): `head` the
@@ -121,7 +122,7 @@ export function render(page, ctx) {
       ? section(ui, "The rates", d.partners ? null : figs(ui, head),
         rtable(ui, [{ label: "", get: ([label]) => ui.h("b", {}, label) }, ...sepRets.map((x) => ({ label: Theirs(x), num: true, get: ([, f]) => f(x) }))], perReturn))
       : section(ui, "The rates",
-        figs(ui, [...head, ["The next dollar", pct(t.nextDollar ?? t.marginal, 0)], ["Your bracket", pct(t.bracketRate, 0)], Number.isFinite(t.roomInBracket) ? ["Room left in it", big(t.roomInBracket)] : null]),
+        figs(ui, [...head, ["The next dollar", pct(t.nextDollar ?? t.marginal, 0)], pct(t.bracketRate, 0) !== pct(t.nextDollar ?? t.marginal, 0) ? ["Your bracket", pct(t.bracketRate, 0)] : null, Number.isFinite(t.roomInBracket) ? ["Room left in it", big(t.roomInBracket)] : null]),
         why ? ui.h("p", { class: "rp-sub" }, `The next dollar costs ${why}.`) : null));
     const ladderTable = (rows, mine) => rtable(ui, [{ label: "Rate", get: (l) => ui.h("span", { class: l.current ? "rp-ok" : null }, pct(l.rate, 0)) }, { label: "Taxable income", get: (l) => (Number.isFinite(l.to) ? `${money(l.from)} to ${money(l.to)}` : `over ${money(l.from)}`) }, { label: mine, num: true, get: (l) => (l.filled > 0 ? money(l.filled) : "-") }, { label: "Tax", num: true, get: (l) => (l.tax > 0 ? money(l.tax) : "-") }], rows);
     sheet.append(sepRets
@@ -165,6 +166,8 @@ export function render(page, ctx) {
     // so the section says why instead of reading r.peak (Review 2026-11-06: 17 qa households never finished)
     if (r.ready && !(r.years > 0)) sheet.append(section(ui, "Tax in retirement",
       ui.h("p", {}, `There are no retirement years to tax: ${r.noYears?.why ?? "the plan has no years after work stops"}. Check ${r.noYears?.check ?? 'the retirement age and "Plan to age"'} on the People page.`)));
+    // nothing saved for retirement: the shared "we can't say yet" and nothing else, never "$0 of federal tax" (p12-13)
+    else if (r.ready && r.unknown) sheet.append(section(ui, "Tax in retirement", ui.h("p", {}, unknownWords(r.unknown, "its tax in retirement"))));
     else if (r.ready) sheet.append(section(ui, "Tax in retirement",
       ui.h("p", {}, `Over ${r.years === 1 ? "1 retirement year" : `${r.years} retirement years`} the plan pays about ${big(r.total)} of federal tax in today's dollars${r.years === 1 ? "" : `, ${big(r.average)} a year on average`}${r.peak && r.years > 1 ? `; the most in ${r.peak.year} (${big(r.peak.taxes)}${r.peak.why ? `, ${r.peak.why}` : ""})` : ""}.${r.bracketsOn ? "" : ` The plan itself uses a flat rate (which would charge ${big(r.flatTaxes)}); these figures run the same years through the real brackets.`}`),
       rtable(ui, [{ label: "Bracket", get: (b) => pct(b.rate, 0) }, { label: "Years in it", num: true, get: (b) => String(b.years) }], r.byBracket)));

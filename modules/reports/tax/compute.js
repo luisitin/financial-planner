@@ -23,7 +23,8 @@ import { compute as computeTaxProjection } from "../../taxes/projection/compute.
  *   ladder: [{ rate, from, to, filled, tax, current }],
  *   paying: { verdict, balance, withheld, estimatesPaid, needsEstimates, nextDue (the next quarter not yet past), overdue (past quarters not paid), penaltyRisk } ,
  *   gains: { hasSales, taxOnGains, zeroRoom, netLoss, carryForward } , hsa: { taxSaved, room, limit } | null,
- *   retirement: { ready, years, total, average, peak (null with no retirement year), byBracket, firstZero, flatTaxes, bracketsOn, noYears (why there is no retirement year, or null) }
+ *   retirement: { ready, years, total, average, peak (null with no retirement year), byBracket, firstZero, flatTaxes, bracketsOn, noYears (why there is no retirement year, or null),
+ *     unknown? (Tax projection's: nothing saved for retirement and nothing going in, { nothingSaved }; absent otherwise) }
  * }
  */
 export function compute(plan, params = {}) {
@@ -91,7 +92,10 @@ export function compute(plan, params = {}) {
     hsa: hs.hasHsa ? { taxSaved: hs.hsa.savedTotal, room: hs.hsa.room, limit: hs.hsa.limit } : null,
     // no retirement year inside the plan: peak is null and `noYears` says why (Review 2026-11-06: the view read r.peak.year
     // and never finished for 17 qa households)
-    retirement: tp.ready ? { ready: true, years: tp.rows.length, total: tp.totals.taxes, average: tp.average, peak: tp.peak, byBracket: tp.byBracket, firstZero: tp.firstZero, flatTaxes: tp.flatTaxes, bracketsOn: tp.bracketsOn, noYears: tp.noYears ?? null }
+    retirement: tp.ready ? { ready: true, years: tp.rows.length, total: tp.totals.taxes, average: tp.average, peak: tp.peak, byBracket: tp.byBracket, firstZero: tp.firstZero, flatTaxes: tp.flatTaxes, bracketsOn: tp.bracketsOn, noYears: tp.noYears ?? null,
+      // nothing saved for retirement and nothing going in: Tax projection's own "we can't say yet" (p12-13: "$0 of federal tax"
+      // for a plan that does not last); absent for every other plan
+      ...(tp.unknown ? { unknown: tp.unknown } : {}) }
       // everyone past the plan's end age: the projection has no year to run (round 7), and the report still says why
       : tp.noYears ? { ready: true, years: 0, total: 0, average: 0, peak: null, byBracket: [], firstZero: null, flatTaxes: 0, bracketsOn: (plan.retirement?.taxMode ?? "flat") === "brackets", noYears: tp.noYears } : { ready: false },
   };

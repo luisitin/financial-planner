@@ -109,3 +109,13 @@ Monthly check-in page walks through one in ten minutes), goals and next year's m
 open ones and then "None reached yet." With no total saved this year the opening says "No totals were saved on Net worth this
 year: save one each month and next year's review will show the change."
 Tests: `module.test.mjs` "the answer" and "opening a year writes nothing", `tests/up-p1-reports-statements-review.test.mjs`.
+
+## No wait notes as steps, a months line that is a way on (usability review 2026-11-26, p12-09; tests `tests/va-a9-reports-true.test.mjs`)
+- compute: a next step taken from a Plan health part not scored yet (`share === null` or status "unknown") carries `wait: true`
+  (an addition; the step list is otherwise as before). Its detail is a wait note ("Scored as soon as the retirement part above
+  is."), so the sheet's "What N holds" leaves `wait` steps out; with nothing left and no moments the section is not drawn and
+  "next year's moments" is named in "Not in this review yet".
+- The answer's months line: none yet reads "No month checked in on yet: the Monthly check-in takes ten minutes." (it read "0 of 12
+  months checked in on yet."); otherwise "3 of 11 months checked in on.". The sheet's "N of M months were reviewed" stays.
+- Older digests take `wait` back out with `tests/va-a9-words-back.mjs` (`a9Back`, and `a9StepsBack` inside
+  `tests/health-score-words.mjs` `stepsBack`).

@@ -31,7 +31,7 @@ export const defaultYear = (today) => (Number(today.slice(5, 7)) <= 2 ? Number(t
  *     all), 2026-11-02; `gaps`: the income statement's `missing` reasons for the
  *     year's months, grouped: the days an account's files miss, which the totals leave out (re-check 2026-11-02)),
  *   goals: { reached: [names], open: [{ name, status }] }, health: { score, band, notYet? ("spending" | "parts": Plan health shows no score yet, and why) } | null,
- *   ahead: { year, moments: [{ date, title, icon }], steps: [{ title, detail }] },
+ *   ahead: { year, moments: [{ date, title, icon }], steps: [{ title, detail, wait? (a Plan health part not scored yet: its detail is a wait note, not a step) }] },
  *   path?: { at, years, now, expected, ahead, side, monthly, months } (gap #35, balance/net-worth/path.js `against`: today's savings
  *     against the path a plan kept at least six months ago drew; only for the year a review of today is about, and the key is
  *     absent when there is nothing to say, so a plan with no kept path gives the output of before)
@@ -87,7 +87,9 @@ export function compute(plan, params = {}) {
   const nb = computeNext(plan, { today });
   const steps = [];
   if (nb.ready && nb.next) steps.push({ title: nb.next.title, detail: nb.next.detail });
-  for (const g of h.ready ? h.gains : []) if (g.fix && steps.length < 4) steps.push({ title: g.title, detail: g.fix });
+  // a part not scored yet carries a wait note as its fix ("Scored as soon as the retirement part above is."): marked `wait`, so the
+  // review leaves it out of what next year holds (p12-09); the step itself stays, as before
+  for (const g of h.ready ? h.gains : []) if (g.fix && steps.length < 4) steps.push({ title: g.title, detail: g.fix, ...(g.share === null || g.status === "unknown" ? { wait: true } : {}) });
   const nextYear = year + 1;
   const path = partial || year === defaultYear(today) ? against(plan, today) : null;
   return {

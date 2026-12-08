@@ -98,10 +98,11 @@ test("reviewAnswer: the year's net worth, else what was kept, else the net worth
   const a = reviewAnswer(f, { money, pct, longDate });
   assert.equal(a.head, `Your net worth is up ${money(f.netWorth.change)} since ${longDate(f.netWorth.first.date)}, to ${money(f.netWorth.last.netWorth)}`);
   assert.equal(a.head, "Your net worth is up $30,100 since January 1, 2026, to $287,100");
-  assert.deepEqual(a.lines, ["0 of 11 months checked in on yet.", "4 goals still open, none reached yet.", "The plan's health today: 76 out of 100 (good)."]);
+  // (va/a9, p12-09: no month checked in on reads as the way on, not "0 of 11 ... yet")
+  assert.deepEqual(a.lines, ["No month checked in on yet: the Monthly check-in takes ten minutes.", "4 goals still open, none reached yet.", "The plan's health today: 76 out of 100 (good)."]);
   const r = reviewAnswer(arCompute(PLANS.renterDebt(), { today: T }), { money, pct, longDate });
   assert.equal(r.head, "You owe $10,800 more than you own today");
-  assert.deepEqual(r.lines, ["0 of 11 months checked in on yet.", "1 goal still open, none reached yet.", "The plan's health score: not yet (two of its parts cannot be worked out yet).", "Save your totals each month on Net worth and next year's review shows the change."]);
+  assert.deepEqual(r.lines, ["No month checked in on yet: the Monthly check-in takes ten minutes.", "1 goal still open, none reached yet.", "The plan's health score: not yet (two of its parts cannot be worked out yet).", "Save your totals each month on Net worth and next year's review shows the change."]);
   const rc = reviewAnswer(arCompute(PLANS.retiredCouple(), { today: T }), { money, pct, longDate });
   assert.equal(rc.head, "Your net worth today is $1,063,000");
   assert.ok(!rc.lines.some((l) => /goal/.test(l)), "no goals in the plan: no goal line");
@@ -110,7 +111,7 @@ test("reviewAnswer: the year's net worth, else what was kept, else the net worth
   assert.equal(y.netWorth, null); assert.equal(y.money, null);
   const ya = reviewAnswer(y, { money, pct, longDate });
   assert.equal(ya.head, "Nothing from 2025 is in the plan yet");
-  assert.ok(ya.lines.includes("0 of 12 months checked in on yet.") && ya.lines.length <= 4);
+  assert.ok(ya.lines.includes("No month checked in on yet: the Monthly check-in takes ten minutes.") && ya.lines.length <= 4);
   // the bank files: the net worth heads, the money is a line
   const cg = arCompute(cardGapPlan("2026-11-02"), { today: "2026-11-02", year: 2026 });
   const ca = reviewAnswer(cg, { money, pct, longDate });

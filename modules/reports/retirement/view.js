@@ -36,12 +36,42 @@ export function retireAnswer(d, { money, big, pct }) {
   const lines = [
     p.retireYear ? `Spending years start in ${p.retireYear}, at ${money(p.spendingMonthly)} a month.` : `The plan spends ${money(p.spendingMonthly)} a month.`,
     d.unknown ? unknownParts(d.unknown, UNKNOWN_WHAT).sentence : null,
-    d.chance && !d.unknown ? `In ${pct(d.chance.rate)} of ${d.chance.paths.toLocaleString("en-US")} pretend futures the money lasts.` : null,
+    // the chance line names the middle pretend future's end, so it sits beside the head's expected-returns figure with a word
+    // for why the two differ (review j3-19: "leaves about $1,128,000" beside a "Typical amount left" of $1,008,000)
+    d.chance && !d.unknown ? chanceLine(d.chance, { big, pct }) : null,
     d.history && d.chance && !d.unknown ? `Replayed through history since ${d.history.from}, it lasts in ${pct(d.history.rate)} of ${d.history.windows} starting years.` : null,
     p.coverage !== null ? `Social Security and pensions cover ${pct(p.coverage)} of the first retirement year's spending.` : null,
   ].filter(Boolean);
   return { head, lines };
 }
+
+/** The short version's chance line: how often the money lasts, and what the middle pretend future leaves at the end (the last
+ * band's middle figure, today's dollars, the one the band chart draws). Under 20 words. */
+export function chanceLine(chance, { big, pct }) {
+  const mid = chance.bands?.length ? chance.bands[chance.bands.length - 1].p50 : null;
+  const lead = `The money lasts in ${pct(chance.rate)} of ${chance.paths.toLocaleString("en-US")} pretend futures`;
+  if (mid === null || !Number.isFinite(mid)) return `${lead}.`;
+  return mid >= 500 ? `${lead}; the middle one leaves about ${big(mid)}.` : `${lead}; in the middle one it runs out.`;
+}
+
+/**
+ * survivorWords(survivorMonthly, names, money) -> the Social Security a widow or widower keeps, in one sentence, or null.
+ * survivorMonthly is keyed by the one who SURVIVES (social-security couple()): equal amounts read "If either of you dies, the
+ * other keeps $X a month."; different ones name who dies and who keeps what (p12-11: "$3,040 a month (Pat) or $3,040 a month (Lee)").
+ */
+export function survivorWords(survivorMonthly, names, money) {
+  const e = Object.entries(survivorMonthly ?? {}).filter(([, v]) => Number.isFinite(Number(v)));
+  if (!e.length) return null;
+  const nm = (id) => (names?.[id] ? nameIn(names[id]) : "the other");
+  const s3 = (id, verb) => `${nm(id)} ${nm(id) === "you" ? verb : `${verb}s`}`;   // "you keep", "Lee keeps"
+  if (e.length === 1) { const [id, v] = e[0]; return `If one of you dies, ${s3(id, "keep")} ${money(v)} a month.`; }
+  if (e.every(([, v]) => money(v) === money(e[0][1]))) return `If either of you dies, the other keeps ${money(e[0][1])} a month.`;
+  const [[a, va], [b, vb]] = e;
+  return `If ${s3(b, "die")}, ${s3(a, "keep")} ${money(va)} a month; if ${s3(a, "die")}, ${s3(b, "keep")} ${money(vb)} a month.`;
+}
+
+/** Under the plan-by-year table: which years it shows and what "Coming in" counts (checked against cash-flow's income lines). */
+export const YEARS_NOTE = "The first year, every fifth year, the year spending starts and the last. Coming in is Social Security, pensions, rent and the pay of anyone who keeps working past the year spending starts; pay that stops when spending starts is not listed here.";
 
 export function render(page, ctx) {
   const { ui, fmt, plan } = ctx;
@@ -99,7 +129,7 @@ export function render(page, ctx) {
       d.history.worst.length ? rtable(ui, [{ label: "Hardest starting years", get: (w) => String(w.startYear) }, { label: "Result", num: true, get: (w) => (w.failAge ? `runs out at ${w.failAge}` : `lasts, ${big(w.endReal)} left`) }], d.history.worst) : null));
     if (d.socialSecurity.people.length) sheet.append(section(ui, "Social Security",
       rtable(ui, [{ label: "", get: (x) => x.name }, { label: "Claims at", get: (x) => ageTxt(x.claimAge) }, { label: "A month", num: true, get: (x) => markedCell(ui, money(x.monthly), o.socialSecurity?.[x.name]) }, ...[62, 70].map((a) => ({ label: `At ${a}`, num: true, get: (x) => money(x.options.find((o) => o.claimAge === a)?.monthly) }))], d.socialSecurity.people),
-      d.socialSecurity.survivorMonthly ? ui.h("p", { class: "rp-sub" }, `If one of you dies, the other keeps ${Object.entries(d.socialSecurity.survivorMonthly).map(([id, v]) => `${money(v)} a month (${d.socialSecurity.names[id] ? nameIn(d.socialSecurity.names[id]) : ""})`).join(" or ")}.`) : null));
+      d.socialSecurity.survivorMonthly && survivorWords(d.socialSecurity.survivorMonthly, d.socialSecurity.names, money) ? ui.h("p", { class: "rp-sub" }, survivorWords(d.socialSecurity.survivorMonthly, d.socialSecurity.names, money)) : null));
     const out = [];
     if (d.order) out.push(d.order.best === d.order.current ? `The withdrawal order (${lc(d.order.current)}) is already the one that leaves the most after tax.` : `Drawing ${lc(d.order.best)} would leave about ${big(d.order.gain)} more after tax than the plan's ${lc(d.order.current)} (Withdrawal order).`);
     if (d.roth) out.push(d.roth.gain > 500 ? `Roth conversions (${lc(d.roth.best)}) would leave about ${big(d.roth.gain)} more after tax (Roth conversions).` : "Roth conversions would make little difference to what is left after tax.");
@@ -110,9 +140,12 @@ export function render(page, ctx) {
     // a year the money does not cover is red "short" only when the answer is known; under "we can't say yet" it shows what is
     // left, in the plain colour (critic P1). On a phone the value says what it is: "$1,000 left" (it read a bare "$1,000")
     const shortCell = (r) => r.short > 0 && !d.unknown;
-    sheet.append(section(ui, `The plan every ${5} years`,
-      wideTable(ui, [{ label: "Year", get: (r) => String(r.year) }, { label: "Ages", get: (r) => r.ages.join(" / ") }, { label: "Saved", num: true, get: (r) => (r.contributions ? big(r.contributions) : "-") }, { label: "Income", num: true, get: (r) => (r.income ? big(r.income) : "-") }, { label: "Spent", num: true, get: (r) => (r.spending ? big(r.spending) : "-") }, { label: "Tax", num: true, get: (r) => (r.taxes ? big(r.taxes) : "-") },
-        { label: "Left", num: true, get: (r) => (shortCell(r) ? ui.h("span", { class: "rp-bad" }, "short") : big(r.end)), narrow: (r) => (shortCell(r) ? ui.h("span", { class: "rp-bad" }, "short") : `${big(r.end)} left`) }], d.years)));
+    // (p12-11: the first year and the year spending starts are in the list on purpose, so it is "by year", not "every 5 years";
+    // the labels say what each figure counts and the line under the table names the years and what "Coming in" is)
+    sheet.append(section(ui, "The plan by year",
+      wideTable(ui, [{ label: "Year", get: (r) => String(r.year) }, { label: "Ages", get: (r) => r.ages.join(" / ") }, { label: "Saved", num: true, get: (r) => (r.contributions ? big(r.contributions) : "-") }, { label: "Coming in", num: true, get: (r) => (r.income ? big(r.income) : "-") }, { label: "Spent, with health insurance", num: true, get: (r) => (r.spending ? big(r.spending) : "-") }, { label: "Tax", num: true, get: (r) => (r.taxes ? big(r.taxes) : "-") },
+        { label: "Left", num: true, get: (r) => (shortCell(r) ? ui.h("span", { class: "rp-bad" }, "short") : big(r.end)), narrow: (r) => (shortCell(r) ? ui.h("span", { class: "rp-bad" }, "short") : `${big(r.end)} left`) }], d.years),
+      ui.h("p", { class: "rp-sub" }, YEARS_NOTE)));
     if (d.market && !d.unknown) sheet.append(section(ui, `Market stress tests (starting in ${d.hitYear})`,
       rtable(ui, [{ label: "", get: (m) => m.title }, { label: "Result", num: true, get: (m) => (m.success ? ui.h("span", { class: "rp-ok" }, `lasts, ${big(m.endReal)} left`) : ui.h("span", { class: "rp-bad" }, `runs out at ${m.failAge}`)) }], d.market)));
     if (d.ours) sheet.append(guessFoot(ui));

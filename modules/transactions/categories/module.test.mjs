@@ -132,6 +132,7 @@ export async function invarianceDigests(plans = null) {
   const ledger = await import("../ledger/compute.js");
   const review = await import("../../overview/monthly-review/compute.js");
   const { udWordsBack } = await import("../../../tests/ud-d3-words-back.mjs");
+  const { a9Back } = await import("../../../tests/va-a9-words-back.mjs");
   const annual = await import("../../reports/annual-review/compute.js");
   // (ud/d1, 2026-11-26 and its fix round: the renamed required withdrawal step, the debt guide's first step on Debts and the health
   // score's name for What to do with spare money read in new words; tests/ud-d1-words-back.mjs puts them back before the digest)
@@ -153,7 +154,8 @@ export async function invarianceDigests(plans = null) {
       ledger: [ledger.compute(q, { today: T }), ...spend.slice(0, 4).map((category) => ledger.compute(q, { today: T, category })), ledger.compute(q, { today: T, category: "coffee-shops" }), ledger.compute(q, { today: T, category: "none" })],
       // (ud/d3, 2026-11-26: the check-in's step words changed on purpose; tests/ud-d3-words-back.mjs puts them back)
       review: udWordsBack("review", review.compute(q, { today: T, month: "2026-10" }), T),
-      annual: annual.compute(q, { today: T, year: 2026 }),
+      // (va/a9: the Annual review's steps gained `wait` on purpose; tests/va-a9-words-back.mjs takes it back out)
+      annual: a9Back("reports/annual-review", annual.compute(q, { today: T, year: 2026 })),
     });
   }
   return out;

@@ -133,3 +133,14 @@ bracket without naming a next rate, and "The rates" says it under its figures. F
 whose next dollar is above its bracket. "Adjusted gross income" in the walk reads "Income after adjustments · what the tax
 forms call adjusted gross income: ..." (`STEP_WORDS`; the Federal estimate's steps are unchanged). Not ready: a checklist of
 what is missing and one button, "Add what comes in ›" (Income).
+
+## Only what is true (usability review 2026-11-26, p12-13, p12-12; tests `tests/va-a9-reports-true.test.mjs`)
+- Nothing saved for retirement and nothing going in: Tax projection does not know (`unknown`), so the report's `retirement` now
+  carries `unknown` (only then; absent for every other plan) and "Tax in retirement" holds the shared sentence from
+  `retirement/projection/compute.js` `unknownWords(unknown, "its tax in retirement")` and nothing else. It read "about $0 of
+  federal tax ... the most in 2067 ($0, income)" for a plan Plan summary says it can't answer yet.
+- The step row reads "Income after adjustments · what the tax forms call adjusted gross income" (the tail "your income after the
+  adjustments above" was circular).
+- "Your bracket" is a tile only when its shown percent differs from "The next dollar" (12% and 12% was the same figure twice);
+  "Room left in it" and the reason line when the next dollar costs more stay.
+- Older digests take `retirement.unknown` back out with `tests/va-a9-words-back.mjs`.
