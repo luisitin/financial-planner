@@ -1,8 +1,10 @@
 // modules/overview/timeline/view.js -- DOM only. The household's money life on one line: a hero with
 // the three dates that matter most, the savings curve, topic chips, then every year that has
-// something in it, each moment a card that opens the page where it is worked out.
+// something in it, each moment a card that opens the page where it is worked out. The years list shows its first six years
+// (and any later year with a warning), the rest one tap away as "N more years" (rest(), docs/OPTIONAL.md R19).
 import { compute, TOPICS } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
+import { parts, rest } from "../../../core/ui/more.js";
 
 let topic = "all";   // the chip picked on this device; kept across re-renders, not saved in the plan
 
@@ -45,10 +47,12 @@ export function render(page, ctx) {
   const root = ui.h("div", { class: "tl-root" }, ui.h("style", {}, STYLE));   // scoped styles; #content is shared by every page
   page.append(root);
   if (!d.ready) {
+    // (the headline is the answer: on an empty plan, what to do first; the long sentence one quiet tap away; vb/b3)
     root.append(ui.h("section", { class: "card accent hero" },
-      ui.h("h1", {}, "Life timeline"),
-      ui.h("p", { class: "lede" }, "Every moment from today to the end of the plan that changes your money: retiring, Social Security, Medicare, the last mortgage payment, a child growing up, the year the savings could carry you. It starts from the people in your household and their birthdays."),
-      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your household"))));
+      ui.h("h1", {}, "Your timeline starts with your household"),
+      ui.h("p", { class: "lede" }, "Add each person with a birth date, and this page lays out the years that change your money."),
+      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add the people in your household ›"))),
+      parts(ctx, { id: "how", kind: "how", body: ui.h("p", {}, "Every moment from today to the end of the plan that changes your money: retiring, Social Security, Medicare, the last mortgage payment, a child growing up, the year the savings could carry you. It starts from the people in your household and their birthdays.") }));
     return;
   }
 
@@ -65,7 +69,8 @@ export function render(page, ctx) {
         // (an answer that stands without the Social Security not in yet says whose it leaves out, as the Dashboard does; z1)
         : h.lastsTo ? statBox("The money lasts", String(h.lastsTo), h.withoutSs ? `to the end of the plan, even without ${h.withoutSs}` : "to the end of the plan", "good")
         : statBox("Will it last?", "Not yet known", h.unknown ? (h.unknown.nothingSaved ? "nothing saved for retirement yet" : "add what you own") : h.needsSS ? `needs ${h.needs ?? "Social Security and birth dates"}` : "add accounts and spending"),
-    )));
+    ),
+    ui.row(ui.h("a", { class: "btn", href: "#/overview/plan" }, "See your plan ›"))));
 
   if (d.savings.length > 1) {
     const marks = [{ year: h.retireYear, label: "retire" }];
@@ -77,25 +82,40 @@ export function render(page, ctx) {
   }
 
   const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "Show" });
-  const list = ui.h("ol", { class: "tl", "aria-label": "Timeline" });
+  const list = ui.h("div", { class: "tl-list" });
   const draw = () => {
     chips.replaceChildren(...TOPICS.filter((t) => t.id === "all" || d.counts[t.id]).map((t) => ui.h("button", { type: "button", class: `chip${topic === t.id ? " on" : ""}`, "aria-pressed": topic === t.id ? "true" : "false", onClick: () => { topic = t.id; draw(); } }, `${t.label} ${d.counts[t.id] ?? 0}`)));
-    list.replaceChildren();
-    let shown = 0, lastEra = null, lastYear = null;
-    for (const y of d.years) {
-      const evs = y.events.filter((e) => topic === "all" || e.topic === topic || e.kind === "now");
-      if (!evs.length) continue;
-      if (lastYear !== null && y.year - lastYear > 1) list.append(ui.h("li", { class: "tl-gap", "aria-hidden": "true" }, `${y.year - lastYear - 1} quiet year${y.year - lastYear - 1 === 1 ? "" : "s"}`));
-      if (lastEra === "work" && y.era === "retired") list.append(ui.h("li", { class: "tl-era" }, `${h.retireYear}: retirement begins. The line turns green.`));
-      lastEra = y.era; lastYear = y.year;
+    // the years that have a moment under the chip that is on, each with its moments
+    const items = d.years.map((y) => ({ y, evs: y.events.filter((e) => topic === "all" || e.topic === topic || e.kind === "now") })).filter((x) => x.evs.length);
+    if (!items.length) { list.replaceChildren(ui.h("ul", { class: "tl" }, ui.h("li", { class: "muted" }, "Nothing of this kind on the timeline."))); return; }
+    const FIRST = 6;
+    const keep = (x) => x.evs.some((e) => e.tone === "warn" || e.tone === "bad");   // R19: a year with a warning is never hidden
+    const stays = (i) => i < FIRST || keep(items[i]);
+    const folds = items.length - items.filter((x, i) => stays(i)).length >= 3;       // rest() folds only when it hides three or more
+    // the year drawn just above this one in the same list (the shown list, or the part's), so the gaps and the band stay right
+    const above = (i) => {
+      if (!folds) return i - 1;
+      const mine = stays(i);
+      for (let j = i - 1; j >= 0; j--) if (stays(j) === mine) return j;
+      return i - 1;   // the first of the hidden years: it follows the year before it in the whole list
+    };
+    const row = ({ y, evs }, i) => {
+      const k = above(i), prev = k >= 0 ? items[k].y : null;
+      const between = k >= 0 && k < i - 1;   // years between this one and the one above it sit in the other list: not quiet
+      const out = [];
+      if (prev && !between && y.year - prev.year > 1) out.push(ui.h("li", { class: "tl-gap", "aria-hidden": "true" }, `${y.year - prev.year - 1} quiet year${y.year - prev.year - 1 === 1 ? "" : "s"}`));
+      // the band once, at the year retirement begins, in whichever list that year is
+      if (i > 0 && items[i - 1].y.era === "work" && y.era === "retired") out.push(ui.h("li", { class: "tl-era" }, `${h.retireYear}: retirement begins. The line turns green.`));
       const isNow = y.events.some((e) => e.kind === "now");
-      list.append(ui.h("li", { class: `tl-year ${y.era}${isNow ? " now" : ""}` },
+      out.push(ui.h("li", { class: `tl-year ${y.era}${isNow ? " now" : ""}` },
         ui.h("div", { class: "tl-head" }, ui.h("span", { class: "tl-y" }, String(y.year)), ui.h("span", { class: "tl-ages" }, y.ages.map((a) => `${a.name} ${a.age}`).join(" · "))),
         // (the money lasts without the Social Security not in yet: the sentence that says so ends with a way to add it, beside
         // the card, which opens Will the money last?; z1 fix round, critic P2)
-        ui.h("ul", { class: "tl-events" }, evs.map((e) => { shown++; return ui.h("li", {}, card(ui, e), e.id === "lasts" && h.withoutSs ? ui.h("a", { class: "tl-add", href: "#/retirement/social-security" }, "Add it ›") : null); }))));
-    }
-    if (!shown) list.append(ui.h("li", { class: "muted" }, "Nothing of this kind on the timeline."));
+        ui.h("ul", { class: "tl-events" }, evs.map((e) => ui.h("li", {}, card(ui, e), e.id === "lasts" && h.withoutSs ? ui.h("a", { class: "tl-add", href: "#/retirement/social-security" }, "Add it ›") : null)))));
+      return out;
+    };
+    // a part's count is fixed when it is made: every chip tap draws the lists and the part afresh (open or shut is kept by more.js)
+    list.replaceChildren(...rest(ctx, { id: "later", items, first: FIRST, noun: "years", one: "year", list: "tl", keep, row }));
   };
   draw();
   root.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Year by year"), chips, list));

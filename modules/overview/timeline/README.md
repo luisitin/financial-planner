@@ -138,3 +138,20 @@ June 30. Behind: needs about $1,200 a month."; a goal waiting for the goals' tur
 spare money that finishes as the turn starts: "$8,000 by October 1. Saving starts in December, once the emergency fund has
 one month in it."; otherwise "On track at what goes in each month." No figure moved: the amounts, dates, needs and turn are
 the ones the page already worked out.
+
+## Six years first, the rest one tap away (vb/b3, p1-timeline-length, 2026-12-08; tests `tests/vb-b3-timeline.test.mjs`)
+The invented family's page was about 6,900 px long: 33 moments over 59 years in one list. Now:
+- **Year by year** shows the first six years that have a moment under the chip that is on, plus any later year with a
+  warning or a red ("bad") card, in its place; the other years sit in one quiet row "N more years" (`rest()` from
+  `core/ui/more.js`, the owner's rule R19 in `docs/OPTIONAL.md`: six rows, then "N more <things>"; never fewer than three
+  hidden, never a row with a warning). A gap line ("N quiet years") is drawn only when the years between this one and the
+  year just above it in the same list are truly quiet (none of them sits in the other list), and the "retirement begins"
+  band once, above the year retirement begins, in whichever list that year is: both stay true across the cut. A chip tap draws the lists and the part afresh (the part's count is fixed when made); whether
+  the part is open is remembered on the phone by `more.js`, never in the plan. Above 40 hidden years the part's body is
+  built when opened. Nothing is folded for a list that would hide fewer than three years (the retired couple's four).
+- **One filled button** under the hero's tiles: "See your plan ›" (`#/overview/plan`, the Dashboard's words).
+- **The empty plan** reads "Your timeline starts with your household" / "Add each person with a birth date, and this page
+  lays out the years that change your money." with "Add the people in your household ›"; the old long sentence ("Every
+  moment from today ...") is whole in "How this is worked out" under the card.
+- Not taken from the review: defaulting the chip to Money (it would hide work, family and health moments) and folding the
+  Tax rules chip (a chip is already a choice). `compute.js` did not change.

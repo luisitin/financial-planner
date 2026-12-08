@@ -365,3 +365,18 @@ test("z1 fix P2: the last moment that leaves Sam's Social Security out ends with
   const typed = retiredCouplePlan(T); typed.retirement.socialSecurity = { "p-sam": { monthlyAtFRA: 1500 } };
   assert.deepEqual(await toSs(typed), []);
 });
+
+test("S11: there is nothing to save on this page; drawing it, tapping its chips and opening its parts writes nothing to the plan (vb/b3)", async () => {
+  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
+  const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+  const { openAll } = await import("../../../core/ui/more.js");
+  const T = "2026-11-26";
+  for (const p of [familyPlan(T), emptyPlan()]) {
+    const r = await renderPage(new URL("./view.js", import.meta.url), p, T);
+    for (const c of r.root.querySelectorAll("button").filter((b) => String(b.getAttribute("class")).includes("chip"))) c.click();
+    r.root.querySelectorAll("button").find((b) => /^Everything/.test(String(b.textContent)))?.click();
+    assert.ok(r.root.querySelectorAll("details").length >= 1);
+    openAll(r.root);
+    assert.equal(r.saved.length, 0);
+  }
+});

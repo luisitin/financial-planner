@@ -52,7 +52,6 @@
   "overview/pages": {"empty":{"words":3970,"figs":4},"checks":{"S18":4}},
   "overview/plan": {"plan":{"words":230}},
   "overview/quick": {"plan":{"words":340},"empty":{"words":330}},
-  "overview/timeline": {"checks":{"S18":3,"S19":1},"hero":50},
   "property/home": {"plan":{"words":290,"figs":26,"boxes":4}},
   "property/purchase": {"plan":{"words":200,"figs":11,"boxes":5},"empty":{"words":160,"figs":7,"tiles":1}},
   "property/renovation": {"plan":{"words":360,"figs":30,"boxes":3},"empty":{"words":230,"figs":11,"tiles":1}},
