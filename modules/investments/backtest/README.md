@@ -30,18 +30,26 @@ four fixture plans).
 First view (p6-backtest-redesign, 2026-11-26): one sentence from the page's own figures, rounded for a sentence
 (`heroSentence`: "With your plan's mix, $10,000 put in once in 1928 grew to $39.9 million over the 98 years to 2025; in
 its worst year, 1931, it lost 31%."; a mix that never lost "... and it never lost money in a year"; in today's dollars
-it says so), a small line on which dollars and that the past is no forecast, then the growth picture and three figures
+it says so), a small line on which dollars and that the past is no forecast (`heroNoteShort`, p6-backtest-headline,
+2026-11-26: "Not adjusted for rising prices; the past is no forecast." or "In today's dollars; the past is no forecast.";
+the longer `heroNote` stays exported, no longer drawn), then the growth picture (its low point marked "lowest, 1932",
+`lowMark`) and three figures
 through `ui.stat` (`heroStats`: "Growth a year, on average" with the second mix's rate under it, "Deepest fall" with
-its years, and what the second mix "ended at"). A plan with no mix of its own (no target, nothing held) adds "Your
-plan's mix is the 70% in stocks your plan grows its money at, until you set a mix of your own." and a 44 px "Set the mix
-you aim for ›" (Allocation); a plan with no account at all draws no tiles (the empty plan's budget), the figures are
+its years, and what the second mix "ended at"). A plan with no mix of its own (no target, nothing held) adds
+`ownMixLine`: while the plan's stock shares are the ones every plan starts with (`isTypical` of glide-path/compute.js,
+70% now and 50% retired; design log 2026-11-26: a default share is called typical until the person chooses one) "Your
+plan's mix is a typical 70% in stocks until you set your own.", else "Your plan's mix is the 60% in stocks set on the
+Will the money last? page until you set your own."; then the one filled button (S18), 44 px: "Set the mix you aim for ›"
+(Allocation). With a target of one's own or holdings the filled button is "How rough is the ride? ›" (Risk). A plan with no account at all draws no tiles (the empty plan's budget), the figures are
 under "9 more numbers". Then "Which mixes": the first mix's chips in sight, the one-line answer to each tap (exact
 dollars), the before-1928 notice when 1871 is picked, and the shut part **"More ways to compare"** (kind `own`; the page
 has two, so R24 lets it be named in four words; "More options" is a title R24 forbids): the second mix, the start year,
 each year's or today's dollars. Shut it says "60 / 40 · from 1928"; a choice other than the usual one (60 / 40, 1928,
 each year's dollars) makes it "N set by you"; a tap inside draws it open once more. The chips do what they did; opening
 or shutting it writes nothing. The note on what "stocks" means (the S&P 500; international, real estate funds and gold
-counted as US stocks) moved under "9 more numbers", beside the sources. Then one card of quiet rows
+counted as US stocks) moved under "9 more numbers", beside the sources; "Log scale, so equal slopes are equal growth
+rates." (`LOG_NOTE`) opens that row (it ended the line under the picture). "More on this" ends the page with one row,
+"Is my mix right?" (Allocation; `MORE_ON_THIS`). Then one card of quiet rows
 (`core/ui/more.js`):
 - **"9 more numbers"** (kind `more`): the two mixes side by side and the sources line (the "Side by side" card until
   2026-11-15; the opt spec's row for this page, C17, done here, so C17 skips this page). Seven to nine rows: the ten-year
@@ -123,7 +131,9 @@ Money in or out (builder's choices, 2026-11-15, nothing asked of the owner):
   own wipe-and-draw is the fallback where the shell gives none.
 
 ## Tests
-`tests/ui-i3-backtest-first-view.test.mjs` (the first view, the part, every state, the words); `tests/investments.test.mjs`, `module.test.mjs`: the made-up three-year history by hand (in, out, ran out part way,
+`tests/ui-i3-backtest-first-view.test.mjs` (the first view, the part, every state, the words);
+`tests/vb-b1-backtest-risk.test.mjs` (one filled button on every household, the typical line, the short note, the
+marker, the log note's place, "More on this", nothing written); `tests/investments.test.mjs`, `module.test.mjs`: the made-up three-year history by hand (in, out, ran out part way,
 paid down to nothing exactly, inflation raising the amount, the median, a stretch longer than the history), the plan's
 figures, every sentence case, the drawn rows (S11: one tap, typed figures, Clear, nothing saved, only this row changes)
 and the invariance over every household; the critics' findings (2026-11-15) each have a test: the box opens on the

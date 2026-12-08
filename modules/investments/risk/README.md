@@ -12,6 +12,19 @@ year in four since 1871; the worst on record, 1931, lost 31%." (one year in N, N
 rounded). Three tiles: Average year, Ups and downs, Deepest fall. The paragraph that used to sit under the headline and
 said the tiles again opens "How this is worked out", word for word.
 
+Since p6-risk-empty-confident (2026-11-26): while the mix is the plan's own default (no holdings, no target of one's own)
+and its shares are the usual ones (`isTypical` of glide-path/compute.js), the sentence names it "A typical mix" (the
+view passes that label to `heroSentence` through `heroMix`; compute's label is unchanged): "A typical mix (70% stocks)
+has lost money in about one year in four since 1871; ...". A changed share keeps "Your plan's mix". Under the sentence,
+the one filled button (S18, `heroAct`): with money "Set the mix you aim for ›" (or "Change the mix you aim for ›" with a
+target of one's own) to Allocation; with none the first step of every investment page (holdings/first.js `firstAct`:
+"Type your first fund ›" or "Add an investment account ›"). Holdings with no kind yet (holdings compute's byClass
+"unknown") are left out of every figure: an info notice under the first card says so in the words Allocation, Rebalance
+and Stocks by age use (copied, `unsortedSentence`), with an outlined "Pick a kind for ACME ›" to Holdings' form.
+"How this is worked out" opens on `twoKinds`: "A bad year here is a fall as big as the mix's usual yearly swing (13%),
+which comes about one year in six; a year that loses any money at all comes about one year in four." (one year in N,
+N = 1 / compute's lossShare, rounded). "More on this" ends the page: Backtest and Order of returns.
+
 ## Inputs
 Holdings (the mix held, collapsed to stocks/bonds/cash), the Allocation target, the history 1871-2025 (`investments/backtest`), the Assumptions page's volatility figures, the People page (years to retirement).
 The history is Robert Shiller's monthly data (1871-1927) and Aswath Damodaran's yearly returns (1928-2025), bundled
@@ -106,6 +119,8 @@ The stretch chosen is kept for the visit only, a choice of view (never in the pl
 itself again with the shell's `ctx.redraw()`, so the open row and the scroll stay.
 
 ## Tests
+`tests/vb-b1-backtest-risk.test.mjs`: one filled button on every household, "A typical mix" only while it is, the two
+frequencies, the unsorted notice, "More on this", nothing written.
 `tests/ul-l5-fees-risk.test.mjs` (2026-11-26): the sentence with money, without, and for a mix that never lost money;
 three tiles and the old paragraph only inside "How this is worked out", on three households.
 `tests/investments.test.mjs`, `module.test.mjs`: on a made-up four-year history by hand, the 1-, 2- and 3-year stretches

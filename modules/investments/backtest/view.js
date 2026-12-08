@@ -6,7 +6,8 @@
 import { compute, flowChoices, FLOW_YEARS, FLOW_YEARS_FIRST } from "./compute.js";
 import { lineChart } from "../../retirement/charts.js";
 import { money as fmtMoney } from "../../../core/format.js";
-import { part, parts, choice } from "../../../core/ui/more.js";
+import { part, parts, choice, links } from "../../../core/ui/more.js";
+import { isTypical, TYPICAL } from "../glide-path/compute.js";
 
 // a mix's name inside a sentence: first letter small (a page name keeps its capitals), one stop at the end
 const asPart = (label) => { const t = label.charAt(0).toLowerCase() + label.slice(1); return /[.?!]$/.test(t) ? t : `${t}.`; };
@@ -37,6 +38,23 @@ export function heroSentence(d, { cur = "USD", pct } = {}) {
 }
 /** The small line under it: which dollars, and that the past is no forecast. */
 export const heroNote = (d) => `${d.real ? "In today's dollars, after rising prices." : "In each year's dollars, before rising prices."} The past shows what markets did, not what they will do.`;
+/** The small line the page draws under it (p6-backtest-headline): which dollars, and that the past is no forecast, in
+ *  fewer words. heroNote stays for whoever reads it. */
+export const heroNoteShort = (d) => (d.real ? "In today's dollars; the past is no forecast." : "Not adjusted for rising prices; the past is no forecast.");
+/** Whether the plan's stock shares are still the ones every plan starts with (a missing share counts as that one). */
+export const planIsTypical = (plan) => { const r = plan?.retirement ?? {}; return isTypical({ stocksNow: r.stocksNow ?? TYPICAL.stocksNow, stocksRetired: r.stocksRetired ?? TYPICAL.stocksRetired }); };
+/** ownMixLine(d, typical) -> the line under the sentence while the person has no mix of their own (design log 2026-11-26
+ *  Stocks by age: a default share is called typical until the person chooses one). */
+export const ownMixLine = (d, typical) => {
+  const p = Math.round(d.own.stocks * 100);
+  return typical ? `Your plan's mix is a typical ${p}% in stocks until you set your own.` : `Your plan's mix is the ${p}% in stocks set on the Will the money last? page until you set your own.`;
+};
+/** The marker on the low point of the picture. */
+export const lowMark = (year) => `lowest, ${year}`;
+/** The scale note, first in "9 more numbers" (it was the end of the line under the picture). */
+export const LOG_NOTE = "Log scale, so equal slopes are equal growth rates.";
+/** "More on this": one row (Risk is the filled step once there is a mix of one's own). */
+export const MORE_ON_THIS = Object.freeze([{ href: "#/investments/allocation", ask: "Is my mix right?", says: "Allocation" }]);
 /** heroStats(d, { money, pct, cur }) -> the three figures under the picture: { label, value, sub }. */
 export function heroStats(d, { cur = "USD", pct } = {}) {
   const A = d.a, B = d.b, dd = A.drawdown;
@@ -174,16 +192,17 @@ export function render(root, ctx) {
   root.append(ui.h("section", { class: "card accent hero" },
     // a sentence, not a title: one size down from a headline, so it reads in four lines on a phone
     ui.h("h1", { style: { fontSize: "var(--fs-lg)", lineHeight: "1.35" } }, heroSentence(d, { cur, pct: fmt.pct })),
-    ui.h("p", { class: "muted small" }, heroNote(d)),
-    // no mix of the person's own yet (no target, nothing held): what to do first, a 44 px line
+    ui.h("p", { class: "muted small" }, heroNoteShort(d)),
+    // no mix of the person's own yet (no target, nothing held): what the plan's mix is, then the one filled step to set one;
+    // with a mix of one's own, the filled step is how rough that mix's ride is (p6-backtest-headline, S18)
     ...(d.ownSource !== "own" && !d.held ? [
-      ui.h("p", { class: "small" }, `Your plan's mix is the ${Math.round(d.own.stocks * 100)}% in stocks your plan grows its money at, until you set a mix of your own.`),
-      ui.h("a", { href: "#/investments/allocation", class: "small", style: { display: "inline-flex", alignItems: "center", minHeight: "44px" } }, "Set the mix you aim for ›"),
-    ] : []),
+      ui.h("p", { class: "small" }, ownMixLine(d, planIsTypical(plan))),
+      ui.row(ui.h("a", { href: "#/investments/allocation", class: "btn", style: { minHeight: "44px" } }, "Set the mix you aim for ›")),
+    ] : [ui.row(ui.h("a", { href: "#/investments/risk", class: "btn", style: { minHeight: "44px" } }, "How rough is the ride? ›"))]),
   ));
   root.append(ui.card(`Growth of ${money(10000)}`,
-    lineChart({ years: A.labels, series: [{ values: A.values, width: 2.5 }, { values: B.values, color: "var(--muted)", dash: "4 3" }], marks: A.drawdown.troughYear ? [{ year: A.drawdown.troughYear, label: "low" }] : [], label: "growth of 10,000, log scale", log: true }),
-    ui.h("p", { class: "muted small" }, `Solid: ${asPart(d.mixA.label)} Dashed: ${asPart(d.mixB.label)} Log scale, so equal slopes are equal growth rates.`),
+    lineChart({ years: A.labels, series: [{ values: A.values, width: 2.5 }, { values: B.values, color: "var(--muted)", dash: "4 3" }], marks: A.drawdown.troughYear ? [{ year: A.drawdown.troughYear, label: lowMark(A.drawdown.troughYear) }] : [], label: "growth of 10,000, log scale", log: true }),
+    ui.h("p", { class: "muted small" }, `Solid: ${asPart(d.mixA.label)} Dashed: ${asPart(d.mixB.label)}`),
     // a plan with no account yet keeps to the sentence and the picture (an empty plan shows no tiles); the three
     // figures are in "9 more numbers" for it too
     nothingHeld ? null : ui.row(...heroStats(d, { cur, pct: fmt.pct }).map((t) => ui.stat(t.label, t.value, t.sub))),
@@ -215,6 +234,8 @@ export function render(root, ctx) {
     options,
   ));
   root.append(ui.h("div", {}, parts(ctx, numbersPart(ctx, d, money), flowPart(ctx, d, c, ask, money, redraw))));
+  const more = links(ctx, MORE_ON_THIS);
+  if (more) root.append(more);
 }
 
 // ---------------------------------------------------------------- "N more numbers": the two mixes side by side (moved, opt spec 6.1)
@@ -234,6 +255,7 @@ function numbersPart(ctx, d, money) {
     A.bestTen ? row("Best ten years", `${fmt.pct(A.bestTen.rate, 1)} a year, ${A.bestTen.from}-${A.bestTen.to}`, B.bestTen ? `${fmt.pct(B.bestTen.rate, 1)} a year, ${B.bestTen.from}-${B.bestTen.to}` : "-") : null,
   ].filter(Boolean);
   return { id: "numbers", kind: "more", n: rows.length, noun: "numbers", body: () => [
+    ui.h("p", { class: "muted small" }, LOG_NOTE),
     ui.h("ul", { class: "records" }, rows),
     ...d.notes.filter(isSpNote).map((n) => ui.h("p", { class: "muted small" }, n)),
     ui.h("p", { class: "muted small" }, "Sources: Robert Shiller's monthly data (1871-1927) and Aswath Damodaran's yearly returns (1928 on): the S&P 500 with dividends, 10-year Treasuries, 3-month bills, CPI."),

@@ -4,7 +4,10 @@
 // and 10-year stretches, the return for each unit of ups and downs, how stocks, bonds and cash move together) and
 // "How this is worked out" (the small print and the rest of what to do).
 import { compute, STRETCHES, STRETCH_FIRST, BILLS_FROM, RECENT_FROM } from "./compute.js";
-import { parts } from "../../../core/ui/more.js";
+import { parts, links } from "../../../core/ui/more.js";
+import { compute as computeHoldings } from "../holdings/compute.js";
+import { firstAct } from "../holdings/first.js";
+import { isTypical, TYPICAL } from "../glide-path/compute.js";
 
 /** The stretch shown in "Ups and downs over longer stretches": this visit only, a choice of view, never in the plan. */
 let stretch = STRETCH_FIRST;
@@ -78,6 +81,55 @@ export function heroSentence(m, amount, money, pct) {
   return `${who} has lost money in about ${n === 1 ? "every year" : `one year in ${IN_WORDS[n] ?? n}`} since 1871; ${worst}.`;
 }
 
+/** Whether the plan's stock shares are still the ones every plan starts with (a missing share counts as that one). */
+const planIsTypical = (plan) => { const r = plan?.retirement ?? {}; return isTypical({ stocksNow: r.stocksNow ?? TYPICAL.stocksNow, stocksRetired: r.stocksRetired ?? TYPICAL.stocksRetired }); };
+/**
+ * heroMix(d, plan) -> the mix the sentence under the headline names (p6-risk-empty-confident): the plan's own default
+ * share, nobody's choice, is "A typical mix" (design log 2026-11-26 Stocks by age: a default share is called typical
+ * until the person chooses one); what is held and a target of one's own keep their names. Words only.
+ */
+export function heroMix(d, plan) {
+  const m = d.main;
+  return m.label === "Your plan's mix" && d.targetSource !== "own" && planIsTypical(plan) ? { ...m, label: "A typical mix" } : m;
+}
+/** heroAct(d, plan) -> { href, label }: the one filled button in the first card (S18): with money, set (or change) the
+ *  mix you aim for; with none, the first step of every investment page (holdings/first.js). */
+export function heroAct(d, plan) {
+  if (!(d.amount > 0)) return firstAct(plan);
+  return { href: "#/investments/allocation", label: d.targetSource === "own" ? "Change the mix you aim for ›" : "Set the mix you aim for ›" };
+}
+/** twoKinds(m, pct) -> the first line of "How this is worked out": the headline's bad year and a losing year are told
+ *  apart (one swing down comes about one year in six; any loss as often as compute's share of losing years says). */
+export function twoKinds(m, pct) {
+  const lead = `A bad year here is a fall as big as the mix's usual yearly swing (${pct(m.stdev)}), which comes about one year in six`;
+  if (!(m.lossShare > 0)) return `${lead}; this mix has not lost money in any year since 1871.`;
+  const n = Math.max(1, Math.round(1 / m.lossShare));
+  return `${lead}; a year that loses any money at all comes about ${n === 1 ? "every year" : `one year in ${IN_WORDS[n] ?? n}`}.`;
+}
+const andList = (xs) => (xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+/**
+ * unsortedSentence(list, total, money) -> the sentence for holdings with no kind picked (p6-unknown-class-hidden), word for
+ * word as Allocation, Rebalance and Stocks by age say it (copied, allocation/words.js unsortedWords); "" for none.
+ * list = holdings compute's items with cls "unknown"; total = its byClass "unknown" value.
+ */
+export function unsortedSentence(list, total, money) {
+  const xs = (list ?? []).filter(Boolean);
+  if (!xs.length) return "";
+  const name = (x) => x.symbol || x.name || "a holding";
+  if (xs.length === 1) return `${name(xs[0])} (${money(xs[0].value)}) has no kind yet (stocks, bonds and so on), so it is left out of these figures.`;
+  return `${xs.length} holdings (${money(total)}) have no kind yet (stocks, bonds and so on), so they are left out of these figures: ${andList(xs.map(name))}.`;
+}
+/** The link under it: Holdings' form for the first of them. */
+export const unsortedGo = (list) => {
+  const x = (list ?? [])[0];
+  return x ? { href: x.id ? `#/investments/holdings?edit=${encodeURIComponent(x.id)}` : "#/investments/holdings", text: `Pick a kind for ${x.symbol || x.name || "it"} ›` } : null;
+};
+/** "More on this" (S17). */
+export const MORE_ON_THIS = Object.freeze([
+  { href: "#/investments/backtest", ask: "How did this mix do in the past?", says: "Backtest" },
+  { href: "#/retirement/sequence-risk", ask: "What if a crash comes as I retire?", says: "Order of returns" },
+]);
+
 export function render(root, ctx) {
   const { ui, fmt, plan } = ctx;
   const cur = plan.meta.currency;
@@ -91,8 +143,18 @@ export function render(root, ctx) {
   // year comes and the worst on record; the paragraph that said the tiles again waits in "How this is worked out"
   root.append(ui.h("section", { class: "card accent hero" },
     ui.h("h1", {}, d.amount > 0 ? `A bad year could take about ${money(-m.badYear)}` : "How rough is the ride?"),
-    ui.h("p", { class: "lede" }, heroSentence(m, d.amount, money, (x) => fmt.pct(x, 0))),
+    ui.h("p", { class: "lede" }, heroSentence(heroMix(d, plan), d.amount, money, (x) => fmt.pct(x, 0))),
+    // the one filled step (S18)
+    ((a) => ui.row(ui.h("a", { class: "btn", href: a.href }, a.label)))(heroAct(d, plan)),
   ));
+  // holdings with no kind yet are left out of every figure here: said, with the way to pick one (p6-unknown-class-hidden)
+  const hc = computeHoldings(plan, { today: fmt.today() });
+  const unknownRow = (hc.byClass ?? []).find((c) => c.cls === "unknown");
+  const unsorted = unknownRow ? hc.items.filter((x) => x.cls === "unknown") : [];
+  if (unsorted.length) {
+    const go = unsortedGo(unsorted);
+    root.append(ui.notice("info", [ui.h("span", {}, `${unsortedSentence(unsorted, unknownRow.value, money)} `), ui.row(ui.h("a", { class: "btn secondary", href: go.href, dataset: { unsorted: "" } }, go.text))]));
+  }
   for (const n of d.notes) root.append(ui.notice(n.includes("Retirement is") ? "warn" : "info", n));
   root.append(ui.card(null, ui.row(
     ui.stat("Average year", fmt.pct(m.mean, 1), "since 1871, before fees"),
@@ -107,6 +169,8 @@ export function render(root, ctx) {
     ui.h("ul", { class: "records" }, todo("Pick the fall you can sit through", "The right mix is the most stock you can hold through a fall like 1929-32, 1973-74 or 2008 without selling at the bottom. Everything else is detail.")),
   ));
   root.append(ui.h("div", {}, parts(ctx, mixesPart(ctx, d, money), longerPart(ctx, d, redraw), howPart(ctx, d, todo, money, mixText))));
+  const more = links(ctx, MORE_ON_THIS);
+  if (more) root.append(more);
 }
 
 // ---------------------------------------------------------------- "6 more mixes": the standard mixes on your money (moved, opt spec 6.1)
@@ -168,6 +232,8 @@ function howPart(ctx, d, todo, money, mixText) {
   const { ui, fmt } = ctx;
   const m = d.main;
   return { id: "how", kind: "how", body: () => [
+    // the headline's bad year and a losing year told apart (p6-risk-empty-confident)
+    ui.h("p", {}, twoKinds(m, (x) => fmt.pct(x, 0))),
     // the line that was under the headline until 2026-11-26 (p6-hero-walls), word for word: the mix, the average, the
     // swing, the losing years, the worst year and the deepest fall, in your dollars
     ui.h("p", {}, `${m.label} (${mixText(m.weights)})${d.amount > 0 ? ` on your ${money(d.amount)}` : ""}: since 1871, a mix like this has averaged ${fmt.pct(m.mean, 1)} a year, with a typical swing of ${fmt.pct(m.stdev, 0)} up or down. It lost money in ${Math.round(m.lossShare * 100)}% of years; its worst year was ${m.worstYearWhen} (${fmt.pct(m.worstYear, 0)}${d.amount > 0 ? `, or ${money(-m.worstYearDollars)} of yours` : ""}). The deepest fall was ${fmt.pct(m.drawdown.depth, 0)} from ${m.drawdown.peakYear} to ${m.drawdown.troughYear}${d.amount > 0 ? ` (${money(m.drawdownDollars)})` : ""}${m.drawdown.recoveryYear ? `, back to its old level by ${m.drawdown.recoveryYear}` : ""}.`),
