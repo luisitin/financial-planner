@@ -9,7 +9,32 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-08 04:05 UTC (newest)**
+**Update 2026-12-08 04:35 UTC (newest)**
+
+- Batch vb is LIVE: main = branch = 2e76f67e9ccf (pushed and the live site checked at 10:28 PM CST Mon 7 Dec; 193,807
+  tests, fail 0). All 63 jobs of round 3 planned from the second review are now live. vb's worktrees are removed.
+- Planning run E (find and sys) is in the plan: `$SP/uxb/plan/plan4.json` now has 68 jobs (j161 to j165 are new);
+  `$SP/uxb/plan4/notes-E.json` holds 19 owner items and 14 later items (they go on the pipeline page's waiting list).
+- Batch vc is CLAIMED (465fd2ee50e4, main = branch, about 10:32 PM CST Mon) and BUILDING since 04:33 UTC Tue 8 Dec:
+  base 2e76f67e9ccf, ports 11600 on, script `$SP/uxb/ux-lean-batch-vc.js`, worktrees `$SP/uxb/vc/c1|c3|c4|c5/wt`
+  (c2 is a link to c1's worktree and is built after it). c1 = j161 (Help: one forgiving search for the menu, Help and
+  a mistyped address; writes core/search.js, core/address.js and parts of core/app.js), c2 = j162 (All pages opens on
+  its topics), c3 = j163 (Backups, Change log), c4 = j164 (Assumptions, How we work out the answers), c5 = j165
+  (Diagnostics, Settings). Workflow wpiv9piu8, run wf_76bb42fd-b70:
+  `Workflow({scriptPath: "$SP/uxb/ux-lanes.js", args: {script: "$SP/uxb/ux-lean-batch-vc.js", lanes:
+  [["c1","c2"],["c3","c4","c5"]]}})` (cut off: put a worktree with no finished commit back with
+  `git checkout -- . && git clean -fd`, then the same call with `resumeFromRunId: "wf_76bb42fd-b70"`).
+  Then: read the results, fix what the checkers found, `bash $SP/cross-test.sh vc c1` (and c3, c4, c5; c1's run covers
+  c2), write `$SP/land-vc-note.py` (five m() calls; c1 and c2 share a worktree, so give c1 `rng="2e76f67e9ccf..<c1's
+  last commit>"` and c2 `rng="<c1's last commit>..HEAD"`; title starts "Help:", "All pages:", "Backups, Change log:",
+  "Assumptions, How we work out the answers:", "Diagnostics, Settings:"), dry-run, and land with
+  `bash $SP/land-mix-run.sh vc:c1,vc:c3,vc:c4,vc:c5 <commits in all> "Usability review, batch vc: ..." $SP/land-vc-note.py`
+  (c2 is NOT passed: its commits come with c1).
+- Usage at 04:08 UTC Tue 8 Dec: week 93%, five-hour 71% (that window reset at 04:30 UTC). Three jobs cost about one
+  weekly point; the planning run cost about one. vc (five jobs) should end near 95: after it start nothing more this
+  week; keep the rest for the pipeline page every 6 hours until Sun 13 Dec 08:00 UTC and the final hand-over.
+
+**Update 2026-12-08 04:05 UTC**
 
 - Batch vb is BUILT and LANDING (background, started 03:57 UTC Tue 8 Dec): 4 commits picked cleanly onto bc4cedb
   (b1 6f69a3b + 7fe5120 (mine: Risk's no-holdings note says "a typical mix" when the headline does); b2 2fedb52;

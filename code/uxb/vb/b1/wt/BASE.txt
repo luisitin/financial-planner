@@ -1,8 +1,0 @@
-worktree: $SP/uxb/vb/b1/wt
-base (a commit on the shared branch): 3b1df91
-head when packaged: 7fe5120
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c678-0a9a-4abc-cad1-80cd-8b44-2e50-3bd8-c391-cc52
-  7fe5120 Risk: the no-holdings note says "a typical mix" when the headline does
-  6f69a3b Backtest and Risk: a mix nobody chose is "typical", one filled step, a way on

@@ -1,6 +1,6 @@
-# Manifest (2026-12-08 03:57 UTC)
+# Manifest (2026-12-08 04:33 UTC)
 
-Shared branch tip when this was made: bc4cedb; main: bc4cedb
+Shared branch tip when this was made: 465fd2e; main: 465fd2e
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -14,33 +14,45 @@ tree: ac8d-96fc-8ee5-73bd-f167-0f36-4a18-edf0-8d3d-6c3c
   a0eb44b Import: the bank's Quicken or QuickBooks file (OFX, QFX, QBO), no columns to check
   67614f2 Document reader: a pay stub fills and checks the 401(k), Roth part and match
 
-### code/uxb/vb/b1/wt
-worktree: $SP/uxb/vb/b1/wt
-base (a commit on the shared branch): 3b1df91
-head when packaged: 7fe5120
-commits above base: 2 (commits/*.patch, in order, git am -3)
+### code/uxb/vc/c1/wt
+worktree: $SP/uxb/vc/c1/wt
+base (a commit on the shared branch): 2e76f67
+head when packaged: 2e76f67
+commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c678-0a9a-4abc-cad1-80cd-8b44-2e50-3bd8-c391-cc52
-  7fe5120 Risk: the no-holdings note says "a typical mix" when the headline does
-  6f69a3b Backtest and Risk: a mix nobody chose is "typical", one filled step, a way on
+tree: 8f9e-1964-1c55-5450-c3e3-bab7-2c90-3e3b-5e2a-ff63
 
-### code/uxb/vb/b2/wt
-worktree: $SP/uxb/vb/b2/wt
-base (a commit on the shared branch): 3b1df91
-head when packaged: 2fedb52
-commits above base: 1 (commits/*.patch, in order, git am -3)
+### code/uxb/vc/c2/wt
+worktree: $SP/uxb/vc/c2/wt
+base (a commit on the shared branch): 2e76f67
+head when packaged: 2e76f67
+commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: d6cd-f985-3910-e063-4dc1-acc9-17f7-2ae7-45fc-1260
-  2fedb52 Stress tests, What matters most and Export answer in their first card
+tree: 8f9e-1964-1c55-5450-c3e3-bab7-2c90-3e3b-5e2a-ff63
 
-### code/uxb/vb/b3/wt
-worktree: $SP/uxb/vb/b3/wt
-base (a commit on the shared branch): 3b1df91
-head when packaged: 220075f
-commits above base: 1 (commits/*.patch, in order, git am -3)
+### code/uxb/vc/c3/wt
+worktree: $SP/uxb/vc/c3/wt
+base (a commit on the shared branch): 2e76f67
+head when packaged: 2e76f67
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 1 (uncommitted.diff, on top, git apply --index)
+tree: 96bf-27f6-bebe-2f61-55b9-d390-be7d-cd58-945e-4834
+
+### code/uxb/vc/c4/wt
+worktree: $SP/uxb/vc/c4/wt
+base (a commit on the shared branch): 2e76f67
+head when packaged: 2e76f67
+commits above base: 0 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: e6bd-cb0a-165b-f588-d001-eefa-3d3c-f3eb-2a19-0f3a
-  220075f Life timeline: six years first, the rest in "N more years"; one filled button
+tree: 8f9e-1964-1c55-5450-c3e3-bab7-2c90-3e3b-5e2a-ff63
+
+### code/uxb/vc/c5/wt
+worktree: $SP/uxb/vc/c5/wt
+base (a commit on the shared branch): 2e76f67
+head when packaged: 2e76f67
+commits above base: 0 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 8f9e-1964-1c55-5450-c3e3-bab7-2c90-3e3b-5e2a-ff63
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -93,13 +105,12 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/rv/b-doc/BASE.txt
 - code/rv/b-doc/commits/0001-Document-reader-a-pay-stub-fills-and-checks-the-401-.patch
 - code/rv/b-doc/commits/0002-Import-the-bank-s-Quicken-or-QuickBooks-file-OFX-QFX.patch
-- code/uxb/vb/b1/wt/BASE.txt
-- code/uxb/vb/b1/wt/commits/0001-Backtest-and-Risk-a-mix-nobody-chose-is-typical-one-.patch
-- code/uxb/vb/b1/wt/commits/0002-Risk-the-no-holdings-note-says-a-typical-mix-when-th.patch
-- code/uxb/vb/b2/wt/BASE.txt
-- code/uxb/vb/b2/wt/commits/0001-Stress-tests-What-matters-most-and-Export-answer-in-.patch
-- code/uxb/vb/b3/wt/BASE.txt
-- code/uxb/vb/b3/wt/commits/0001-Life-timeline-six-years-first-the-rest-in-N-more-yea.patch
+- code/uxb/vc/c1/wt/BASE.txt
+- code/uxb/vc/c2/wt/BASE.txt
+- code/uxb/vc/c3/wt/BASE.txt
+- code/uxb/vc/c3/wt/uncommitted.diff
+- code/uxb/vc/c4/wt/BASE.txt
+- code/uxb/vc/c5/wt/BASE.txt
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt
@@ -865,6 +876,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/ux-lean-batch-uz.js
 - sp/uxb/ux-lean-batch-va.js
 - sp/uxb/ux-lean-batch-vb.js
+- sp/uxb/ux-lean-batch-vc.js
 - sp/uxb/ux-plan-r3.js
 - sp/uxb/ux-review-lean.js
 - sp/uxb/ux-review-r2.js
@@ -985,6 +997,9 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/vb/b2/design-log.md
 - sp/uxb/vb/b3/check.md
 - sp/uxb/vb/b3/design-log.md
+- sp/uxb/vc-args.json
+- sp/uxb/vc-claim.txt
+- sp/uxb/vc-tracks.json
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md
