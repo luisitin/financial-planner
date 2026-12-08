@@ -78,3 +78,25 @@ Below the answer, shut parts of core/ui/more.js: "If Ana needed care" for each a
 policy on file and its terms as a heading and a form, no fold inside a fold), "What care costs" (the odds, the cost table and
 the sources) and "Set my own numbers" (the care to plan for, which was the hand-written "The care to plan for"). No figure
 changed: compute's output is the same; `answerOf` is an addition.
+
+## The headline is what the savings carry (batch va, track a5, 2026-12-08; review p10-07, p10-14, kit j50)
+First view only: no figure moved (compute.js untouched). Tests: `tests/va-a5-life-ltc.test.mjs`, `tests/uk-k2-answer-first.test.mjs`.
+- Everyone's care paid and no policy paying for anyone (`answerOf(d).people[i].byPolicy` all false): the headline is the
+  capacity, compute's `maxYears` (to the half year, "15 years or more" at `MAX_YEARS`): "Your savings could pay for about
+  5½ years of care for either of you" when the words are the same for both (one adult: without "for either of you"), else
+  "Your savings could pay for up to about 5 years of care for Ana, up to about 4½ years for Bo". It said "Your plan could
+  pay for 3 years of care", the years the page assumes, while the next line said 5. With a policy paying for someone the
+  headline is the years counted, as before.
+- A couple: the adults whose care the plan carries are a records list, one row each: the name, "about $389,000"
+  (`costTotal`), and under it "3 years of a nursing home from 85 · the plan still lasts" ("the policy and the plan still last"
+  with a policy on file). An adult who is short keeps the whole sentence, in amber under the list, with `shortToday` ("about
+  $X more saved today would pay for it, or a long-term care policy"). One adult keeps the sentence.
+- Rounding: the first card's "about" figures (`costTotal`, `shortToday`, `policy.paysTotal`) to the nearest $1,000; the parts
+  keep $10.
+- A policy with no name on file reads "your care policy" ("even with your care policy paying about $32,000 of it"); it read
+  "even with  paying".
+- "Counted: 3 years of a nursing home from 85, at today's prices, for one of you at a time." moved word for word into "Set
+  my own numbers" (still "from age 85" on its row), the boxes that set it.
+- "More on this" is `links()`: "What policies do you have?" (Policies) and "How long might we live?" (How long to plan for);
+  it was a card of two buttons drawn by hand.
+- Too little in the plan: "It needs these first:" over the list (was "Your plan needs the basics first:").

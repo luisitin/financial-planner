@@ -39,11 +39,11 @@ const DI_POLICY = { id: "d", name: "Work disability plan", kind: "disability", p
 // every state the three pages reach, each with the headline its answerOf gives and the one filled button
 const CASES = [
   // Long-term care
-  ["insurance/ltc", "couple, both can pay", fam, /^Your plan could pay for 3 years of care for either of you$/, "Change the care to plan for"],
+  ["insurance/ltc", "couple, both can pay", fam, /^Your savings could pay for up to about 5 years of care for Ana, up to about 4½ years for Bo$/, "Change the care to plan for"],   // (va/a5, p10-07: what the savings carry, compute's maxYears)
   ["insurance/ltc", "couple, both short", () => { const p = fam(); p.insurance = { policies: [], ltc: { years: 8 } }; return p; }, /^Care for either of you would make the money run out$/, "Add a care policy you have"],
   ["insurance/ltc", "couple, one short", () => { const p = fam(); p.insurance = { policies: [], ltc: { costFactor: 1.4 } }; p.retirement.longevity = { "p-ana": { sex: "f" }, "p-bo": { sex: "m" } }; return p; }, /^Care for Ana would make the money run out$/, "Add a care policy you have"],
   ["insurance/ltc", "a policy on file", () => { const p = fam(); p.insurance = { policies: [LTC_POLICY], ltc: { years: 6 } }; return p; }, /^Care for either of you would make the money run out$/, "Add a care policy you have"],
-  ["insurance/ltc", "one adult, can pay", () => one(retiredCouplePlan(TODAY), "p-sam"), /^Your plan could pay for 3 years of care$/, "Change the care to plan for"],
+  ["insurance/ltc", "one adult, can pay", () => one(retiredCouplePlan(TODAY), "p-sam"), /^Your savings could pay for about \d+(½)? years of care$/, "Change the care to plan for"],   // (va/a5, p10-07: what the savings carry)
   ["insurance/ltc", "one adult, short", () => { const p = one(retiredCouplePlan(TODAY), "p-sam"); p.insurance = { policies: [], ltc: { years: 12 } }; return p; }, /^12 years of care would make the money run out$/, "Add a care policy you have"],
   ["insurance/ltc", "short even without care", () => { const p = renterDebtPlan(); p.accounts.find((a) => a.type === "401k").balance = 1; return p; }, /^Your plan runs short even without care$/, "Will the money last?"],
   ["insurance/ltc", "nothing saved", renterDebtPlan, /^Could your savings pay for care\?$/, "Add what you own ›"],
@@ -94,8 +94,9 @@ test("the figures in the lines are compute's own: Long-term care for the family,
   const p = app.migrate(fam());
   const l = LTC.compute(structuredClone(p), { today: TODAY });
   const lt = seen((await drawn("insurance/ltc", fam())).root);
-  const m = (n) => app.fmt.money(Math.round(n / 10) * 10);
-  for (const x of l.people) assert.ok(lt.includes(`If ${x.name} needed it: about ${m(x.costTotal)}`), lt);
+  // (va/a5, p10-07: a couple who can pay reads one record per adult, the cost to the nearest $1,000; the years carried head it)
+  const k = (n) => app.fmt.money(Math.round(n / 1000) * 1000);
+  for (const x of l.people) assert.ok(lt.includes(`${x.name} about ${k(x.costTotal)}`), lt);
   assert.match(lt, /up to about 5 years .*up to about 4½ years/, "the years of care the savings could carry, as each part says them");
   const di = DI.compute(structuredClone(p), { today: TODAY });
   const dt = seen((await drawn("insurance/disability", fam())).root);
