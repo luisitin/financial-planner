@@ -9,7 +9,39 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-08 05:55 UTC (newest)**
+**Update 2026-12-08 06:45 UTC (newest)**
+
+- Batch vc is LIVE: main = branch = 7a61a10f557f (pushed and the live site checked at 12:35 AM CST Tue 8 Dec; 193,848
+  tests, fail 0; 169 pages opened). Its worktrees and the gate reports are removed. NOTHING IS IN FLIGHT: no claim of
+  mine is open on the workboard, no workflow and no landing is running, the land tree is clean.
+- The week's building is DONE. Since Mon 7 Dec 11:32 AM CST these went live: uw, uv, ux and uy, uz, va, vb, vc. Every
+  job planned from the second review is live: plan4.json's 68 jobs (j98 to j165).
+- Usage at 05:49 UTC Tue 8 Dec: week 95%. Start NO job before the week resets (Sun 13 Dec 08:00 UTC = 2:00 AM CST).
+  What is left goes to the pipeline page every 6 hours. If the meter reaches 98, stop refreshing too and say so.
+- PIPELINE PAGE: version 69 is up (as of Tue 8 Dec, 12:37 AM CST; four rails vc, vb, va, uz, all live; 30 ranked items;
+  backup of the version before it: `$SP/planner-pipeline.v68.html`). The remaining refreshes of this week are one cheap
+  command each, as long as origin/main is still 7a61a10 (check with `git ls-remote origin main`):
+  `python3 $SP/pipe-next.py $SP/planner-pipeline.html <window|quiet> "<as-of, e.g. Tue 8 Dec, 6:33 AM>" "<usage, e.g.
+  95% at 6:30 AM CST>" "<window start, e.g. 12:31 AM>"`, then publish the file to the same url with the Artifact tool.
+  The firing at about 12:31 UTC Tue 8 Dec (6:31 AM CST) is `window` (its 6 hours still hold vc's push; start "12:31
+  AM"); every later one is `quiet` (start = the firing time minus 6 hours: "6:31 AM", "12:31 PM", "6:31 PM", "12:31
+  AM", and the as-of day changes with the date). Read the usage with list_events first; no look at the page is needed
+  (the layout does not change). Tell the owner in one line. If main moved (the other builder landed something), the
+  script is not enough: add that push to the page by hand on the model of `$SP/pipe-v69.py`.
+- NEXT WEEK, in this order: (1) read the workboard and FEEDBACK.md, and the owner's answers if any (the pipeline page's
+  waiting list holds 39 questions; the newest four are from planning run E: the menu's own rows, three starter rows
+  under a search with no result, All pages against the six-row rule, a "Save a copy" link on Settings' first card);
+  (2) a third look at the whole app on a phone (the review workflow of round 2: `$SP/uxr/`, households in `qa/`),
+  because every finding of the second look is now built or on the owner's list; (3) the "later" lists in
+  `$SP/uxb/plan4/notes-A.json` to `notes-E.json`; three known leftovers: with the computer connected, Diagnostics' AI
+  pill stays amber for a helper nobody set up (needs core/ai.js or the server to say where the provider came from);
+  Stress tests and What matters most draw "More on this" locally (swap for the kit's links() when the pages are
+  adopted); the Change log's "Nothing you can see changed" is decided from the saves shown only.
+- If the scratchpad is gone next week: everything needed is in the repo (docs/WORKBOARD.md, docs/DESIGN_LOG.md,
+  CHANGELOG.md) and in this branch's PROMPT.md and STATE.md; the helper scripts named above are conveniences and their
+  jobs are described in the older blocks below.
+
+**Update 2026-12-08 05:55 UTC**
 
 - Batch vc is BUILT and LANDING (background, started 05:50 UTC Tue 8 Dec): 7 commits onto 465fd2e: c1 5618023 (the
   search), c2 bc3f395 + 97e3800 (mine: All pages puts a title ending in a question mark last in a topic's line; both

@@ -1,7 +1,0 @@
-worktree: $SP/uxb/vc/c3/wt
-base (a commit on the shared branch): 2e76f67
-head when packaged: 64987ee
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 8d58-a36e-2498-edd0-e91d-9c0c-7237-423e-6965-7d6d
-  64987ee Backups and the Change log head with the answer; a pretend plan promises no copies

@@ -1,6 +1,6 @@
-# Manifest (2026-12-08 05:50 UTC)
+# Manifest (2026-12-08 06:37 UTC)
 
-Shared branch tip when this was made: 465fd2e; main: 465fd2e
+Shared branch tip when this was made: 7a61a10; main: 7a61a10
 
 ## In-flight code (each folder: BASE.txt, commits/, uncommitted.diff)
 
@@ -13,56 +13,6 @@ files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: ac8d-96fc-8ee5-73bd-f167-0f36-4a18-edf0-8d3d-6c3c
   a0eb44b Import: the bank's Quicken or QuickBooks file (OFX, QFX, QBO), no columns to check
   67614f2 Document reader: a pay stub fills and checks the 401(k), Roth part and match
-
-### code/uxb/vc/c1/wt
-worktree: $SP/uxb/vc/c1/wt
-base (a commit on the shared branch): 2e76f67
-head when packaged: 97e3800
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: a7c4-bece-7e12-5772-80dd-e36b-b2d8-0176-1e11-3e0d
-  97e3800 All pages: a title that ends in a question mark goes last in a topic's line
-  bc3f395 All pages lists the topics first, one topic per screen
-  5618023 Find a page forgives one slip and knows more everyday questions
-
-### code/uxb/vc/c2/wt
-worktree: $SP/uxb/vc/c2/wt
-base (a commit on the shared branch): 2e76f67
-head when packaged: 97e3800
-commits above base: 3 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: a7c4-bece-7e12-5772-80dd-e36b-b2d8-0176-1e11-3e0d
-  97e3800 All pages: a title that ends in a question mark goes last in a topic's line
-  bc3f395 All pages lists the topics first, one topic per screen
-  5618023 Find a page forgives one slip and knows more everyday questions
-
-### code/uxb/vc/c3/wt
-worktree: $SP/uxb/vc/c3/wt
-base (a commit on the shared branch): 2e76f67
-head when packaged: 64987ee
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 8d58-a36e-2498-edd0-e91d-9c0c-7237-423e-6965-7d6d
-  64987ee Backups and the Change log head with the answer; a pretend plan promises no copies
-
-### code/uxb/vc/c4/wt
-worktree: $SP/uxb/vc/c4/wt
-base (a commit on the shared branch): 2e76f67
-head when packaged: 4a27cd2
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c0a3-7fa4-da6a-0c9b-e232-8a77-e71e-c4c5-9a84-df69
-  4a27cd2 Assumptions and How we work out the answers open on their answer
-
-### code/uxb/vc/c5/wt
-worktree: $SP/uxb/vc/c5/wt
-base (a commit on the shared branch): 2e76f67
-head when packaged: 46446cf
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0161-a2a3-8cfd-0956-93a8-0598-122a-ebc3-07df-9c85
-  46446cf Diagnostics: the notes say where the grey AI pill shows
-  d0bff00 Diagnostics says each result once and leads with the answer; Settings' PC connection agrees with it
 
 ### code/w1/build-forms
 worktree: $SP/w1/build-forms
@@ -115,21 +65,6 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/rv/b-doc/BASE.txt
 - code/rv/b-doc/commits/0001-Document-reader-a-pay-stub-fills-and-checks-the-401-.patch
 - code/rv/b-doc/commits/0002-Import-the-bank-s-Quicken-or-QuickBooks-file-OFX-QFX.patch
-- code/uxb/vc/c1/wt/BASE.txt
-- code/uxb/vc/c1/wt/commits/0001-Find-a-page-forgives-one-slip-and-knows-more-everyda.patch
-- code/uxb/vc/c1/wt/commits/0002-All-pages-lists-the-topics-first-one-topic-per-scree.patch
-- code/uxb/vc/c1/wt/commits/0003-All-pages-a-title-that-ends-in-a-question-mark-goes-.patch
-- code/uxb/vc/c2/wt/BASE.txt
-- code/uxb/vc/c2/wt/commits/0001-Find-a-page-forgives-one-slip-and-knows-more-everyda.patch
-- code/uxb/vc/c2/wt/commits/0002-All-pages-lists-the-topics-first-one-topic-per-scree.patch
-- code/uxb/vc/c2/wt/commits/0003-All-pages-a-title-that-ends-in-a-question-mark-goes-.patch
-- code/uxb/vc/c3/wt/BASE.txt
-- code/uxb/vc/c3/wt/commits/0001-Backups-and-the-Change-log-head-with-the-answer-a-pr.patch
-- code/uxb/vc/c4/wt/BASE.txt
-- code/uxb/vc/c4/wt/commits/0001-Assumptions-and-How-we-work-out-the-answers-open-on-.patch
-- code/uxb/vc/c5/wt/BASE.txt
-- code/uxb/vc/c5/wt/commits/0001-Diagnostics-says-each-result-once-and-leads-with-the.patch
-- code/uxb/vc/c5/wt/commits/0002-Diagnostics-the-notes-say-where-the-grey-AI-pill-sho.patch
 - code/w1/build-forms/BASE.txt
 - code/w1/build-forms/uncommitted.diff
 - code/w1/build-place/BASE.txt

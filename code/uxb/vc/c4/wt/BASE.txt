@@ -1,7 +1,0 @@
-worktree: $SP/uxb/vc/c4/wt
-base (a commit on the shared branch): 2e76f67
-head when packaged: 4a27cd2
-commits above base: 1 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: c0a3-7fa4-da6a-0c9b-e232-8a77-e71e-c4c5-9a84-df69
-  4a27cd2 Assumptions and How we work out the answers open on their answer

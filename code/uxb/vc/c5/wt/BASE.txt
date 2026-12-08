@@ -1,8 +1,0 @@
-worktree: $SP/uxb/vc/c5/wt
-base (a commit on the shared branch): 2e76f67
-head when packaged: 46446cf
-commits above base: 2 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 0161-a2a3-8cfd-0956-93a8-0598-122a-ebc3-07df-9c85
-  46446cf Diagnostics: the notes say where the grey AI pill shows
-  d0bff00 Diagnostics says each result once and leads with the answer; Settings' PC connection agrees with it
