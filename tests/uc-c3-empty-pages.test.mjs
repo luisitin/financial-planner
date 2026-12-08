@@ -304,8 +304,8 @@ test("Annuities, no quote yet: one plain line, 'You pay' and 'It pays a month' o
   const { compute: annuities } = await import("../modules/retirement/annuities/compute.js");
   const { pct } = await import("../core/format.js");
   const a = annuities(plan, { today: T, paths: 0 }), esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  assert.ok(a.floorNow >= 1 && a.floorYear > 2026);
-  assert.match(r.text, new RegExp(esc(`} All your spending in ${a.floorYear} is paid by ${a.floorFrom.join(", ")} That is ${pct(a.floorNow, 0)} of it, in your first year retired. Got a quote anyway? Type its two numbers below. Add a quote You pay`)));
+  assert.ok(a.floorNow >= 1.005 && a.floorYear > 2026);   // over 100%: said in words before the percent
+  assert.match(r.text, new RegExp(esc(`} All your spending in ${a.floorYear} is paid by ${a.floorFrom.join(", ")} That comes to more than you spend (${pct(a.floorNow, 0)} of it), in your first year retired. Got a quote anyway? Type its two numbers below. Add a quote You pay`)));
   const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
   assert.ok(more && !more.hasAttribute("open"));
   const outside = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p === more) return false; return true; };
