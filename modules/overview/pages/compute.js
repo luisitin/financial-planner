@@ -28,5 +28,10 @@ export function topicRows(pages, groups, selfKey = "overview/pages", isReady = (
   return out;
 }
 
-/** "A", "A and B", "A, B and C": the topic row's list of titles. */
-export const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+/** "A", "A and B", "A, B and C": the topic row's list of titles. A title that ends in "?" or "!" goes last, so no comma
+ *  follows its mark ("Retirement contributions, Social Security and Will the money last?"). */
+export const andList = (list) => {
+  const marked = (x) => /[?!]$/.test(x);
+  const xs = [...list.filter((x) => !marked(x)), ...list.filter(marked)];
+  return xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+};

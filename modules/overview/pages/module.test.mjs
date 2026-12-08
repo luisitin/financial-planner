@@ -33,4 +33,8 @@ test("topicRows: own pages counted once, `also` first in `like`, All pages left 
   assert.equal(andList(["A"]), "A");
   assert.equal(andList(["A", "B"]), "A and B");
   assert.equal(andList(["A", "B", "C"]), "A, B and C");
+  // a title that ends in a question mark goes last: no comma after the mark (it read "Will the money last?, Retirement contributions and ...")
+  assert.equal(andList(["Will the money last?", "Retirement contributions", "Social Security"]), "Retirement contributions, Social Security and Will the money last?");
+  const ret = rows.find((r) => r.id === "retirement");
+  assert.ok(!/[?!],/.test(andList(ret.like)), andList(ret.like));
 });
