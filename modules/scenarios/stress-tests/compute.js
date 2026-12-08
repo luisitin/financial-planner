@@ -230,4 +230,14 @@ export function survivorInputs(plan, deceasedId, { today, ss = null } = {}) {
   return { inputs: S, survivor: { id: survivor.id, name: survivor.name }, keep, kids };
 }
 
+/**
+ * closestCall(scenarios) -> the passing shock with the least Spending room (`roomMonthly`, the page's own figure), or null when no
+ * shock passes; on a tie the first in list order (usability review 2026-11-26, j3-20: "survives all 12" did not say how close).
+ */
+export function closestCall(scenarios) {
+  let best = null;
+  for (const s of scenarios ?? []) if (s?.success && Number.isFinite(s.roomMonthly) && (!best || s.roomMonthly < best.roomMonthly)) best = s;
+  return best;
+}
+
 function pctOne(x) { return `${(Math.round(x * 1000) / 10).toFixed(1)}%`; }

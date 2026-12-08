@@ -235,3 +235,19 @@ form. The grey line of what the usual saving would let the plan pay stays under 
   "less · at 62: $5,210" and "more · at 70: $6,530" (a one-sided bar: "more · in full: $6,220", the plan as it is).
 - A plan that cannot answer: `needsFirst` from `modules/retirement/needs.js` (one purpose line, "This page needs 3 things first",
   one filled verb button, the three-line checklist with done lines ticked). Its own list only when no line of it applies.
+
+## The row's sentence under the bars, one button, one "how" fold (usability review 2026-11-26, p12-07, p12-18; kits j55, j68, j96; test `tests/vb-b2-stress-sense-export.test.mjs`)
+- `heroLine(top, base, cur, { it = "it" } = {})`: the optional fourth argument is the words for the figure on the first side
+  ("raises the most it can pay by $1,980 a month; 4.0% cuts it by $1,310"); "it" after, and by default, so `compute()` and
+  `d.headline` are unchanged (tests/worked-balance-invariance.test.mjs). The saving row keeps its own sentence.
+- The hero keeps the headline and the limit sentence (or the warning) word for word, and gets the one filled button, Goal seek in
+  its own words for the plan ("How far each change could go ›" / "What it would take ›"); the outlined one at the bars card's
+  foot went. The row's sentence left the hero (it read as about the limit) and opens the bars card, its figure named. While that
+  sentence shows, the caption "Bars: the most a month at each setting. Line: the plan now." is not drawn (it says the same); the
+  other measures keep theirs. "Measure it another way" carries a line only once the person picked another measure.
+- "How to read this" and "How it is worked out" are one hand-written fold, "How to read this and how it is worked out", with
+  "Check the figures we use ›" last; the page ends with "More on this" (one row: "Would my plan survive a crash?" / Stress tests),
+  drawn by a local `moreOn` in the parts kit's markup (importing the kit would mark the page adopted). One row and the quiet
+  measure line keep the first view at 180 words.
+- Nothing saved yet: the usual saving's line stands right under the hero, in sight, with data-worth (S5), so the first card is
+  the headline, the sentence and its button.

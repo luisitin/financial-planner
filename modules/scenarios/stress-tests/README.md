@@ -93,3 +93,20 @@ summary without that row). Life insurance needs keeps its 75% planning share (it
 A plan without the basics shows the retirement pages' one block (`modules/retirement/needs.js` `needsFirst`): one purpose
 line, "This page needs 3 things first", one filled button for the first thing missing and the checklist. The old list of
 three and the button to Will the money last? (which listed them again) stay only for a `missing` line no page types.
+
+## How close the call is, the dip first (usability review 2026-11-26, j3-19, j3-20, p12-06; kits j68, j96; test `tests/vb-b2-stress-sense-export.test.mjs`)
+- `closestCall(scenarios)` (compute.js, an addition; `compute()` is unchanged): the passing shock with the least `roomMonthly`
+  (the page's own Spending room), null when none passes, the first in list order on a tie. When every shock passes the hero says
+  'The closest call is "If Lee died this year": the money still lasts, with about $2,690 a month to spare.' (the room to the
+  nearest $10, as the Spending room tile shows it; under $5: "with nothing to spare"). Twelve green "Lasts" did not tell a
+  comfortable pass from a squeak; one sentence answers that once, where twelve amounts on the pills would crowd 320 px.
+- The no-shock line says it is the average-markets figure ("Without any shock, if markets do as well as average, ...") and lost
+  "Worked out on this device." (the first view's words).
+- One filled button after the progress bar: "What would it take? ›" (Goal seek) when a shock runs out, else "What matters most? ›".
+- An opened shock leads with the dip: "At worst" ("12% lower", "than your plan's path, in 2026"), then Spending room, then "Left at
+  the end" last; a market shock that ends above the plan says "today's dollars; markets recovered, so more than with no shock" (a
+  life shock ending higher, as with life insurance paid out, keeps "today's dollars"). A failing shock keeps "Runs out" first.
+- The Markets line is "A crash hurts most early in retirement:" and the page ends with "More on this" (one row: "What is the
+  chance the money lasts?" / Chance the money lasts), both cut to keep the first view at 210 words. The card is drawn in the
+  markup of the parts kit's links() by a local `moreOn`, because importing the kit marks a page adopted and its folds are still
+  hand-written.

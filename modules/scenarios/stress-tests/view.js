@@ -2,7 +2,7 @@
 // shock as a fold: what happens, whether the money lasts, how deep it cuts, the spending it can
 // still carry, and a small chart against the plan's own path. Runs on the PC when connected.
 import { lineChart } from "../../retirement/charts.js";
-import { TAKE_HOME, SURVIVOR_SPENDING, JOB_LOSS_MONTHS, CARE_HOME_YEARLY, FUNERAL, LOWER_RETURNS } from "./compute.js";
+import { TAKE_HOME, SURVIVOR_SPENDING, JOB_LOSS_MONTHS, CARE_HOME_YEARLY, FUNERAL, LOWER_RETURNS, closestCall } from "./compute.js";
 import { needItem } from "../../../core/words.js";
 import { unknownHero, needsFirst } from "../../retirement/needs.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
@@ -52,20 +52,27 @@ export function render(page, ctx) {
     // (whole-app sweep x3, 2026-11-16: "Your plan survives 0 of 10 shocks" beside its "We don't know yet")
     if (d.unknown) { host.append(unknownHero(ui, unknownWords(d.unknown, UNKNOWN_WHAT), { title: "Stress tests" })); return; }
     const failed = d.scenarios.filter((s) => !s.success);
+    // all pass: the hero names the closest call by the page's own Spending room (usability review 2026-11-26, j3-20: twelve green
+    // "Lasts" did not tell a comfortable pass from a squeak); some fail: the failures list, as before
+    const close = failed.length ? null : closestCall(d.scenarios);
+    const closeRoom = close ? Math.round(close.roomMonthly / 10) * 10 : 0;
     host.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, failed.length ? `Your plan survives ${d.passed} of ${d.total} shocks` : `Your plan survives all ${d.total} shocks`),
       ui.h("p", { class: "lede" }, failed.length
         ? `The money runs out in ${failed.length === 1 ? "one of them" : `${failed.length} of them`}, marked below: tap one to see what happens. Each shock changes one thing; everything else is your plan as it stands.`
+        : close ? `The closest call is “${close.title}”: the money still lasts, with ${close.roomMonthly < 5 ? "nothing to spare" : `about ${money(closeRoom)} a month to spare`}.`
         : "Real crises from the record and the things that happen to people, one at a time; everything else is your plan as it stands."),
       failed.length ? ui.h("ul", { class: "records" }, failed.map((s) => ui.h("li", {}, ui.h("div", { class: "rec-head" }, ui.h("span", { class: "rec-title" }, `${s.icon} ${s.title}`), ui.h("span", { class: "rec-value bad" }, s.failAge ? `out at ${s.failAge}` : `out in ${s.failYear}`))))) : null,
       ui.h("div", { class: "progress" }, ui.h("span", { style: { width: `${Math.round(d.passed / d.total * 100)}%`, background: failed.length ? "var(--warn)" : "var(--ok)" } })),
-      ui.h("p", { class: "muted small" }, `Without any shock the money lasts${d.base.success ? "" : " only"} ${d.base.success ? `to ${d.years[d.years.length - 1]} with about ${money(Math.round(d.base.endReal / 1000) * 1000)} left` : `to ${d.base.failYear}`} (today's dollars). ${ctx.store.backend() === "server" ? "Worked out on your computer." : "Worked out on this device."}`)));
+      // the figure is the average-markets one (j3-19); the hero's one filled button keeps the person in the what-if pages (kit j68)
+      ui.h("p", { class: "muted small" }, `Without any shock, if markets do as well as average, the money lasts${d.base.success ? "" : " only"} ${d.base.success ? `to ${d.years[d.years.length - 1]} with about ${money(Math.round(d.base.endReal / 1000) * 1000)} left` : `to ${d.base.failYear}`} (today's dollars).`),
+      ui.row(failed.length ? ui.h("a", { class: "btn", href: "#/scenarios/goal-seek" }, "What would it take? ›") : ui.h("a", { class: "btn", href: "#/scenarios/sensitivity" }, "What matters most? ›"))));
 
     const markets = d.scenarios.filter((s) => s.group === "market"), life = d.scenarios.filter((s) => s.group === "life");
     const timing = d.retireYear > d.startYear ? ui.h("div", { class: "chips", role: "group", "aria-label": "When markets fall" },
       [["retire", `As you retire (${d.retireYear})`], ["now", "Now"]].map(([k, label]) => ui.h("button", { type: "button", class: `chip${d.when === k ? " on" : ""}`, "aria-pressed": d.when === k ? "true" : "false", onClick: () => { when = k; load(); } }, label))) : null;
     host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Markets"),
-      ui.h("p", { class: "muted small" }, d.retireYear > d.startYear ? "When a crash comes matters most in the first years of retirement, when money is coming out. Pick when it hits:" : "The actual returns and inflation of those years, starting now; your plan's own assumptions before and after."),
+      ui.h("p", { class: "muted small" }, d.retireYear > d.startYear ? "A crash hurts most early in retirement:" : "The actual returns and inflation of those years, starting now; your plan's own assumptions before and after."),
       timing, ui.h("div", { class: "folds" }, markets.map((s) => fold(ui, fmt, money, d, s, ctx.modules)))));
     host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Life"), ui.h("div", { class: "folds" }, life.map((s) => fold(ui, fmt, money, d, s, ctx.modules)))));
     if (d.notes.length) host.append(ui.card("Left out", ui.h("ul", {}, d.notes.map((n) => ui.h("li", { class: "muted" }, n)))));
@@ -80,6 +87,8 @@ export function render(page, ctx) {
         ui.h("li", {}, `Lower returns: stocks and bonds both earn ${Math.round(LOWER_RETURNS * 100)} percentage points a year less than on the Assumptions page.`),
         ui.h("li", {}, "Spending room is the largest steady spending (after inflation) that still lasts to the end under that shock, compared with your plan's spending."),
       ))));
+    // one row, for the first view's words (210 at most; a shock that leaves a family short has its own Life insurance needs button)
+    host.append(moreOn(ui, [{ href: "#/retirement/monte-carlo", ask: "What is the chance the money lasts?", says: "Chance the money lasts" }]));
   };
   root.append(host);
   load();
@@ -99,11 +108,13 @@ function fold(ui, fmt, money, d, s, modules) {
     ui.h("summary", {}, ui.h("span", { class: "st-sum", style: { flex: "1", minWidth: "0" } }, ui.h("span", { class: "st-ic", "aria-hidden": "true" }, s.icon), ui.h("span", { class: "st-t" }, s.title), pill), ui.h("span", { class: "fold-chev" }, "›")),
     ui.h("div", { class: "fold-body" },
       ui.h("p", { class: "st-story" }, s.story),
-      ui.row(
-        s.success ? ui.stat("Left at the end", money(Math.round(s.endReal / 1000) * 1000), "today's dollars") : ui.stat("Runs out", String(s.failYear), s.failAge ? `at ${s.failAge}` : ""),
-        !s.success ? null : s.worstGap ? ui.stat("At worst", `${Math.round(s.worstGap.share * 100)}% below`, `the plan's path, in ${s.worstGap.year}`) : ui.stat("At worst", "on track", "never below the plan's path"),
+      // an opened shock leads with the dip (usability review 2026-11-26, p12-06: "Left at the end" first read $1,200,000 for a crash
+      // against $1,128,000 with none); what is left comes last, and says why it can be more than with no shock
+      s.success ? ui.row(
+        s.worstGap ? ui.stat("At worst", `${Math.round(s.worstGap.share * 100)}% lower`, `than your plan's path, in ${s.worstGap.year}`) : ui.stat("At worst", "on track", "never below the plan's path"),
         roomStat,
-      ),
+        ui.stat("Left at the end", money(Math.round(s.endReal / 1000) * 1000), s.group === "market" && s.endReal > d.base.endReal + 500 ? "today's dollars; markets recovered, so more than with no shock" : "today's dollars"),
+      ) : ui.row(ui.stat("Runs out", String(s.failYear), s.failAge ? `at ${s.failAge}` : ""), roomStat),
       lineChart({ years, series: [{ values: pad(d.base.path), color: "var(--muted)", width: 1.5, dash: "4 3" }, { values: pad(s.path), color: s.success ? "var(--accent)" : "var(--bad)" }], marks: d.retireYear > d.startYear ? [{ year: d.retireYear, label: "retire" }] : [], height: 160, label: `${s.title}: savings by year` }),
       ui.h("div", { class: "st-key" }, ui.h("span", {}, ui.h("i", { style: { borderColor: s.success ? "var(--accent)" : "var(--bad)" } }), "with this shock"), ui.h("span", {}, ui.h("i", { style: { borderColor: "var(--muted)", borderTopStyle: "dashed" } }), "your plan as it is")),
       s.go ? ui.row(ui.h("a", { class: "btn secondary", href: `#/${s.go[0]}/${s.go[1]}` }, `${linkLabel(s, modules)} ›`)) : null));
@@ -121,4 +132,14 @@ export function linkLabel(s, modules = null) {
   if (s.id === "lower-returns") return "Assumptions";
   if (s.id === "care-home") return "Will the money last?";
   return "Order of returns";
+}
+
+/** The "More on this" card, in the markup of the shared parts kit's links() (section data-links, h2, page-list of questions with the page's
+ * name under each). Drawn here because importing the kit marks a page adopted, and this page's folds are still hand-written
+ * (usability review 2026-11-26, kit j96). */
+function moreOn(ui, rows) {
+  return ui.h("section", { class: "card", dataset: { links: "" } }, ui.h("h2", {}, "More on this"),
+    ui.h("ul", { class: "page-list" }, rows.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, class: "row-link" },
+      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.ask), ui.h("div", { class: "d" }, r.says)),
+      ui.h("span", { "aria-hidden": "true", style: { color: "var(--muted)", fontSize: "22px", lineHeight: "1", alignSelf: "center" } }, "›"))))));
 }

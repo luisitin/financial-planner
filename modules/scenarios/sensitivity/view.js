@@ -1,6 +1,6 @@
 // modules/scenarios/sensitivity/view.js -- DOM only. The tornado: one bar per input, from the result
 // with its low setting to the result with its high one, around the plan as it is; the widest first.
-import { NUDGE, MOVES, valueOn, swingOn, spendFit } from "./compute.js";
+import { NUDGE, MOVES, valueOn, swingOn, spendFit, heroLine } from "./compute.js";
 import { needItem } from "../../../core/words.js";
 import { unknownWords } from "../../retirement/projection/compute.js";
 import { needsFirst } from "../../retirement/needs.js";
@@ -29,7 +29,6 @@ const STYLE = `
 .sn-root .sn-about .fold-title { font-weight: 500; font-size: var(--fs-sm); color: var(--text-2); }
 .sn-root .sn-about .fold-body { padding-top: 0; }
 .sn-root .sn-rest { border-top: 1px solid var(--line); }
-.sn-root .sn-way { margin-top: 12px; }
 .sn-root .sn-still .sn-label { font-weight: 600; }
 .sn-root .sn-none { margin: 8px 0; }
 .sn-root .sn-rest .fold-status, .sn-root .sn-measure .fold-status { white-space: normal; text-align: right; }
@@ -68,10 +67,12 @@ export function render(page, ctx) {
     // told rather than untold (fix round 1, 2026-11-12, B4): an empty 401(k) on file or "None" in Get started reads "Nothing is saved
     // for retirement yet", with one grey line of what the usual saving would let the plan pay
     if (d.noSavings) {
+      // the usual saving's line stands under the hero, in sight (usability review 2026-11-26, kit j55: the first card is short;
+      // S5: a hint worth money is never behind a shut part)
       host.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "We don't know yet"),
         ui.h("p", { class: "lede" }, unknownWords({ nothingSaved: d.nothingSaved }, "which of your numbers change the answer most")),
-        d.usualLine ? ui.h("p", { class: "muted small" }, d.usualLine.text) : null,
         ui.row(ui.h("a", { class: "btn", href: "#/balance/net-worth" }, "Add what you own ›"))));
+      if (d.usualLine) host.append(ui.h("p", { class: "muted small", dataset: { worth: "" } }, d.usualLine.text));
       return;
     }
     const top = d.biggest;
@@ -100,8 +101,11 @@ export function render(page, ctx) {
     host.append(ui.h("section", { class: "card accent hero" },
       ui.h("h1", {}, !top ? "None of these numbers changes the answer" : tie ? `${top.label} and ${lowerFirst(tie.label)} move your plan the most` : `${top.label} moves your plan the most`),
       warn ? ui.notice("warn", said) : ui.h("p", { class: "lede" }, said),
-      // the sentence is built in compute (heroLine; fix round 1, 2026-11-12, B1: "nothing instead of nothing raises it by $0")
-      d.headline ? ui.h("p", {}, d.headline) : null));
+      // the hero's one filled button: Goal seek, in its own words for this plan (usability review 2026-11-26, kit j68)
+      ui.row(ui.h("a", { class: "btn", href: "#/scenarios/goal-seek" }, d.base.success ? "How far each change could go ›" : "What it would take ›"))));
+    // the row's own sentence opens the bars card, with its figure named (p12-07: under the hero it read as about the limit); the
+    // sentence is built in compute (heroLine; fix round 1, 2026-11-12, B1: "nothing instead of nothing raises it by $0")
+    const barsLine = d.measure === "spend" && top ? heroLine(top, d.base, cur, { it: "the most it can pay" }) : d.headline;
 
     const chips = ui.h("div", { class: "chips", role: "group", "aria-label": "Measure" });
     const ms = d.measures ?? ["spend", "end"];   // the measures something moves (fix round 2, N1): no fold, and no chips, for one
@@ -118,7 +122,8 @@ export function render(page, ctx) {
       // the measures something moves (fix round 2, N1); the person's pick when it is one of them, else the page's own; no chips for one
       const m = d.measures?.includes(metric) ? metric : d.measure ?? "spend";
       chips.replaceChildren(...(ms.length > 1 ? ms.map((k) => ui.h("button", { type: "button", class: `chip${m === k ? " on" : ""}`, "aria-pressed": m === k ? "true" : "false", onClick: () => { metric = k; draw(); } }, MEASURE_WORDS[k])) : []));
-      measureStatus.textContent = m !== (d.measure ?? "spend") ? `showing ${MEASURE_LOWER[m]}` : ms.filter((k) => k !== m).map((k) => MEASURE_LOWER[k]).join(", ");
+      // the fold's line only when it holds a change (the person picked another measure); quiet otherwise (the first view's words)
+      measureStatus.textContent = m !== (d.measure ?? "spend") ? `showing ${MEASURE_LOWER[m]}` : "";
       const cap = d.runoutCap ?? 0;
       const val = (side) => valueOn(side, m, cap);
       const baseVal = val(d.base);
@@ -129,7 +134,8 @@ export function render(page, ctx) {
       const fmtOn = m === "spend" ? (n) => money(round10(n)) : m === "end" ? (n) => short(n, cur, fmt) : (n) => (n >= cap ? "lasts" : `to ${n}`);
       const all = live.flatMap((r) => [val(r.low), val(r.high)]).concat(baseVal);
       const lo = Math.min(...all), hi = Math.max(...all);
-      caption.textContent = !live.length ? "" : m === "spend"
+      // on the page's own measure the bars card's first line says what the bars are (barsLine names "the most it can pay")
+      caption.textContent = !live.length || (m === "spend" && barsLine) ? "" : m === "spend"
         ? "Bars: the most a month at each setting. Line: the plan now."
         : m === "end" ? `Bars: what is left at the end of the plan (today's dollars) with each setting. The line is your plan as it is, ${money(round1000(baseVal))}.`
         : `Bars: the age the money lasts to with each setting ("lasts": to the end of the plan). The line is your plan as it is: ${baseVal >= cap ? "it lasts" : `to age ${baseVal}`}.`;
@@ -158,26 +164,22 @@ export function render(page, ctx) {
     };
     const restHost = ui.h("div");
     draw();
-    host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Which numbers matter most"), caption, none, list, restHost, ms.length > 1 ? measureFold : null,
-      // the way on, in Goal seek's own words for this plan (outlined; this page has no filled button)
-      ui.h("div", { class: "sn-way" }, ui.h("a", { class: "btn secondary small", href: "#/scenarios/goal-seek" }, d.base.success ? "How far each change could go ›" : "What it would take ›"))));
-    // how to read the bars: there for whoever wants it (owner, 2026-11-12: simple first). The way to the figures we use is in here
-    // and says "check" (fix round 1, P8: an "Assumptions" button sat next to a green "8.0%" bar; spec D-A7: never "raise")
+    host.append(ui.h("section", { class: "card" }, ui.h("h2", {}, "Which numbers matter most"), barsLine ? ui.h("p", {}, barsLine) : null, caption, none, list, restHost, ms.length > 1 ? measureFold : null));
+    // how to read the bars and how they are worked out: one fold (p12-18; owner, 2026-11-12: simple first). The way to the figures
+    // we use is the last thing in it and says "check" (fix round 1, P8: an "Assumptions" button sat next to a green "8.0%" bar)
     host.append(ui.h("details", { class: "card fold fold-card" },
-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "How to read this"), ui.h("span", { class: "fold-chev" }, "›")),
+      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "How to read this and how it is worked out"), ui.h("span", { class: "fold-chev" }, "›")),
       ui.h("div", { class: "fold-body" }, ui.h("ul", {},
         ui.h("li", {}, "Each of your plan's numbers is nudged down and up, one at a time, with everything else kept the same."),
         ui.h("li", {}, "The longest bars are the numbers worth getting right, or worth acting on: a short bar means the plan barely cares."),
         ui.h("li", {}, "Some you choose (when to retire, how much to save, when to claim Social Security); some you only guess (returns, inflation, how long you live). Plan around the guesses with room to spare; move the choices."),
         ui.h("li", {}, "Inflation weighs heavily because your return assumptions are before inflation: one percentage point more inflation means one percentage point less growth after inflation on everything you hold."),
-      ), ui.row(ui.h("a", { class: "btn secondary small", href: "#/system/assumptions?show=returnStocks" }, "Check the figures we use ›")))));
-    host.append(ui.h("details", { class: "card fold fold-card" },
-      ui.h("summary", {}, ui.h("span", { class: "fold-title" }, "How it is worked out"), ui.h("span", { class: "fold-chev" }, "›")),
-      ui.h("div", { class: "fold-body" }, ui.h("ul", {},
         ui.h("li", {}, `Returns, inflation and pay raises: ${Math.round(NUDGE.returns * 100)} percentage point either way. Retirement age: ${NUDGE.retireYears} years (never earlier than next year). Plan end: ${NUDGE.endYears} years. Saving: ${Math.round(NUDGE.saving * 100)}% less or more. Stocks in retirement: ${Math.round(NUDGE.mix * 100)} points. Flat tax: ${Math.round(NUDGE.tax * 100)} points.${d.ssMethod ? ` ${d.ssMethod}` : ""}`),
         ui.h("li", {}, "The most it can pay a month is the largest steady spending, in today's dollars, that still lasts to the end of the plan if markets do as well as average (the same search as on the Will the money last? page). It is a limit, not a target: in a bad run of years less would last."),
         ui.h("li", {}, "How long it lasts: the age the money runs out at with each setting, from the same year-by-year run (\"lasts\": it reaches the end of the plan). A number that moves the answer by less than $5 a month, less than $500 at the end, or not by a year is listed as no change."),
-      ))));
+      ), ui.row(ui.h("a", { class: "btn secondary small", href: "#/system/assumptions?show=returnStocks" }, "Check the figures we use ›")))));
+    // one row, for the first view's words (180 at most)
+    host.append(moreOn(ui, [{ href: "#/scenarios/stress-tests", ask: "Would my plan survive a crash?", says: "Stress tests" }]));
   });
 }
 
@@ -206,3 +208,13 @@ const lowerFirst = (t) => (/^Social Security/.test(t) ? t : t.charAt(0).toLowerC
 const round10 = (n) => Math.round(n / 10) * 10;
 const round1000 = (n) => Math.round(n / 1000) * 1000;
 const short = (n, cur, fmt) => fmt.money(round1000(n), cur);
+
+/** The "More on this" card, in the markup of the shared parts kit's links() (section data-links, h2, page-list of questions with the page's
+ * name under each). Drawn here because importing the kit marks a page adopted, and this page's folds are still hand-written
+ * (usability review 2026-11-26, kit j96). */
+function moreOn(ui, rows) {
+  return ui.h("section", { class: "card", dataset: { links: "" } }, ui.h("h2", {}, "More on this"),
+    ui.h("ul", { class: "page-list" }, rows.map((r) => ui.h("li", {}, ui.h("a", { href: r.href, class: "row-link" },
+      ui.h("span", { class: "body" }, ui.h("div", { class: "t" }, r.ask), ui.h("div", { class: "d" }, r.says)),
+      ui.h("span", { "aria-hidden": "true", style: { color: "var(--muted)", fontSize: "22px", lineHeight: "1", alignSelf: "center" } }, "›"))))));
+}

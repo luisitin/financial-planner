@@ -305,9 +305,9 @@ test("simple first (owner, 2026-11-12 and 2026-11-13): three numbers first, the 
   const links = r.root.querySelectorAll("a").map((a) => [a.textContent, a.getAttribute("href")]);
   assert.deepEqual(links.filter(([, h]) => String(h).includes("assumptions")), [["Check the figures we use ›", "#/system/assumptions?show=returnStocks"]]);
   assert.ok(read.querySelectorAll("a").some((a) => a.getAttribute("href") === "#/system/assumptions?show=returnStocks"));
-  // one way on, in plain words, outlined; no filled button on the page
+  // one way on, in plain words: the hero's one filled button (vb-b2, kit j68: it was outlined at the bars card's foot)
   assert.deepEqual(links.filter(([, h]) => h === "#/scenarios/goal-seek"), [["What it would take ›", "#/scenarios/goal-seek"]]);
-  assert.equal(r.root.querySelectorAll("a").filter((a) => a.classList.contains("btn") && !a.classList.contains("secondary")).length, 0);
+  assert.equal(r.root.querySelectorAll("a").filter((a) => a.classList.contains("btn") && !a.classList.contains("secondary")).length, 1);
   // four rows: three shown, the fourth one tap away (retired this year, no Social Security: no retirement, saving or claiming row)
   const few = casey(); few.household.people[0].retirementAge = 46; few.income = []; few.retirement.contributions = [];
   few.retirement.socialSecurity = { c: { source: "none" } };
@@ -452,11 +452,14 @@ test("simple first (fix round 2): the bars show the page's own measure; the othe
   // every measure chip is inside the closed fold; its line names the other two
   const fold = r.root.querySelectorAll("details").find((x) => x.classList.contains("sn-measure"));
   assert.ok(fold && !fold.hasAttribute("open"));
-  assert.equal(fold.querySelector("summary").textContent, "Measure it another wayhow long it lasts›");
+  assert.equal(fold.querySelector("summary").textContent, "Measure it another way›");   // vb-b2: the line only once it holds a change
   const chips = r.root.querySelectorAll(".chip");
   assert.deepEqual(chips.map((c) => c.textContent), ["What you can spend", "How long it lasts"]);
   assert.ok(chips.every((c) => fold.all().includes(c)));
-  assert.match(r.text(), /Bars: the most a month at each setting/);   // p12-09: the caption names the figure as the hero does
+  // vb-b2 (p12-07): on the page's own measure the bars card opens with the row's own sentence, which names the figure; the
+  // caption "Bars: the most a month at each setting" is for the other measures' words only when that sentence is missing
+  assert.doesNotMatch(r.text(), /Bars: the most a month at each setting/);
+  assert.match(r.root.querySelectorAll("section").find((x) => /^Which numbers matter most/.test(x.textContent)).querySelector("p").textContent, /^When Casey retires: age 63 instead of age 65 cuts the most it can pay by \$[\d,]+ a month; age 67 raises it by \$[\d,]+\.$/);
   // another measure picked: the line says so, the bars and their caption follow, the fold stays open (a view choice, never the plan)
   fold.setAttribute("open", ""); fold.open = true; fold.dispatch("toggle");
   chips.find((c) => c.textContent === "How long it lasts").click();
@@ -465,11 +468,11 @@ test("simple first (fix round 2): the bars show the page's own measure; the othe
   assert.ok(fold.hasAttribute("open"));
   assert.deepEqual(r.saved, []);
   r.root.querySelectorAll(".chip").find((c) => c.textContent === "What you can spend").click();
-  assert.equal(fold.querySelector("summary").textContent, "Measure it another wayhow long it lasts›");
+  assert.equal(fold.querySelector("summary").textContent, "Measure it another way›");   // vb-b2: back on the page's own measure, no line
   // the family's money lasts with every setting: "how long it lasts" moves nothing, so it is not offered; the line names the end
   const fam = familyPlan(T11);
   assert.deepEqual(compute(fam, { today: T11 }).measures, ["spend", "end"]);
   const rf = await renderPage(new URL("./view.js?measure-fold-2", import.meta.url), fam, T11, { computeRemote: live });
-  assert.equal(rf.root.querySelectorAll("details").find((x) => x.classList.contains("sn-measure")).querySelector("summary").textContent, "Measure it another waywhat is left at the end›");
+  assert.equal(rf.root.querySelectorAll("details").find((x) => x.classList.contains("sn-measure")).querySelector("summary").textContent, "Measure it another way›");   // vb-b2: no line while nothing is changed
   assert.deepEqual(rf.root.querySelectorAll(".chip").map((c) => c.textContent), ["What you can spend", "What is left at the end"]);
 });

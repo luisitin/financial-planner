@@ -47,3 +47,12 @@ An empty plan (no row in any list) shows the hero, the sentence "There is nothin
 on the Net worth page." and one filled "Add your accounts ›" (Net worth); every list waits in the shut part "What you
 could export later  11 lists", with the whole plan's JSON download last inside it (it still downloads). With rows in
 some list, "The whole plan, as one file" keeps its own card. Every download that worked still does.
+
+## Save a copy, the whole plan first (usability review 2026-11-26, j8-save-copy, p12-15; kits j60, j73; test `tests/vb-b2-stress-sense-export.test.mjs`)
+- A plan with lists: the headline is "Save a copy: your whole plan and 9 lists" (the lists with rows) and the lede "Made on this
+  device; nothing is sent anywhere. A spreadsheet opens the lists (CSV files)."; the hero is marked data-no-filled="downloads"
+  (every download outlined, as the design log chose). "A copy of the whole plan" (was "The whole plan, as one file", at the very
+  bottom) comes right after the hero; then the lists. "to check the numbers your own way, share them with an advisor, or keep a
+  copy" moved to the muted line of "What you typed in".
+- An empty plan keeps "Export" and its filled "Add your accounts ›"; its lede is shorter: "Any table in the app as a file a
+  spreadsheet opens (CSV), made on this device: nothing is sent anywhere."
