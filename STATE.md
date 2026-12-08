@@ -9,7 +9,32 @@ is `sp/...`, and in-flight code is `code/<worktree path>/`.
 
 ## 0000. The usability review, from 2026-11-26 (newest of all; read first)
 
-**Update 2026-12-07 22:45 UTC (newest)**
+**Update 2026-12-08 00:45 UTC (newest)**
+
+- main = branch = 174a3af34b8b (workboard only; the app itself is at f82e162b8685, ux and uy, live about 4:00 PM CST Mon 7 Dec).
+- Batch uz is LANDING as background job bjn2z306h (started 00:30 UTC Tue 8 Dec; log `$SP/land-uz-run.log`, steps
+  `$SP/land-mix-z1-z2-z3-z4-z5-z6-z7-z8-z9-z11-z12-z13.log`, tests `...-test.log`): 19 commits picked cleanly onto 174a3af
+  (z1 1, z2 1, z3 1, z4 2, z5 1, z6 1, z7 5, z8 2, z9's worktree 2 = z9 and z10, z11 1, z12 1, z13 1). Notes script
+  `$SP/land-uz-note.py` (thirteen m() calls, dry-run OK). All thirteen tracks passed `cross-test.sh` (z7 after one more fix).
+  My fixes: z4 f6b87d8 (no "Left over 0%" row) and its first commit's message rewritten with its dollar amounts; z7 2cd9cfd,
+  0f78b78, 213d582 and one more (the CHANGELOG's chance figure; "That comes to more than you spend (201% of it)" in place of
+  "That is 201% of it"; the older uc-c3 test follows). If cut off after the picks: `cd $SP/land`, check clean and 19
+  commits ahead of the branch tip, then `RESUME=1 bash $SP/land-track.sh mix z1,z2,z3,z4,z5,z6,z7,z8,z9,z11,z12,z13
+  $SP/land-uz-note.py "<subject>"`; if only main is behind the branch, `bash $SP/land-main.sh`. AFTER it is live: remove
+  uz's worktrees and `/tmp/planner-main-gate-*` (the disk).
+- Batch va: ALL NINE jobs are building, four builders: wjyvvmwwt (run wf_b0c6aa0d-399, lanes [[a1,a3],[a2,a4]], since 23:31
+  UTC) and wfpqe81dn (run wf_752e673d-fcd, lanes [[a5,a7,a9],[a6,a8]], since 00:35 UTC). When they return: read, fix,
+  `bash $SP/cross-test.sh va <track>` for each, `$SP/land-va-note.py` (title starts from `$SP/uxb/va-claim.txt`), land
+  after uz. These are the LAST jobs of the week: start nothing else.
+- Left for next week: j120 (Backtest, Risk), j147 (Stress tests, What matters most, Export), j160 (Life timeline); planning
+  of find (search, All pages, Help) and sys (Settings and the system pages): `ux-plan-r3.js` with only ["find","sys"].
+- Pipeline page: version 68 published 6:38 PM CST Mon (script `$SP/pipe-v68.py`; window 12:31 PM to 6:38 PM CST; log base
+  9c485a5). The next refresh is about 06:31 UTC Tue (12:31 AM CST Tue): window 6:31 PM Mon to 12:31 AM Tue CST: uz's push
+  (19 commits + notes), and va if landed. Its waiting list now has the six owner items of planning run D and job z1.
+- Usage at 00:30 UTC Tue: week 86%, five-hour 21% (resets 04:30 UTC). Expect about 92 after va and its landing. At 96 start
+  nothing; at 98 final hand-over, pipeline page and the restart prompt to the owner.
+
+**Update 2026-12-07 22:45 UTC**
 
 - Batches ux and uy are LIVE: f82e162b8685 (pushed about 4:00 PM CST Mon 7 Dec, the live site checked 4:10 PM; 193,577 tests,
   fail 0; 169 pages opened). The note to claude-a (`$SP/note-to-a2.txt`) went on the workboard with it.

@@ -1,0 +1,579 @@
+From 1d1696c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 00:10:20 +0000
+Subject: [PATCH] Plan health score and How am I doing?: points to gain, counts
+ that add up, one way on
+
+Usability review p1-health-points and p1-benchmarks-mixed (S17, S18 for both pages).
+Plan health score: the headline first with the ring at 88 px beside the lede, the
+first row's page as the one filled button, "Where you can gain points" numbered with
+"13 points to gain" or "not scored yet" under each title, and "More on this".
+How am I doing?: the lede counts behind / behind the rule of thumb / even / not known,
+the grey pill reads "behind, plan lasts", rows lose the repeated tail, the one filled
+button is What to do with spare money's own next step (read through answerOf), and
+"More on this" asks "Will the money last?". Both compute.js files untouched.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/overview/benchmarks/README.md         |  22 +++
+ modules/overview/benchmarks/module.test.mjs   |   8 +-
+ modules/overview/benchmarks/view.js           |  66 ++++++-
+ modules/overview/health-score/README.md       |  18 ++
+ modules/overview/health-score/module.test.mjs |  16 +-
+ modules/overview/health-score/view.js         |  55 ++++--
+ tests/first-view.known.json                   |   3 +-
+ tests/va-a1-score-compass.test.mjs            | 180 ++++++++++++++++++
+ 9 files changed, 333 insertions(+), 36 deletions(-)
+ create mode 100644 tests/va-a1-score-compass.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 408fb1e..f6a2123 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Plan health score and How am I doing? say what their numbers mean and where to go (review p1-health-points, p1-benchmarks-mixed; S17, S18): the invented family's score reads "Good: 76 out of 100" with the ring beside 'You can gain the most points in "Emergency fund" and "Protection".' and a filled "Open Emergency fund ›" (Ruth and Sam: "Open Social Security ›"), under "Where you can gain points" each row is numbered 1, 2 with "13 points to gain" or "not scored yet" under its title (it showed "+13"), and the page ends with "More on this" (Needs attention, What to do with spare money); How am I doing? reads "Ahead on 3 of 6" / "Behind on 1; behind the rule of thumb on 2, but your own plan lasts. A compass, not a grade." with What to do with spare money's own filled button ("Open Emergency fund ›"; "See your plan ›" when it has no step), its grey pill reads "behind, plan lasts", the rows lose the tail that repeated it, the no-pay row reads "This compares savings with pay, and the Income page has no pay now.", "More on this" asks "Will the money last?", and with no birth date it reads "First, your birth date".
+ - [design:claude-b] Goals and Goal prioritizer give one answer (review p5-goals-on-track-contradiction, p5-goals-short-vs-room, p5-goals-first-view, p5-goal-add-errors, j48, j70, j92): the invented family on 2026-12-07 reads "3 of your 4 goals need about $1,897 a month more than goes in now, and your plan has room for it." / "After every goal gets what it needs, about $1,239 a month is still left." (the prioritizer's "Left after every goal" says the same $1,239) with a filled "See which goal to fund first on Goal prioritizer ›"; "You are about ... short" stays where the money really is short or there is no pay; "Use these amounts" sets whole dollars rounded up ($867, not $866), so afterwards Goals says "Every goal is on track" over four green "on track" pills and a filled "See which goal comes first ›" (every goal reached: "See What to do with spare money ›"), and a goal under 50 cents short is drawn on track; the empty Goals says "A goal is an amount by a date. The plan tells you what to put aside each month and whether you are on track.", the date box says "Add a date to see what to put in each month.", and the prioritizer ends with "More on this": "Where should what is left go?" and "What do we spend?", its list now titled "Suggested amounts".
+ - [design:claude-b] Education opens on the answer (review p5-education-first-view): "To pay for all of Cy's college, put in about $750 a month" over "Today $250 a month goes in: with what is set aside, that covers about 37% of the $175,750 four years would cost."; Cy's card has one filled button `Update "Cy's college" to $118,000`; the prices paragraph is under "How fast prices rise"; the page ends with "More on this" (Children's money, Goals); with no children it reads "Saving for college", the prices in two short sentences and a filled "Add your children on People ›".
+ - [design:claude-b] House down payment leads an owner with the income's answer (review j8-house-hero, p5-fold-label-late): the invented family reads "Your next home" over "Your income supports a home of up to about $574,250, or $3,990 a month. Selling your house would leave about $92,200 after its loan and the costs of selling."; "When you get there" says "You have it: the sale covers the cash it takes." (what is left over is under "How the sale is counted"), and on an empty plan the hint is an outlined "Add what you can save a month" that opens that line with the cursor in its box.
+diff --git a/modules/overview/benchmarks/README.md b/modules/overview/benchmarks/README.md
+index 8664cc5..c4df337 100644
+--- a/modules/overview/benchmarks/README.md
++++ b/modules/overview/benchmarks/README.md
+@@ -137,3 +137,25 @@ words ("you: nothing saved yet", "you: nothing going in yet"). The source lines
+ "Where these numbers come from" (core/ui/more.js part, kind more, its own card); the age band of the survey goes there. The
+ empty page's button is "Add your birth date ›". compute.js unchanged (its sentences still name "the median for families whose
+ head is ...": not changed here; see ud/d3 build.md "not done").
++
++## The counts said, one way on (va/a1, p1-benchmarks-mixed, 2026-12-07)
++"Ahead on 3 of 6" sat over two grey "your plan lasts" pills and one amber "behind", so the count could not be checked by eye,
++and the page had no filled button. Now (view.js only; compute.js unchanged, `plainSentence` unchanged):
++- **Counts** (`countWords(d)`): the lede says what the headline does not, from `d.items`: "behind on B", "behind the rule of
++  thumb on R, but your own plan lasts", "about even on P", "not known yet on U", only those above zero, in that order, joined
++  with "; ", then "A compass, not a grade." Family: "Behind on 1; behind the rule of thumb on 2, but your own plan lasts."
++  `d.ahead` already holds the `lasts` rows, so `d.ahead + B + R + P = d.judged` (pinned for every invented household).
++- **Pill**: verdict `rule` reads "behind, plan lasts", still grey (amber means something to do; the plan's own answer says
++  nothing is). `lasts` keeps the green "your plan lasts".
++- **Row sentence** (`rowSentence(x)`): `plainSentence(x)`, without the tail " Behind the rule of thumb, but your own plan lasts
++  (see the Will the money last? page)." on a `rule` row (the pill and lede say it), and "Needs pay on the Income page." reads
++  "This compares savings with pay, and the Income page has no pay now."
++- **Button rule** (`nextStep(ctx)`): one filled button under the lede, What to do with spare money's next step in that page's
++  words and address, read through its `answerOf(ctx)` (the guesses' ranges included, as that page draws it); no step: "See
++  your plan ›" to #/overview/plan. Not the first behind row: Net worth is not a step, and the plan has one order.
++- "Compared with households your age and the usual rules of thumb." is the first line of "Where these numbers come from".
++- **More on this** (`MORE_ROWS`): one row, "Will the money last?" (the question is its page's name).
++- **Empty**: "First, your birth date" / "Then this page compares what you own, save and owe with households your age and the
++  usual rules of thumb." / "Add your birth date ›"; a birth date after today: "Check the birth date" / "The birth date on the
++  People page is after today. Fix it, and this page compares what you own, save and owe with households your age."
++First view: S17 and S18 gone; 205 words at worst (the renter; entry 210), 15 figures.
+diff --git a/modules/overview/benchmarks/module.test.mjs b/modules/overview/benchmarks/module.test.mjs
+index c185d77..efa93e9 100644
+--- a/modules/overview/benchmarks/module.test.mjs
++++ b/modules/overview/benchmarks/module.test.mjs
+@@ -184,7 +184,9 @@ test("C10 plain words: housing and debt rows lead with what they are, then the s
+   // the page: "These comparisons", never "Benchmarks are"
+   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
+   const t = await pageText(new URL("./view.js", import.meta.url), familyPlan(), TODAY);
+-  assert.match(t, /Compared with households your age and the usual rules of thumb\. A compass, not a grade\./);   // (ud/d3 p1-19: one plain sentence) assert.doesNotMatch(t, /Benchmarks are/);
++  // (va/a1: "Compared with ..." opens the sources part; the lede counts what the headline does not)
++  assert.match(t, /Behind on 1; behind the rule of thumb on 2, but your own plan lasts\. A compass, not a grade\./);   // (ud/d3 p1-19: one plain sentence) assert.doesNotMatch(t, /Benchmarks are/);
++  assert.match(t, /Where these numbers come from › Compared with households your age and the usual rules of thumb\. Net worth: /);
+ });
+ 
+ // --- critic C10 #3 (2026-11-13): the homeowner's grey line under Debt payments says which line ("usual line" alone did not) -----------
+@@ -217,7 +219,9 @@ test("ud/d3 p1-19: 'How am I doing?', plain sentence, typical household, years o
+   const { renderPage } = await import("../../../qa/fixtures/fake-dom.mjs");
+   const r = await renderPage(new URL("./view.js", import.meta.url), familyPlan(), TODAY);
+   const t = r.text();
+-  assert.match(t, /Compared with households your age and the usual rules of thumb\. A compass, not a grade\./);
++  // (va/a1: the sentence moved to the sources part's first line; the lede ends "A compass, not a grade.")
++  assert.match(t, /plan lasts\. A compass, not a grade\./);
++  assert.match(t, /Where these numbers come from › Compared with households your age and the usual rules of thumb\./);
+   assert.doesNotMatch(t, /Against families whose head is|\d\.\dx pay\b/);
+   assert.match(t, /Typical household your age: \$155,600/);
+   // (ud/d3 P12: the sentence in the same words, the bar's labels in text that follows Text size)
+diff --git a/modules/overview/benchmarks/view.js b/modules/overview/benchmarks/view.js
+index df2e2f4..539b432 100644
+--- a/modules/overview/benchmarks/view.js
++++ b/modules/overview/benchmarks/view.js
+@@ -1,8 +1,11 @@
+ // modules/overview/benchmarks/view.js -- DOM only. Each comparison as a ruler: where you are, where the
+-// benchmark is, a word for which side of it you are on, a sentence and its source.
++// benchmark is, a word for which side of it you are on, a sentence and its source. va/a1 (p1-benchmarks-mixed): the lede
++// counts what the headline does not, the grey pill says "behind, plan lasts", the hero's one filled button is What to do with
++// spare money's next step (the plan's one order), and "More on this" links Will the money last?.
+ import { compute } from "./compute.js";
+ import { monthsNear } from "../../../core/words.js";
+-import { part } from "../../../core/ui/more.js";
++import { part, links } from "../../../core/ui/more.js";
++import { answerOf } from "../next-best-action/view.js";
+ 
+ const STYLE = `
+ .bm-root .bm-items { list-style: none; margin: 0; padding: 0; }
+@@ -20,9 +23,10 @@ const STYLE = `
+ .bm-root .bm-s { color: var(--text-2); font-size: var(--fs-sm); }
+ .bm-root .bm-src { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--text-2); font-size: var(--fs-sm); }
+ .bm-root .bm-src b { color: var(--text); font-weight: 600; }
++.bm-root .bm-intro { margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+ `;
+ // "lasts": retired and the plan's own answer is that the money lasts, counted as ahead (round 8 review, 2026-11-06)
+-const PILL = { ahead: ["ok", "ahead"], "on par": ["accent", "on par"], behind: ["warn", "behind"], rule: ["", "your plan lasts"], lasts: ["ok", "your plan lasts"], unknown: ["", "not yet"] };
++const PILL = { ahead: ["ok", "ahead"], "on par": ["accent", "on par"], behind: ["warn", "behind"], rule: ["", "behind, plan lasts"], lasts: ["ok", "your plan lasts"], unknown: ["", "not yet"] };
+ 
+ export function render(page, ctx) {
+   const { ui, fmt, plan } = ctx;
+@@ -31,15 +35,20 @@ export function render(page, ctx) {
+   const root = ui.h("div", { class: "bm-root" }, ui.h("style", {}, STYLE));
+   page.append(root);
+   if (!d.ready) {
+-    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, "How am I doing?"),
+-      ui.h("p", { class: "lede" }, "Your net worth against families of your age, your retirement savings against the usual guideline for your age, and the rules of thumb most planners use. It starts from your age:"),
+-      ui.h("ul", {}, d.missing.map((m) => ui.h("li", {}, m))), ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add your birth date \u203a"))));
++    // what it starts from, said as the headline (va/a1); a birth date after today is a different fix
++    const late = (d.missing ?? []).some((m) => /before today/.test(m));
++    root.append(ui.h("section", { class: "card accent hero" }, ui.h("h1", {}, late ? "Check the birth date" : "First, your birth date"),
++      ui.h("p", { class: "lede" }, late ? "The birth date on the People page is after today. Fix it, and this page compares what you own, save and owe with households your age."
++        : "Then this page compares what you own, save and owe with households your age and the usual rules of thumb."),
++      ui.row(ui.h("a", { class: "btn", href: "#/household/people" }, "Add your birth date \u203a"))));
+     return;
+   }
++  const way = nextStep(ctx);
+   root.append(ui.h("section", { class: "card accent hero" },
+     ui.h("h1", {}, d.judged ? `Ahead on ${d.ahead} of ${d.judged}` : "How am I doing?"),
+-    // one sentence (p1-19: the survey's name and the age band were here; they are in "Where these numbers come from")
+-    ui.h("p", { class: "lede" }, "Compared with households your age and the usual rules of thumb. A compass, not a grade.")));
++    // what the headline does not count, then the one sentence (p1-19); "Compared with ..." is the sources' first line (va/a1)
++    ui.h("p", { class: "lede" }, `${countWords(d).text ? `${countWords(d).text} ` : ""}A compass, not a grade.`),
++    ui.row(ui.h("a", { class: "btn", href: way.href }, way.words))));
+   // the figures in words a person reads: years of pay, not "0.9x pay"; nothing is a word, never "0.0x" or "0%" (p1-19)
+   const show = (x, v) => (v === null ? "-" : x.unit === "money" ? fmt.money(Math.round(v / 100) * 100, cur) : x.unit === "multiple" ? `${v.toFixed(1)} years of pay` : x.unit === "months" ? monthsNear(v, x.benchmark) : `${Math.round(v * 100)}%`);
+   root.append(ui.h("section", { class: "card" }, ui.h("ul", { class: "bm-items" }, d.items.map((x) => {
+@@ -47,12 +56,49 @@ export function render(page, ctx) {
+     return ui.h("li", { class: "bm-item" },
+       ui.h("a", { class: "bm-head", href: `#/${x.go[0]}/${x.go[1]}` }, ui.h("span", { class: "bm-t" }, x.title), ui.h("span", { class: `pill ${tone}` }, word), ui.h("span", { class: "bm-chev", "aria-hidden": "true" }, "›")),
+       x.you !== null && x.benchmark !== null ? ruler(x, show, ui) : null,
+-      ui.h("div", { class: "bm-s" }, plainSentence(x)));
++      ui.h("div", { class: "bm-s" }, rowSentence(x)));
+   }))));
+   // the sources once, at the foot, one quiet tap away (p1-19: a source line stood under every card)
+   const seen = new Set(), sources = d.items.filter((x) => x.source && !seen.has(x.source) && seen.add(x.source));
+   if (sources.length) root.append(part(ctx, { id: "sources", kind: "more", title: "Where these numbers come from", card: true,
+-    body: ui.h("ul", { class: "bm-src" }, sources.map((x) => ui.h("li", {}, ui.h("b", {}, `${x.title}: `), x.id === "net-worth" ? `${x.source}; households whose head is ${d.group.label}` : x.source))) }));
++    body: [ui.h("p", { class: "bm-intro" }, "Compared with households your age and the usual rules of thumb."), ui.h("ul", { class: "bm-src" }, sources.map((x) => ui.h("li", {}, ui.h("b", {}, `${x.title}: `), x.id === "net-worth" ? `${x.source}; households whose head is ${d.group.label}` : x.source)))] }));
++  root.append(links(ctx, MORE_ROWS));
++}
++
++/** "More on this" (design log 2026-11-26): one row, the page that answers whether a plan lasts (its name is the question). */
++export const MORE_ROWS = Object.freeze([Object.freeze({ href: "#/retirement/projection", ask: "Will the money last?" })]);
++
++/**
++ * countWords(d) -> { behind, rule, par, unknown, text }: what the lede counts that "Ahead on N of M" does not (va/a1,
++ * p1-benchmarks-mixed): "Behind on 1; behind the rule of thumb on 2, but your own plan lasts." Clauses only above zero, in this
++ * order; text is "" when there is none. d.ahead already holds the "lasts" rows, so d.ahead + behind + rule + par = d.judged.
++ */
++export function countWords(d) {
++  const n = (v) => (d?.items ?? []).filter((x) => x.verdict === v).length;
++  const behind = n("behind"), rule = n("rule"), par = n("on par"), unknown = n("unknown");
++  const c = [behind && `behind on ${behind}`, rule && `behind the rule of thumb on ${rule}, but your own plan lasts`, par && `about even on ${par}`, unknown && `not known yet on ${unknown}`].filter(Boolean);
++  const t = c.join("; ");
++  return { behind, rule, par, unknown, text: t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}.` : "" };
++}
++
++/** The tail compute adds to a "rule" row; the pill and the lede say it, and "More on this" opens that page (va/a1). */
++export const RULE_TAIL = " Behind the rule of thumb, but your own plan lasts (see the Will the money last? page).";
++/** A row's sentence on this page: plainSentence's, without RULE_TAIL on a "rule" row, and the no-pay row in words (va/a1). */
++export function rowSentence(x) {
++  const t = plainSentence(x);
++  if (x?.verdict === "rule" && t.endsWith(RULE_TAIL)) return t.slice(0, -RULE_TAIL.length);
++  if (x?.verdict === "unknown" && t === "Needs pay on the Income page.") return "This compares savings with pay, and the Income page has no pay now.";
++  return t;
++}
++
++/** The hero's button: What to do with spare money's next step, in that page's words and address (the plan's one order);
++ * with no step, the plan. Read through its answerOf, as that page draws it. */
++export function nextStep(ctx) {
++  try {
++    const a = answerOf(ctx);
++    if (a?.ready && a.next) return { href: `#/${a.next.go[0]}/${a.next.go[1]}`, words: `Open ${ctx.modules?.get?.(a.next.go.join("/"))?.title ?? "the page"} \u203a` };
++  } catch { /* no answer: the plan */ }
++  return { href: "#/overview/plan", words: "See your plan \u203a" };
+ }
+ 
+ /**
+diff --git a/modules/overview/health-score/README.md b/modules/overview/health-score/README.md
+index 4974627..e815baa 100644
+--- a/modules/overview/health-score/README.md
++++ b/modules/overview/health-score/README.md
+@@ -306,3 +306,21 @@ Protection waiting on Retirement too (a grade "Needs work: 43 out of 100" sat ab
+ whose points wait on another part's ask (`askedIn`) is not a row of its own and is not counted twice. Sam at the end of the
+ questions now has no score until Retirement can be worked out. The fold under "No score yet" is "The 7 parts", not "7 more
+ parts" (none is shown above it).
++
++## The points you could gain, said as gains (va/a1, p1-health-points, 2026-12-07)
++A circle with "+13" under "Where the points are" read as points already had, the score was said twice side by side, and a
++scored page had no filled button. Now (view.js only; compute.js and every digest unchanged):
++- **Headline**: "Good: 76 out of 100" first, full width; under it the ring (88 px, `.hs-ring`; its "76" and "out of 100" kept)
++  beside the lede, side by side down to 320 px (`.hs-hero` flex without wrap, the lede `flex: 1 1 0; min-width: 0`).
++- **Lede**: 'You can gain the most points in "<row 1>" and "<row 2>".' from `firstRows(d)` (the rows below), not `d.gains`;
++  `d.gains` only if no row is drawn; "Every part is at full marks." only when `d.gains` is empty.
++- **Button rule**: one filled button in the hero under the lede, drawn after the score (inside computeRemote's `.then`): the
++  first row's own way on, `opens(first[0])` to `hrefOf(first[0])` ("Open Emergency fund ›" for the invented family; "Open
++  Social Security ›" to Sam's row for Ruth and Sam); at full marks "See your plan ›" to #/overview/plan. "No score yet"
++  keeps its own button.
++- **Gain line** (`gainWords(p)`): "Where you can gain points"; each row's circle holds its place (1, 2) and the title gets a
++  second line: `round(max - points)` "points to gain" ("1 point to gain"; "under 1 point to gain" when the rounded gain is 0,
++  parts score fractions), or "not scored yet" for a part with status `unknown`. Reason, step and "Open ..." lines as before.
++- **More on this** (`MORE_ROWS`): "What needs fixing first?" (Needs attention) and "Where should spare money go?" (What to do
++  with spare money), last, with a score and with "No score yet" from compute's `notYet`; not before the questions are done.
++First view (`node qa/first-view-node.mjs overview/health-score`): checks S17 and S18 gone; 148 words at worst (budget 160).
+diff --git a/modules/overview/health-score/module.test.mjs b/modules/overview/health-score/module.test.mjs
+index ac7f217..abd7ae3 100644
+--- a/modules/overview/health-score/module.test.mjs
++++ b/modules/overview/health-score/module.test.mjs
+@@ -519,11 +519,14 @@ test("ha2 view: Ruth and Sam's first view is the score, the two biggest gains wi
+   const { retiredCouplePlan } = await import("../../../qa/fixtures/retired-couple-plan.mjs");
+   const T = "2026-11-16";
+   const { first, all, root } = await drawScore(retiredCouplePlan(T), T);
+-  assert.match(first, /Good: 76 out of 100 You can gain the most points in "Protection" and "Goals"\./);
++  // (va/a1: the headline first, the ring beside the lede, the first row's page the one filled button)
++  assert.match(first, /Good: 76 out of 100 76 out of 100 You can gain the most points in "Protection" and "Goals"\. Open the page /);
+   // the two rows: Protection's one ask, short and in plain words, saying the score may change (ha2 fix P1, P2, P3), and Goals;
+   // what the ask does to the score and "The plan knows enough" are one tap away (no decimal, no second part's name here)
+-  assert.match(first, /Where the points are \+15 Protection Not scored yet: checking life's shocks, like a death or a long life, needs Social Security for Sam\. Add Sam's Social Security estimate from ssa\.gov\/myaccount, or say Sam won't get it\. Your score may change once this is in\. Open the page \+5 Goals No goals with a date yet\. Add what you are saving for, with a date, on the Goals page\./);
+-  assert.match(first, /Open the page 5 more parts How this is worked out 7 parts$/);
++  // (va/a1: "Where you can gain points", each circle the row's place, the gain said under the title)
++  assert.match(first, /Where you can gain points 1 Protection not scored yet Not scored yet: checking life's shocks, like a death or a long life, needs Social Security for Sam\. Add Sam's Social Security estimate from ssa\.gov\/myaccount, or say Sam won't get it\. Your score may change once this is in\. Open the page 2 Goals not scored yet No goals with a date yet\. Add what you are saving for, with a date, on the Goals page\./);
++  // (va/a1: "More on this" last, each row a question with its page's name)
++  assert.match(first, /Open the page 5 more parts How this is worked out 7 parts More on this What needs fixing first\? Needs attention Where should spare money go\? What to do with spare money$/);
+   assert.doesNotMatch(first, /The plan knows enough|Still to do|Seven parts, each scored|Retirement on track|stress tests|1\.4|unlocks|up to/);
+   // the ask's link opens Sam's row on the Social Security page, where "won't get it" is (ha2 fix P4)
+   assert.ok(root.all().some((e) => e.tagName === "A" && e.getAttribute("href") === "#/retirement/social-security?show=person-p-sam"));
+@@ -547,9 +550,10 @@ test("ha2 view: where the retirement part asks (01-single-adult), Protection, wh
+   const { ARCHETYPES } = await import("../../../qa/households/lib/catalog.mjs");
+   const plan = ARCHETYPES.find((a) => a.id === "01-single-adult").build();
+   const { first, all } = await drawScore(plan, "2026-11-16");
+-  const rows = first.slice(first.indexOf("Where the points are"), first.indexOf(" more parts"));
+-  assert.match(rows, /^Where the points are \+25 Retirement on track Not scored yet: whether the money lasts needs your Social Security\. Add your Social Security estimate from ssa\.gov\/myaccount, or say you won't get it\. Your score may change once this is in\. Open the page \+\d+ Emergency fund /);
+-  assert.doesNotMatch(rows, /\+15 Protection|Scored as soon as/);
++  // (va/a1: the new heading, the place in the circle and the gain line under the title)
++  const rows = first.slice(first.indexOf("Where you can gain points"), first.indexOf(" more parts"));
++  assert.match(rows, /^Where you can gain points 1 Retirement on track not scored yet Not scored yet: whether the money lasts needs your Social Security\. Add your Social Security estimate from ssa\.gov\/myaccount, or say you won't get it\. Your score may change once this is in\. Open the page 2 Emergency fund \d+ points? to gain /);
++  assert.doesNotMatch(rows, /\+\d|\d Protection|Scored as soon as/);
+   // Protection is still on the page, once, one tap away
+   assert.equal(count(all, "Not scored yet: the stress tests need your Social Security first, like the retirement part."), 1);
+   assert.equal(count(all, "Add your Social Security estimate"), 1);
+diff --git a/modules/overview/health-score/view.js b/modules/overview/health-score/view.js
+index 97d229d..9cc4646 100644
+--- a/modules/overview/health-score/view.js
++++ b/modules/overview/health-score/view.js
+@@ -1,17 +1,21 @@
+ // modules/overview/health-score/view.js -- DOM only. Simple first (opt spec 6.2, ha2): the score as a ring with its band, the
+ // two parts that would gain the most (each with its reason and the one step that earns the points), then one card of two quiet
+-// rows: "N more parts" (every other part) and "How this is worked out". Runs on the PC when connected (it runs the stress tests).
++// rows: "N more parts" (every other part) and "How this is worked out", then "More on this". Runs on the PC when connected (it
++// runs the stress tests). va/a1 (p1-health-points): the headline first, the ring at 88 px beside the lede, the first row's page
++// as the one filled button, and "Where you can gain points" with each row's place in its circle and "13 points to gain" under it.
+ import { PARTS, BANDS } from "./compute.js";
+ import { setupCard } from "../start/compute.js";
+ import { firstStep } from "../dashboard/compute.js";
+-import { parts } from "../../../core/ui/more.js";
++import { parts, links } from "../../../core/ui/more.js";
+ 
+ const STYLE = `
+-.hs-root .hs-hero { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+-.hs-root .hs-ring { flex: none; width: 132px; height: 132px; }
+-.hs-root .hs-ring text { font: 700 34px system-ui, sans-serif; }
+-.hs-root .hs-ring .sub { font: 600 12px system-ui, sans-serif; }
+-.hs-root .hs-lede { flex: 1 1 200px; min-width: 0; }
++.hs-root .hs-hero { display: flex; gap: 14px; align-items: center; }
++.hs-root .hs-ring { flex: none; width: 88px; height: 88px; }
++.hs-root .hs-ring text { font: 700 40px system-ui, sans-serif; }
++.hs-root .hs-ring .sub { font: 600 15px system-ui, sans-serif; }
++.hs-root .hs-lede { flex: 1 1 0; min-width: 0; }
++.hs-root .hs-lede .lede { margin: 0; }
++.hs-root .hs-gain { font-weight: 600; }
+ .hs-root .hs-parts { list-style: none; margin: 0; padding: 0; }
+ .hs-root .hs-part > a { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; min-height: 44px; }
+ .hs-root .hs-part:last-child > a { border-bottom: 0; }
+@@ -42,6 +46,18 @@ export const firstRows = (d) => {
+ export const MAY_CHANGE = "Your score may change once this is in.";
+ /** A part's step as the page says it: the ask's with MAY_CHANGE after it. */
+ const stepOf = (p) => (p.fix && p.unlock ? `${p.fix} ${MAY_CHANGE}` : p.fix);
++/** A row's second line under its title (va/a1, p1-health-points: "+13" in a circle read as points already had):
++ * "13 points to gain", "1 point to gain", "under 1 point to gain" (a part's points can be fractions), or "not scored yet". */
++export function gainWords(p) {
++  if (p?.status === "unknown") return "not scored yet";
++  const n = Math.round((p?.max ?? 0) - (p?.points ?? 0));
++  return n <= 0 ? "under 1 point to gain" : n === 1 ? "1 point to gain" : `${n} points to gain`;
++}
++/** The deeper pages, as questions (design log 2026-11-26 "More on this"): drawn last with a score and with "No score yet" (notYet). */
++export const MORE_ROWS = Object.freeze([
++  Object.freeze({ href: "#/overview/alerts", ask: "What needs fixing first?", says: "Needs attention" }),
++  Object.freeze({ href: "#/overview/next-best-action", ask: "Where should spare money go?", says: "What to do with spare money" }),
++]);
+ const TONE = { ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)", unknown: "var(--line-2)" };
+ 
+ export function render(page, ctx) {
+@@ -120,21 +136,27 @@ export function render(page, ctx) {
+         // "The 7 parts", not "7 more parts": none is shown above it (c3 fix P18)
+         { id: "parts", kind: "item", title: `The ${d.parts.length} parts`, body: () => ui.h("ul", { class: "hs-parts" }, d.parts.map(partRow)) },
+         { id: "how", kind: "how", says: `${d.parts.length} parts`, body: () => how(true) }));
++      host.append(links(ctx, MORE_ROWS));
+       return;
+     }
+     const tone = d.score >= 85 ? "var(--ok)" : d.score >= 50 ? "var(--accent)" : "var(--warn)";
++    // the two parts that would gain the most, each with its reason and the one step that earns the points; a part whose points
++    // wait on another's ask is not a row of its own (ha2: one missing figure, one ask). The lede names these rows, and the
++    // first one's page is the hero's one filled button (va/a1); at full marks, the plan.
++    const first = firstRows(d), shownIds = new Set(first.map((p) => p.id));
++    const named = first.length ? first : d.gains;
++    const btn = first.length ? [hrefOf(first[0]), opens(first[0])] : !d.gains.length ? ["#/overview/plan", "See your plan \u203a"] : null;
+     host.append(ui.h("section", { class: "card accent hero" },
++      ui.h("h1", {}, `${d.band}: ${d.score} out of 100`),
+       ui.h("div", { class: "hs-hero" }, ring(d.score, d.band, tone),
+         ui.h("div", { class: "hs-lede" },
+-          ui.h("h1", {}, `${d.band}: ${d.score} out of 100`),
+-          ui.h("p", { class: "lede" }, d.gains.length ? `You can gain the most points in "${d.gains[0].title}"${d.gains[1] ? ` and "${d.gains[1].title}"` : ""}.` : "Every part is at full marks.")))));
+-    // the two parts that would gain the most, each with its reason and the one step that earns the points; a part whose points
+-    // wait on another's ask is not a row of its own (ha2: one missing figure, one ask)
+-    const first = firstRows(d), shownIds = new Set(first.map((p) => p.id));
+-    if (first.length) host.append(ui.card("Where the points are",
++          ui.h("p", { class: "lede" }, named.length ? `You can gain the most points in "${named[0].title}"${named[1] ? ` and "${named[1].title}"` : ""}.` : "Every part is at full marks."))),
++      btn ? ui.row(ui.h("a", { class: "btn", href: btn[0] }, btn[1])) : null));
++    if (first.length) host.append(ui.card("Where you can gain points",
+       ui.h("ol", { class: "steps" }, first.map((p, i) => ui.h("li", { class: i === 0 ? "next" : null },
+-        ui.h("a", { class: "step-link", href: hrefOf(p) }, ui.h("span", { class: "num" }, `+${Math.round(p.max - p.points)}`),
+-          ui.h("span", { class: "lbl" }, ui.h("strong", {}, p.title), ui.h("br"), ui.h("span", { class: "muted small" }, p.detail),
++        ui.h("a", { class: "step-link", href: hrefOf(p) }, ui.h("span", { class: "num" }, String(i + 1)),
++          ui.h("span", { class: "lbl" }, ui.h("strong", {}, p.title), ui.h("br"), ui.h("span", { class: "small hs-gain" }, gainWords(p)),
++            ui.h("br"), ui.h("span", { class: "muted small" }, p.detail),
+             p.fix ? [ui.h("br"), ui.h("span", { class: "muted small" }, stepOf(p))] : null,
+             ui.h("br"), ui.h("span", { class: "small", style: { color: "var(--accent-ink)", fontWeight: "600" } }, opens(p, false))),
+           ui.h("span", { class: "chev", "aria-hidden": "true" }, "›")))))));
+@@ -143,6 +165,7 @@ export function render(page, ctx) {
+     host.append(parts(ctx,
+       others.length && { id: "parts", kind: "more", n: others.length, noun: "parts", one: "part", body: () => ui.h("ul", { class: "hs-parts" }, others.map(partRow)) },
+       { id: "how", kind: "how", says: `${d.parts.length} parts`, body: () => how(true) }));
++    host.append(links(ctx, MORE_ROWS));
+   });
+ }
+ 
+@@ -154,7 +177,7 @@ function ring(score, band, tone) {
+   s.append(e("circle", { cx: 66, cy: 66, r, fill: "none", stroke: "var(--line)", "stroke-width": 12 }));
+   s.append(e("circle", { cx: 66, cy: 66, r, fill: "none", stroke: tone, "stroke-width": 12, "stroke-linecap": "round", "stroke-dasharray": `${(score / 100) * c} ${c}`, transform: "rotate(-90 66 66)" }));
+   s.append(e("text", { x: 66, y: 74, "text-anchor": "middle", fill: "var(--text)" }, String(score)));
+-  s.append(e("text", { x: 66, y: 94, "text-anchor": "middle", fill: "var(--muted)", class: "sub" }, "out of 100"));
++  s.append(e("text", { x: 66, y: 93, "text-anchor": "middle", fill: "var(--muted)", class: "sub" }, "out of 100"));
+   return s;
+ }
+ /**
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 52c5f37..959e140 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -52,10 +52,9 @@
+   "investments/limits": {"plan":{"words":280,"figs":23},"checks":{"S17":6,"S18":2}},
+   "investments/risk": {"plan":{"words":200,"figs":15},"empty":{"words":170,"figs":11,"tiles":4},"checks":{"S17":1,"S18":4}},
+   "overview/alerts": {"plan":{"words":270},"checks":{"S18":3}},
+-  "overview/benchmarks": {"plan":{"words":210,"figs":15},"checks":{"S17":1,"S18":3}},
++  "overview/benchmarks": {"plan":{"words":210,"figs":15}},
+   "overview/dashboard": {"plan":{"figs":10}},
+   "overview/guide": {"plan":{"words":310},"empty":{"words":240}},
+-  "overview/health-score": {"checks":{"S17":1,"S18":2}},
+   "overview/next-best-action": {"checks":{"S17":1,"S18":1}},
+   "overview/pages": {"empty":{"words":3970,"figs":4},"checks":{"S18":4}},
+   "overview/plan": {"plan":{"words":230}},
+diff --git a/tests/va-a1-score-compass.test.mjs b/tests/va-a1-score-compass.test.mjs
+new file mode 100644
+index 0000000..e928630
+--- /dev/null
++++ b/tests/va-a1-score-compass.test.mjs
+@@ -0,0 +1,180 @@
++// tests/va-a1-score-compass.test.mjs -- usability findings p1-health-points and p1-benchmarks-mixed (va/a1). Plan health score:
++// the headline first, the ring beside the lede, the first row's page the one filled button, "Where you can gain points" with
++// "13 points to gain" under each title, "More on this" last. How am I doing?: the lede counts what "Ahead on N of M" does not,
++// the grey pill says "behind, plan lasts", the hero's one filled button is What to do with spare money's own, and "More on
++// this" links Will the money last?. Drawn as the shell draws them (qa/first-view-lib.mjs) for the invented households.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { draw, loadApp, HOUSEHOLDS, unseen, isFilled } from "../qa/first-view-lib.mjs";
++import { compute as bench } from "../modules/overview/benchmarks/compute.js";
++import { countWords, rowSentence, plainSentence, nextStep, MORE_ROWS as BM_ROWS } from "../modules/overview/benchmarks/view.js";
++import { gainWords, firstRows, MORE_ROWS as HS_ROWS } from "../modules/overview/health-score/view.js";
++import { answerOf } from "../modules/overview/next-best-action/view.js";
++
++const squeeze = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
++/** The words under an element as a person reads them (the page's own <style> left out). */
++const walk = (n) => (!(n instanceof FakeElement) ? n.data ?? "" : n.tagName === "STYLE" || n.hidden ? "" : n.childNodes.map(walk).join(" "));
++const words = (el) => squeeze(walk(el));
++/** The filled buttons a person sees before any tap: not inside a shut part, not hidden. */
++function filled(root) {
++  const seen = (e) => { for (let p = e; p && p !== root; p = p.parentNode) { if (unseen(p)) return false; if (p !== e && p.tagName === "DETAILS" && !p.hasAttribute("open") && !e.closest?.("summary")) return false; } return true; };
++  return root.all().filter((e) => isFilled(e) && seen(e)).map((e) => ({ words: words(e), href: e.getAttribute("href") }));
++}
++const linksRows = (root) => {
++  const card = root.all().find((e) => e.tagName === "SECTION" && (e.dataset?.links !== undefined || e.hasAttribute?.("data-links")));
++  return card ? card.all().filter((e) => e.tagName === "A").map((a) => ({ href: a.getAttribute("href"), text: words(a) })) : null;
++};
++
++test("Plan health score: one filled button on every first view, the first row's page, in its own words", async () => {
++  const want = {
++    family: { words: "Open Emergency fund ›", href: "#/balance/liquidity" },
++    retiredCouple: { words: "Open Social Security ›", href: "#/retirement/social-security?show=person-p-sam" },
++  };
++  for (const who of HOUSEHOLDS) {
++    const { root, error } = await draw("overview/health-score", who);
++    assert.equal(error, null, who);
++    const f = filled(root);
++    assert.equal(f.length, 1, `${who}: ${JSON.stringify(f)}`);
++    if (want[who]) {
++      assert.deepEqual(f[0], want[who], who);
++      const t = words(root);
++      assert.match(t, /^Good: 76 out of 100 /, who);
++      // the rows: the place in the circle, then "N points to gain" or "not scored yet", never "+13"
++      const nums = root.all().filter((e) => (e.className ?? "").split(" ").includes("num")).map(words);
++      assert.deepEqual(nums, ["1", "2"], who);
++      const gains = root.all().filter((e) => (e.className ?? "").split(" ").includes("hs-gain")).map(words);
++      assert.equal(gains.length, 2, who);
++      for (const g of gains) assert.match(g, /^(\d+ points? to gain|under 1 point to gain|not scored yet)$/, who);
++      assert.doesNotMatch(t, /\+\d+ (Emergency|Protection|Goals|Retirement)/, who);
++      assert.match(t, /Where you can gain points/);
++      assert.doesNotMatch(t, /Where the points are/);
++    } else if (who === "renterDebt") {
++      assert.match(words(root), /^No score yet /);
++    }
++  }
++  const fam = await draw("overview/health-score", "family");
++  assert.match(words(fam.root), /You can gain the most points in "Emergency fund" and "Protection"\. Open Emergency fund ›/);
++  assert.match(words(fam.root), /1 Emergency fund 13 points to gain .* 2 Protection 5 points to gain /);
++  const rc = await draw("overview/health-score", "retiredCouple");
++  assert.match(words(rc.root), /1 Protection not scored yet Not scored yet: checking life's shocks/);
++});
++
++test("Plan health score: the lede names the rows below it, and full marks opens the plan", async () => {
++  const { compute } = await import("../modules/overview/health-score/compute.js");
++  const app = await loadApp();
++  for (const who of ["family", "retiredCouple"]) {
++    const d = compute(app.plans[who], { today: app.fmt.today() });
++    const { root } = await draw("overview/health-score", who);
++    const first = firstRows(d);
++    assert.ok(words(root).includes(`You can gain the most points in "${first[0].title}" and "${first[1].title}".`), who);
++  }
++  assert.equal(gainWords({ status: "warn", max: 15, points: 2 }), "13 points to gain");
++  assert.equal(gainWords({ status: "warn", max: 5, points: 4 }), "1 point to gain");
++  assert.equal(gainWords({ status: "warn", max: 5, points: 4.7 }), "under 1 point to gain");
++  assert.equal(gainWords({ status: "unknown", max: 15, points: 0 }), "not scored yet");
++});
++
++test("Plan health score: 'More on this' last with a score and with 'No score yet' (notYet), each row a question with its page's name", async () => {
++  const app = await loadApp();
++  for (const who of ["family", "renterDebt", "retiredCouple"]) {
++    const { root } = await draw("overview/health-score", who);
++    const rows = linksRows(root);
++    assert.ok(rows, who);
++    assert.deepEqual(rows.map((r) => r.href), HS_ROWS.map((r) => r.href), who);
++    for (const r of HS_ROWS) {
++      assert.match(r.ask, /\?$/);
++      assert.equal(r.says, app.modules.get(r.href.slice(2)).title);
++    }
++    assert.match(words(root), /More on this What needs fixing first\? Needs attention › Where should spare money go\? What to do with spare money ›$/, who);
++  }
++  const empty = await draw("overview/health-score", "empty");
++  assert.equal(linksRows(empty.root), null, "before the questions are done: no grade and no links (unchanged)");
++});
++
++test("How am I doing?: the button is What to do with spare money's own, for every household", async () => {
++  const want = {
++    family: "Ahead on 3 of 6 Behind on 1; behind the rule of thumb on 2, but your own plan lasts. A compass, not a grade. Open Emergency fund ›",
++    renterDebt: "Ahead on 0 of 6 Behind on 6. A compass, not a grade. Open Emergency fund ›",
++    retiredCouple: "Ahead on 3 of 3 Not known yet on 1. A compass, not a grade. See your plan ›",
++    empty: "First, your birth date Then this page compares what you own, save and owe with households your age and the usual rules of thumb. Add your birth date ›",
++  };
++  for (const who of HOUSEHOLDS) {
++    const { root, ctx, error } = await draw("overview/benchmarks", who);
++    assert.equal(error, null, who);
++    const hero = root.all().find((e) => e.tagName === "SECTION" && (e.className ?? "").split(" ").includes("hero"));
++    assert.equal(words(hero), want[who], who);
++    const f = filled(root);
++    assert.equal(f.length, 1, `${who}: ${JSON.stringify(f)}`);
++    if (who === "empty") { assert.deepEqual(f[0], { words: "Add your birth date ›", href: "#/household/people" }); continue; }
++    // read from answerOf
++    const a = answerOf(ctx);
++    const expect = a.ready && a.next ? { words: `Open ${ctx.modules.get(a.next.go.join("/")).title} ›`, href: `#/${a.next.go[0]}/${a.next.go[1]}` } : { words: "See your plan ›", href: "#/overview/plan" };
++    assert.deepEqual(f[0], expect, who);
++    assert.deepEqual(nextStep(ctx), { words: expect.words, href: expect.href }, who);
++    // and from the spare-money page as it is drawn (its hero's button; none when every step is done)
++    const nb = await draw("overview/next-best-action", who);
++    const nbHero = nb.root.all().find((e) => e.tagName === "SECTION" && (e.className ?? "").split(" ").includes("hero"));
++    const nbBtn = nbHero.all().find((e) => e.tagName === "A" && (e.className ?? "").split(" ").includes("btn"));
++    if (nbBtn) assert.deepEqual(f[0], { words: words(nbBtn), href: nbBtn.getAttribute("href") }, who);
++    else assert.deepEqual(f[0], { words: "See your plan ›", href: "#/overview/plan" }, who);
++    // "More on this": one row, the question that is its page's name
++    const rows = linksRows(root);
++    assert.deepEqual(rows, [{ href: "#/retirement/projection", text: "Will the money last? ›" }], who);
++    assert.equal(ctx.modules.get("retirement/projection").title, BM_ROWS[0].ask);
++  }
++});
++
++test("How am I doing?: the lede's counts add up to the headline's, one clause per kind", async () => {
++  const app = await loadApp();
++  for (const who of ["family", "renterDebt", "retiredCouple"]) {
++    const d = bench(app.plans[who], { today: app.fmt.today() });
++    const c = countWords(d);
++    // d.ahead already holds the "lasts" rows: never counted again
++    assert.equal(d.ahead + c.behind + c.rule + c.par, d.judged, who);
++    assert.equal(c.unknown, d.items.length - d.judged, who);
++  }
++  const of = (...v) => ({ items: v.map((verdict) => ({ verdict })) });
++  assert.equal(countWords(of("ahead", "lasts")).text, "");
++  assert.equal(countWords(of("behind")).text, "Behind on 1.");
++  assert.equal(countWords(of("rule", "rule")).text, "Behind the rule of thumb on 2, but your own plan lasts.");
++  assert.equal(countWords(of("on par")).text, "About even on 1.");
++  assert.equal(countWords(of("unknown")).text, "Not known yet on 1.");
++  assert.equal(countWords(of("unknown", "on par", "rule", "behind", "ahead")).text, "Behind on 1; behind the rule of thumb on 1, but your own plan lasts; about even on 1; not known yet on 1.");
++});
++
++test("How am I doing?: the grey pill says 'behind, plan lasts'; the row's sentence drops the tail the pill and lede say", async () => {
++  const { root } = await draw("overview/benchmarks", "family");
++  const pills = root.all().filter((e) => (e.className ?? "").split(" ").includes("pill"));
++  const rule = pills.filter((p) => words(p) === "behind, plan lasts");
++  assert.equal(rule.length, 2);
++  for (const p of rule) assert.deepEqual((p.className ?? "").split(" ").filter(Boolean), ["pill"], "grey, not amber");
++  assert.doesNotMatch(words(root), /Behind the rule of thumb, but your own plan lasts \(see/);
++  // rowSentence: the two shapes; everything else is plainSentence's
++  const tail = " Behind the rule of thumb, but your own plan lasts (see the Will the money last? page).";
++  assert.equal(rowSentence({ verdict: "rule", sentence: `$18,870 a year goes in.${tail}` }), "$18,870 a year goes in.");
++  assert.equal(rowSentence({ verdict: "behind", sentence: `$18,870 a year goes in.${tail}` }), `$18,870 a year goes in.${tail}`);
++  assert.equal(rowSentence({ verdict: "unknown", sentence: "Needs pay on the Income page." }), "This compares savings with pay, and the Income page has no pay now.");
++  assert.equal(rowSentence({ verdict: "unknown", sentence: "The guideline starts at 22." }), "The guideline starts at 22.");
++  const nw = { verdict: "ahead", sentence: "About 1.8 times the median for families whose head is 35 to 44: half of them have less than $155,600, half more." };
++  assert.equal(rowSentence(nw), plainSentence(nw));
++  const rc = await draw("overview/benchmarks", "retiredCouple");
++  assert.match(words(rc.root), /Retirement savings for your age not yet › This compares savings with pay, and the Income page has no pay now\./);
++});
++
++test("How am I doing?: a birth date after today asks to check it; the sources part starts 'Compared with ...'; opening it writes nothing", async () => {
++  const app = await loadApp();
++  const { renderPage } = await import("../qa/fixtures/fake-dom.mjs");
++  const p = structuredClone(app.plans.family);
++  p.household.people[0].birthDate = "2099-01-01";
++  const d = bench(p, { today: app.fmt.today() });
++  assert.ok(!d.ready && d.missing.some((m) => /before today/.test(m)), JSON.stringify(d.missing));
++  const r = await renderPage(new URL("../modules/overview/benchmarks/view.js", import.meta.url), p, app.fmt.today());
++  assert.match(r.text(), /Check the birth date The birth date on the People page is after today\. Fix it, and this page compares what you own, save and owe with households your age\. Add your birth date ›/);
++  const fam = await draw("overview/benchmarks", "family");
++  const det = fam.root.all().filter((e) => e.tagName === "DETAILS");
++  assert.equal(det.length, 1);
++  det[0].setAttribute("open", "");
++  assert.match(words(det[0]), /^Where these numbers come from › Compared with households your age and the usual rules of thumb\. Net worth: /);
++  assert.equal(fam.calls.update, 0);
++});
+-- 
+2.43.0
+

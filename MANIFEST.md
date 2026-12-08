@@ -1,4 +1,4 @@
-# Manifest (2026-12-07 22:40 UTC)
+# Manifest (2026-12-08 00:34 UTC)
 
 Shared branch tip when this was made: 174a3af; main: 174a3af
 
@@ -36,26 +36,29 @@ tree: eedf-1d15-3450-9631-847f-ee39-bcb3-7812-a5f1-cc4f
 ### code/uxb/uz/z11/wt
 worktree: $SP/uxb/uz/z11/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 7f76fc8
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+tree: 54e1-e528-02bb-bb83-f555-f15f-beae-a99e-7088-e3d7
+  7f76fc8 Rent vs buy opens on its answer; Big purchase planner and Renovation ask first
 
 ### code/uxb/uz/z12/wt
 worktree: $SP/uxb/uz/z12/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 314eebd
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+tree: f35a-d520-c161-28dd-e418-f777-19f8-278d-c8b1-4edb
+  314eebd Spare money starts on what it waits for; Needs attention starts on its first row
 
 ### code/uxb/uz/z13/wt
 worktree: $SP/uxb/uz/z13/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 3 (uncommitted.diff, on top, git apply --index)
-tree: 19e9-ff91-9fae-ad95-5172-5bb9-9e6f-b749-bb30-3a39
+head when packaged: 904da84
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 845a-9a8c-7217-340e-1aad-e3ed-3b69-b1f7-6f1b-f01f
+  904da84 Ledger with a bank file in: answer first, short edit, bank accounts only (uz-z13)
 
 ### code/uxb/uz/z2/wt
 worktree: $SP/uxb/uz/z2/wt
@@ -78,43 +81,53 @@ tree: 0a51-bd99-e6c1-bb33-c6e0-62aa-4a34-70a5-39e1-e1f7
 ### code/uxb/uz/z4/wt
 worktree: $SP/uxb/uz/z4/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 41f802c
-commits above base: 1 (commits/*.patch, in order, git am -3)
+head when packaged: f6b87d8
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 49c0-f30b-e064-3651-31e4-fb40-3729-9fdf-97b7-011d
-  41f802c Budget (50/30/20): saving apart from the money left over; Sharing costs names Income's bank figure
+tree: 0081-2a5d-7d51-b176-cf78-5789-9e78-894f-0a1c-e731
+  f6b87d8 Budget (50/30/20): no 'Left over 0%' row for a few dollars
+  b9ea030 Budget (50/30/20): saving apart from the money left over; Sharing costs names Income's bank figure
 
 ### code/uxb/uz/z5/wt
 worktree: $SP/uxb/uz/z5/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+head when packaged: 78bc3e4
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 0aa6-9614-5c52-78e1-ce90-f1c9-c941-3246-1d61-ebad
+  78bc3e4 Gifting and Expected inheritance open on their answer in words (p10-01, p10-05)
 
 ### code/uxb/uz/z6/wt
 worktree: $SP/uxb/uz/z6/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 4 (uncommitted.diff, on top, git apply --index)
-tree: 10af-1ab9-6ad2-5852-1d74-cd8b-2cb5-a0f1-7062-15ea
+head when packaged: 1c2a68e
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 18ab-d278-9459-e743-f596-623d-701d-b61d-53b8-aa21
+  1c2a68e Money calendar opens on its answer; Contacts says an add at its form, with Undo and Add all
 
 ### code/uxb/uz/z7/wt
 worktree: $SP/uxb/uz/z7/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 8793dab
+commits above base: 5 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+tree: 2295-77d5-cf38-6695-8df4-35cf-c8ca-10aa-5fe5-357c
+  8793dab Annuities: the empty-pages test pins the reworded line
+  213d582 Annuities: 'That comes to more than you spend', and the empty-pages test follows it
+  0f78b78 Annuities: income over the spending is said in words before its percent
+  2cd9cfd CHANGELOG: the Annuities line quotes the chance the page shows
+  2098ef4 Annuities answers for the plan first; a quote says what it does first (p7-ann-hero, p7-ann-result)
 
 ### code/uxb/uz/z8/wt
 worktree: $SP/uxb/uz/z8/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 0d21493
+commits above base: 2 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+tree: 8ccf-e4f9-334e-b33c-7705-813e-b8bf-bfd3-1258-bbf8
+  0d21493 How long to plan for says once what its percents are and says a save back
+  0a5ba02 When to start Social Security names each check and keeps one way on
 
 ### code/uxb/uz/z9/wt
 worktree: $SP/uxb/uz/z9/wt
@@ -129,50 +142,52 @@ tree: eedf-1d15-3450-9631-847f-ee39-bcb3-7812-a5f1-cc4f
 ### code/uxb/va/a1/wt
 worktree: $SP/uxb/va/a1/wt
 base (a commit on the shared branch): f82e162
-head when packaged: f82e162
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 1d1696c
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 1a3c-df00-be45-6219-f08a-dff7-f428-fce4-761d-21a3
+tree: e89c-d675-52cf-bf7e-fb11-46e6-a4aa-9b31-16c9-61c1
+  1d1696c Plan health score and How am I doing?: points to gain, counts that add up, one way on
 
 ### code/uxb/va/a2/wt
 worktree: $SP/uxb/va/a2/wt
 base (a commit on the shared branch): f82e162
-head when packaged: f82e162
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 10132e4
+commits above base: 1 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 1a3c-df00-be45-6219-f08a-dff7-f428-fce4-761d-21a3
+tree: c34a-90e5-b99f-7cef-841e-7e29-1cf0-ec34-833f-890f
+  10132e4 Account detail, Asset register and Debts: one answer and one action on each
 
 ### code/uxb/va/a3/wt
 worktree: $SP/uxb/va/a3/wt
 base (a commit on the shared branch): f82e162
 head when packaged: f82e162
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 1a3c-df00-be45-6219-f08a-dff7-f428-fce4-761d-21a3
+files with unsaved edits: 12 (uncommitted.diff, on top, git apply --index)
+tree: 3fc5-a2d9-07ac-5c09-8ae6-9f41-76e2-70e6-bcd0-7d12
 
 ### code/uxb/va/a4/wt
 worktree: $SP/uxb/va/a4/wt
 base (a commit on the shared branch): f82e162
 head when packaged: f82e162
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 1a3c-df00-be45-6219-f08a-dff7-f428-fce4-761d-21a3
+files with unsaved edits: 12 (uncommitted.diff, on top, git apply --index)
+tree: feed-83d7-78e9-9280-b418-d67b-a520-d58b-1c2b-e8ff
 
 ### code/uxb/va/a5/wt
 worktree: $SP/uxb/va/a5/wt
 base (a commit on the shared branch): f82e162
 head when packaged: f82e162
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 1a3c-df00-be45-6219-f08a-dff7-f428-fce4-761d-21a3
+files with unsaved edits: 5 (uncommitted.diff, on top, git apply --index)
+tree: e353-274a-8936-3e1a-3f65-9367-8d4a-e046-6918-bf88
 
 ### code/uxb/va/a6/wt
 worktree: $SP/uxb/va/a6/wt
 base (a commit on the shared branch): f82e162
 head when packaged: f82e162
 commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 1a3c-df00-be45-6219-f08a-dff7-f428-fce4-761d-21a3
+files with unsaved edits: 6 (uncommitted.diff, on top, git apply --index)
+tree: e531-6a77-93b2-a260-6ee3-ac82-0676-13d5-3316-67a5
 
 ### code/uxb/va/a7/wt
 worktree: $SP/uxb/va/a7/wt
@@ -255,30 +270,46 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - code/uxb/uz/z10/wt/commits/0001-Scenario-compare-and-Advisor-s-plan-say-what-each-ve.patch
 - code/uxb/uz/z10/wt/commits/0002-Goal-seek-says-the-most-the-plan-can-pay-in-its-hero.patch
 - code/uxb/uz/z11/wt/BASE.txt
+- code/uxb/uz/z11/wt/commits/0001-Rent-vs-buy-opens-on-its-answer-Big-purchase-planner.patch
 - code/uxb/uz/z12/wt/BASE.txt
+- code/uxb/uz/z12/wt/commits/0001-Spare-money-starts-on-what-it-waits-for-Needs-attent.patch
 - code/uxb/uz/z13/wt/BASE.txt
-- code/uxb/uz/z13/wt/uncommitted.diff
+- code/uxb/uz/z13/wt/commits/0001-Ledger-with-a-bank-file-in-answer-first-short-edit-b.patch
 - code/uxb/uz/z2/wt/BASE.txt
 - code/uxb/uz/z2/wt/commits/0001-Pay-off-debts-one-move-under-the-plain-answer-one-co.patch
 - code/uxb/uz/z3/wt/BASE.txt
 - code/uxb/uz/z3/wt/commits/0001-Emergency-fund-and-Net-worth-say-one-cash-figure-the.patch
 - code/uxb/uz/z4/wt/BASE.txt
 - code/uxb/uz/z4/wt/commits/0001-Budget-50-30-20-saving-apart-from-the-money-left-ove.patch
+- code/uxb/uz/z4/wt/commits/0002-Budget-50-30-20-no-Left-over-0-row-for-a-few-dollars.patch
 - code/uxb/uz/z5/wt/BASE.txt
-- code/uxb/uz/z5/wt/uncommitted.diff
+- code/uxb/uz/z5/wt/commits/0001-Gifting-and-Expected-inheritance-open-on-their-answe.patch
 - code/uxb/uz/z6/wt/BASE.txt
-- code/uxb/uz/z6/wt/uncommitted.diff
+- code/uxb/uz/z6/wt/commits/0001-Money-calendar-opens-on-its-answer-Contacts-says-an-.patch
 - code/uxb/uz/z7/wt/BASE.txt
+- code/uxb/uz/z7/wt/commits/0001-Annuities-answers-for-the-plan-first-a-quote-says-wh.patch
+- code/uxb/uz/z7/wt/commits/0002-CHANGELOG-the-Annuities-line-quotes-the-chance-the-p.patch
+- code/uxb/uz/z7/wt/commits/0003-Annuities-income-over-the-spending-is-said-in-words-.patch
+- code/uxb/uz/z7/wt/commits/0004-Annuities-That-comes-to-more-than-you-spend-and-the-.patch
+- code/uxb/uz/z7/wt/commits/0005-Annuities-the-empty-pages-test-pins-the-reworded-lin.patch
 - code/uxb/uz/z8/wt/BASE.txt
+- code/uxb/uz/z8/wt/commits/0001-When-to-start-Social-Security-names-each-check-and-k.patch
+- code/uxb/uz/z8/wt/commits/0002-How-long-to-plan-for-says-once-what-its-percents-are.patch
 - code/uxb/uz/z9/wt/BASE.txt
 - code/uxb/uz/z9/wt/commits/0001-Scenario-compare-and-Advisor-s-plan-say-what-each-ve.patch
 - code/uxb/uz/z9/wt/commits/0002-Goal-seek-says-the-most-the-plan-can-pay-in-its-hero.patch
 - code/uxb/va/a1/wt/BASE.txt
+- code/uxb/va/a1/wt/commits/0001-Plan-health-score-and-How-am-I-doing-points-to-gain-.patch
 - code/uxb/va/a2/wt/BASE.txt
+- code/uxb/va/a2/wt/commits/0001-Account-detail-Asset-register-and-Debts-one-answer-a.patch
 - code/uxb/va/a3/wt/BASE.txt
+- code/uxb/va/a3/wt/uncommitted.diff
 - code/uxb/va/a4/wt/BASE.txt
+- code/uxb/va/a4/wt/uncommitted.diff
 - code/uxb/va/a5/wt/BASE.txt
+- code/uxb/va/a5/wt/uncommitted.diff
 - code/uxb/va/a6/wt/BASE.txt
+- code/uxb/va/a6/wt/uncommitted.diff
 - code/uxb/va/a7/wt/BASE.txt
 - code/uxb/va/a8/wt/BASE.txt
 - code/uxb/va/a9/wt/BASE.txt
@@ -455,6 +486,7 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/land-ux-note.py
 - sp/land-uxuy-note.py
 - sp/land-uy-note.py
+- sp/land-uz-note.py
 - sp/mg/union-conflict.py
 - sp/opt/c1-smoke.mjs
 - sp/opt/c1.md
@@ -1096,6 +1128,15 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uz/z1/design-log.md
 - sp/uxb/uz/z10/build.md
 - sp/uxb/uz/z10/design-log.md
+- sp/uxb/uz/z11/build.md
+- sp/uxb/uz/z11/check.md
+- sp/uxb/uz/z11/design-log.md
+- sp/uxb/uz/z12/build.md
+- sp/uxb/uz/z12/check.md
+- sp/uxb/uz/z12/design-log.md
+- sp/uxb/uz/z13/build.md
+- sp/uxb/uz/z13/check.md
+- sp/uxb/uz/z13/design-log.md
 - sp/uxb/uz/z2/design-log.md
 - sp/uxb/uz/z3/build.md
 - sp/uxb/uz/z3/check.md
@@ -1103,13 +1144,28 @@ tree: 2a68-616e-867c-0e2a-1b62-1168-d659-34a4-34ea-d795
 - sp/uxb/uz/z4/build.md
 - sp/uxb/uz/z4/check.md
 - sp/uxb/uz/z4/design-log.md
+- sp/uxb/uz/z5/build.md
 - sp/uxb/uz/z5/design-log.md
+- sp/uxb/uz/z6/check.md
+- sp/uxb/uz/z6/design-log.md
+- sp/uxb/uz/z7/check.md
+- sp/uxb/uz/z7/design-log.md
+- sp/uxb/uz/z8/build.md
+- sp/uxb/uz/z8/check.md
+- sp/uxb/uz/z8/design-log.md
 - sp/uxb/uz/z9/build.md
 - sp/uxb/uz/z9/check.md
 - sp/uxb/uz/z9/design-log.md
 - sp/uxb/va-args.json
 - sp/uxb/va-claim.txt
 - sp/uxb/va-tracks.json
+- sp/uxb/va/a1/build.md
+- sp/uxb/va/a1/check.md
+- sp/uxb/va/a1/design-log.md
+- sp/uxb/va/a2/build.md
+- sp/uxb/va/a2/check.md
+- sp/uxb/va/a2/design-log.md
+- sp/uxb/va/a4/design-log.md
 - sp/uxb/wave-read.py
 - sp/uxr/r1/backlog.md
 - sp/uxr/r1/digest-lean.md

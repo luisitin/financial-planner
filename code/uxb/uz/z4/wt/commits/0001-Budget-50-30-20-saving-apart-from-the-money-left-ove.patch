@@ -1,12 +1,12 @@
-From 41f802c Mon Sep 17 00:00:00 2001
+From b9ea030 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Mon, 7 Dec 2026 22:14:30 +0000
-Subject: [PATCH] Budget (50/30/20): saving apart from the money left over;
+Subject: [PATCH 1/2] Budget (50/30/20): saving apart from the money left over;
  Sharing costs names Income's bank figure
 
 placedSplit() and versusBank() are new exports (compute() and d.buckets unchanged): Savings shows
-only what is placed (family ,478, 21%), a muted "Left over" row the ,884 nothing in the plan
-sends anywhere; "Your month after tax" names Income's 1,398 and the paychecks' ,018 of savings
+only what is placed (family $2,478, 21%), a muted "Left over" row the $3,884 nothing in the plan
+sends anywhere; "Your month after tax" names Income's $11,398 and the paychecks' $1,018 of savings
 and benefits, never a tax-difference amount; one filled button by the headline; the debt-extra
 note is How's last paragraph. Sharing costs: one filled "See what is left each month", and How ends
 with the take-home total, Income's bank figure. First-view counts lowered.

@@ -1,3 +1,70 @@
+From 1c2a68e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 22:58:05 +0000
+Subject: [PATCH] Money calendar opens on its answer; Contacts says an add at
+ its form, with Undo and Add all
+
+Calendar: an accent hero with the next date and how many in the range, why bills
+or paydays are missing, the chips under it; an outlined Load a bank file under the
+dates; the paydays card below the dates as Add your paydays (no quotes round the
+name). Contacts: the add's line with an Undo above the contact's open form, an
+outlined Add all N with its total and an Undo, one line per suggestion, and the
+packet row named If something happens to us. Review p4-calendar-first-view,
+p4-calendar-sparse, p4-contacts-add-notice-lies, p4-contacts-suggestions-wall, j88.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                  |   1 +
+ modules/household/calendar/README.md          |  13 +-
+ modules/household/calendar/view.js            |  75 +++++---
+ modules/household/contacts/README.md          |  13 +-
+ modules/household/contacts/module.test.mjs    |   3 +-
+ modules/household/contacts/view.js            |  43 ++++-
+ ...uz-z6-household-calendar-contacts.test.mjs | 176 ++++++++++++++++++
+ 7 files changed, 284 insertions(+), 40 deletions(-)
+ create mode 100644 tests/uz-z6-household-calendar-contacts.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c0d9906..cd1c9f7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] Money calendar opens on its answer and Contacts says an add where it happened (review p4-calendar-first-view, p4-calendar-sparse, p4-contacts-add-notice-lies, p4-contacts-suggestions-wall, kit j88): the renter reads "Next: W-2 pay forms due from employers, February 1" / "1 date in the next 3 months. Bills show once you load a bank file; paydays once you add one below." with the range chips in the same card, an outlined "Load a bank file ›" under the dates, and the paydays card below them as "Add your paydays" ("A recent payday for Riley's pay", no quotes); an empty plan reads "Nothing due in the next 3 months"; the grey sentence on where the dates come from opens the shut "Where the dates come from". On Contacts "Add Chase" still saves at once and its line "Added Chase. Type its phone number below, then tap Save." with an Undo now sits right over Chase's open form; "Add all 8" saves every suggestion in one tap ("8 contacts added from your accounts and policies. Type a phone number for each." with an Undo); each suggestion reads "Chase" over "Bank or lender · Chase checking, Visa card"; and "More on this" names the packet "If something happens to us".
+ - [design:claude-b] Allocation, Rebalance and Stocks by age tell one story (review p6-rebalance-contradict, p6-unknown-class-hidden, j89, j49): on the invented investor household Allocation's International stocks row reads "on track · Aiming for 20% · close enough, but a full rebalance sells about $40,100 · $216,000 held" while a rebalance is due, and Rebalance's trade reads "Sell VTIAX $40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for"; both "How this is worked out" parts end "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough."; the three pages say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an outlined "Pick a kind for ACME ›" to its form on Holdings; each ends with "More on this" (Rebalance and Risk; Allocation and Tax lots and harvesting; Allocation and Rebalance); and Rebalance with no holdings reads "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."
+ - [design:claude-b] Holdings names each holding it cannot count, with the button that fixes it (review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view): the invented family with only VTI, 10 shares, reads "VTI has no price yet" / "Type the price of one share (it is on your statement) so it counts." and one notice "VTI has no price yet, so it is not counted." whose "Add VTI's price" opens VTI's form with the cursor in the price box (it read "$0 invested", "0% In stocks" and "its cost stands in for its value" with no cost typed); a holding of no known kind is named with its worth, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME", and the In stocks tile says "not counting ACME"; adding a holding with no price and nothing paid is refused at the price box; the lede is "8 funds and stocks in 4 accounts." with an outlined "+ Add a holding" in the hero, and the empty page says "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+ - [design:claude-b] Crypto never builds a tax answer on a missing number (review p6-crypto-no-cost, p6-crypto-empty-first-view): a coin added with "What you paid" left blank stays unknown, so 0.5 BTC at $60,000 now reads "Your crypto is worth $30,000" over "100% of your net worth: a large bet. What you paid is not typed yet, so the gain and the tax are not known.", the tax card says "Type what you paid for BTC to see the tax if you sold." and the coin's row has a "What you paid for them, in all" box with "Save what I paid" (green "Saved: you paid $25,000 for BTC."); with costs typed, one "Gained so far" tile; the empty page's first card is 23 words, the fund sentence moves into "Add a coin", "Its symbol, if another" shows only for "Another coin" (five boxes), and More on this says "Holdings". Coins saved earlier with a blank cost were stored at their worth and still read "+$0" until the cost is changed.
+diff --git a/modules/household/calendar/README.md b/modules/household/calendar/README.md
+index 10b309d..5ee9268 100644
+--- a/modules/household/calendar/README.md
++++ b/modules/household/calendar/README.md
+@@ -10,10 +10,21 @@ The bills found in the bank lines come from the lines that are not left out of t
+ (`tests/left-out.test.mjs`).
+ 
+ ## One filled button (whole-app sweep x3, 2026-11-16; tests `tests/sweep-x3.test.mjs`)
+-With a salary that has no payday yet, the "To show your paydays" card's "Show my paydays" is the page's filled button; the empty
++With a salary that has no payday yet, the paydays card (now "Add your paydays")'s "Show my paydays" is the page's filled button; the empty
+ "Your reminders" form, whose "Add it" was a second filled button on the same first view (the invented family, the retired
+ couple, the renter), now waits behind an outlined "+ Add a reminder" (its Cancel folds it back). With nothing to ask, the empty
+ form stays open as before. The first view of the family went from 7 boxes and 2 filled buttons to 2 and 1 (counts file lowered).
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ Remove on a reminder goes at once (no pop-up): 'Removed the reminder "Renew car tags".' with one Undo.
++
++## The answer first (usability batch uz, track z6, 2026-11-26; tests `tests/uz-z6-household-calendar-contacts.test.mjs`)
++Review p4-calendar-first-view and p4-calendar-sparse. The first card is an accent hero: the headline is the next date in the
++range (`Next: <title>, <month day>`, "today" for today; no amount, which the list gives signed), or `Nothing due in the next
++month / next 3 months / next 12 months`; the lede says how many dates and, while no bill is found in the bank files, "Bills show
++once you load a bank file" (with "; paydays once you add one below." while a payday is asked). The empty plan reads "Tax dates,
++paydays and your own reminders show here. Add a reminder below." The range and kind chips stay in that card; the grey sentence
++on where the dates come from is now the first line of the shut "Where the dates come from". With no bill found, an outlined
++"Load a bank file ›" (to Import, when that page is in the menu) sits under the dates (or in "Nothing scheduled"). The paydays card
++moves below the dates as "Add your paydays", its box label without the quotes round the income's name; its "Show my paydays" is
++still the one filled button. Not done: rent and loan payments from the plan as dated lines (a compute change other pages read).
 diff --git a/modules/household/calendar/view.js b/modules/household/calendar/view.js
 index c0c6c58..0f30db6 100644
 --- a/modules/household/calendar/view.js
@@ -122,6 +189,34 @@ index c0c6c58..0f30db6 100644
      ui.h("p", {}, "Federal tax dates move to the next business day when they fall on a weekend or a holiday. State tax dates are not here: most follow the federal ones, but check your state."),
      ui.h("p", {}, "Required withdrawals from 401(k)s and traditional IRAs: the first is due by April 1 of the year after you reach the starting age, then by December 31 every year."),
      ui.h("p", {}, "Marketplace open enrollment is shown only for years the app has checked, and only if you buy your own health insurance.")));
+diff --git a/modules/household/contacts/README.md b/modules/household/contacts/README.md
+index affb2ff..0654244 100644
+--- a/modules/household/contacts/README.md
++++ b/modules/household/contacts/README.md
+@@ -23,7 +23,8 @@ Also exported: `saveContact`, `removeContact`, `lastFour`, `ROLES`, `NO_FIRM`.
+   refused (never cut down to four, so a full number typed by mistake is not half-kept); the form says so.
+ - **Suggestions**: every account institution and every policy insurer, grouped by name (capitals and punctuation
+   ignored), that no contact handles yet and no contact is named after; "Add" makes a contact of the firm with those
+-  accounts and policies tied to it and opens it for the phone number.
++  accounts and policies tied to it and opens it for the phone number; "Add all N" (two or more) does the same for every
++  suggestion in one save.
+ - **Order**: by role as `ROLES` lists them (the emergency contact first), then by name.
+ - **Things worth a look**: nobody to call in an emergency; contacts with no phone or email (named when three or fewer);
+   accounts and policies with no firm named and no contact tying them (`NO_FIRM`: a house, a car, cash and other assets
+@@ -62,3 +63,13 @@ while no one is listed, one or two simply shown, More on this once someone is li
+ 
+ ## Remove with Undo (usability batch ue, track e1, 2026-11-26)
+ Remove goes at once (no pop-up): "Pat Example removed." with one Undo (`ui.removeWithUndo`).
++
++## Adding from the suggestions (usability batch uz, track z6, 2026-11-26)
++Review p4-contacts-add-notice-lies, p4-contacts-suggestions-wall, kit j88. "Add <firm>" still saves at once and opens that
++contact's form; its green line now sits right above that form, "Added <firm>. Type its phone number below, then tap Save.", with
++an Undo (`ui.undoable`: it takes the contact out again, "<firm> is off your contacts again."), and the form is brought into view.
++With two or more suggestions an outlined "Add all N" under the part's sentence saves them all in one update ("N contacts added
++from your accounts and policies. Type a phone number for each.", with an Undo that takes back exactly that update: design log
++2026-11-26 Budget rule). Each suggestion row is the firm, then "Bank or lender · <accounts>" or "Insurer · <policies>". The
++packet row of "More on this" says "If something happens to us", the page's menu name (it said "One packet to print"; the same
++row on Documents and the estate pages keeps its old words until a later sweep). Tests: `tests/uz-z6-household-calendar-contacts.test.mjs`.
 diff --git a/modules/household/contacts/module.test.mjs b/modules/household/contacts/module.test.mjs
 index 7d9dd2f..ac4cf29 100644
 --- a/modules/household/contacts/module.test.mjs
@@ -407,3 +502,6 @@ index 0000000..c30e9a0
 +  const s = live(p);
 +  assert.match(squeeze(textOf(s.root)), /What would your family need if something happened to you\? If something happens to us ›/);
 +});
+-- 
+2.43.0
+

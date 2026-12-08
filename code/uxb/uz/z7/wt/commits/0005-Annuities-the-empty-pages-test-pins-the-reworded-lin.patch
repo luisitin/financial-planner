@@ -1,0 +1,30 @@
+From 8793dab Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 8 Dec 2026 00:22:18 +0000
+Subject: [PATCH 5/5] Annuities: the empty-pages test pins the reworded line
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ tests/uc-c3-empty-pages.test.mjs | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/tests/uc-c3-empty-pages.test.mjs b/tests/uc-c3-empty-pages.test.mjs
+index 2bed239..4aaab09 100644
+--- a/tests/uc-c3-empty-pages.test.mjs
++++ b/tests/uc-c3-empty-pages.test.mjs
+@@ -302,8 +302,8 @@ test("Annuities, no quote yet: one plain line, 'You pay' and 'It pays a month' o
+   const { compute: annuities } = await import("../modules/retirement/annuities/compute.js");
+   const { pct } = await import("../core/format.js");
+   const a = annuities(plan, { today: T, paths: 0 }), esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+-  assert.ok(a.floorNow >= 1 && a.floorYear > 2026);
+-  assert.match(r.text, new RegExp(esc(`} All your spending in ${a.floorYear} is paid by ${a.floorFrom.join(", ")} That is ${pct(a.floorNow, 0)} of it, in your first year retired. Got a quote anyway? Type its two numbers below. Add a quote You pay`)));
++  assert.ok(a.floorNow >= 1.005 && a.floorYear > 2026);   // over 100%: said in words before the percent
++  assert.match(r.text, new RegExp(esc(`} All your spending in ${a.floorYear} is paid by ${a.floorFrom.join(", ")} That comes to more than you spend (${pct(a.floorNow, 0)} of it), in your first year retired. Got a quote anyway? Type its two numbers below. Add a quote You pay`)));
+   const more = r.root.all().find((e) => e.tagName === "DETAILS" && e.classList.contains("form-more"));
+   assert.ok(more && !more.hasAttribute("open"));
+   const outside = (e) => { for (let p = e.parentNode; p; p = p.parentNode) if (p === more) return false; return true; };
+-- 
+2.43.0
+

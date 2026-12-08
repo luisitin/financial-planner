@@ -1,0 +1,1 @@
+va/a2 notes: accounts filled button + empty hero; assets empty hero, how part on empty, tile/pill once; debts sentence + numbers part + label. Shots read (390 family x3, 320 debts, 320 dark empty assets). renterDebt figs stays 24 (sentence repeats the two folded figures).

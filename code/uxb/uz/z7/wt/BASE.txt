@@ -1,6 +1,11 @@
 worktree: $SP/uxb/uz/z7/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
+head when packaged: 8793dab
+commits above base: 5 (commits/*.patch, in order, git am -3)
 files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
-tree: 4e44-11f4-32cc-53c2-2fdb-3238-f48e-f591-0120-6c24
+tree: 2295-77d5-cf38-6695-8df4-35cf-c8ca-10aa-5fe5-357c
+  8793dab Annuities: the empty-pages test pins the reworded line
+  213d582 Annuities: 'That comes to more than you spend', and the empty-pages test follows it
+  0f78b78 Annuities: income over the spending is said in words before its percent
+  2cd9cfd CHANGELOG: the Annuities line quotes the chance the page shows
+  2098ef4 Annuities answers for the plan first; a quote says what it does first (p7-ann-hero, p7-ann-result)

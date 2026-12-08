@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uz/z6/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 4 (uncommitted.diff, on top, git apply --index)
-tree: 10af-1ab9-6ad2-5852-1d74-cd8b-2cb5-a0f1-7062-15ea
+head when packaged: 1c2a68e
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
+tree: 18ab-d278-9459-e743-f596-623d-701d-b61d-53b8-aa21
+  1c2a68e Money calendar opens on its answer; Contacts says an add at its form, with Undo and Add all

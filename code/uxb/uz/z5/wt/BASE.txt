@@ -1,6 +1,7 @@
 worktree: $SP/uxb/uz/z5/wt
 base (a commit on the shared branch): 33b8524
-head when packaged: 33b8524
-commits above base: 0 (commits/*.patch, in order, git am -3)
-files with unsaved edits: 7 (uncommitted.diff, on top, git apply --index)
+head when packaged: 78bc3e4
+commits above base: 1 (commits/*.patch, in order, git am -3)
+files with unsaved edits: 0 (uncommitted.diff, on top, git apply --index)
 tree: 0aa6-9614-5c52-78e1-ce90-f1c9-c941-3246-1d61-ebad
+  78bc3e4 Gifting and Expected inheritance open on their answer in words (p10-01, p10-05)

@@ -1,3 +1,32 @@
+From 78bc3e4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 22:41:27 +0000
+Subject: [PATCH] Gifting and Expected inheritance open on their answer in
+ words (p10-01, p10-05)
+
+Gifting with gifts: a hero whose headline is the answer (no tax and no
+forms; a gift tax return (Form 709) but no tax; a return only because the
+gifts are split; gift tax may be due), one filled button, the two tiles
+gone, the lifetime exemption left in the rules part and no $0 givers.
+Expected inheritance: "If it comes" is the hero with the month more in its
+headline, tiles What arrives and In all, a month, a filled Long-term care
+button; not ready, the question and Will the money last?. More on this
+says Bracket explorer. compute.js of both untouched.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                             |   1 +
+ modules/estate/gifting/README.md         |  22 +++
+ modules/estate/gifting/view.js           |  49 +++++--
+ modules/estate/inheritance/README.md     |  15 ++-
+ modules/estate/inheritance/view.js       |  34 ++++-
+ tests/ur-r3-more-on-this.test.mjs        |   9 +-
+ tests/uz-z5-gifting-inheritance.test.mjs | 165 +++++++++++++++++++++++
+ 7 files changed, 273 insertions(+), 22 deletions(-)
+ create mode 100644 tests/uz-z5-gifting-inheritance.test.mjs
+
 diff --git a/CHANGELOG.md b/CHANGELOG.md
 index c0d9906..5df8771 100644
 --- a/CHANGELOG.md
@@ -405,3 +434,6 @@ index 0000000..5b4b4cf
 +  assert.equal(textOf(hero(pg.root()).querySelector("h1")), "An inheritance you might receive");
 +  assert.deepEqual(filled(pg.root()).map(textOf), ["Add"]);
 +});
+-- 
+2.43.0
+

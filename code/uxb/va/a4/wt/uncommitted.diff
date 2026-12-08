@@ -1,0 +1,583 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 408fb1e..4332a15 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] People, Credit cards and Your credit score start with the answer (review p4-people-stat-tiles, p4-credit-cards-repeats, p4-credit-score-empty; j66, j70, j84, S17, S18, S19): the invented family's People opens on "Ana, Bo and Cy" / "Bo retires in 2050 and Ana in 2055. The plan lasts 59 years, until Ana is 95 in 2085." with a filled "Check what comes in ›" (the retired couple: "Ruth is retired; Sam retires in 2027, at 70. The plan lasts 28 years, until Ruth is 100 in 2054."), the three tiles fold into "3 more numbers" under Household and the last reads "until Ana is 95" ("plan age" is gone), and the empty page reads "Add yourself first, then a partner and anyone who depends on you; birth dates set the ages the plan uses."; each card on Credit cards reads "If you pay only the minimum: about 16 to 19 years and $8,900 to $9,700 of interest." and the foot says once that what banks ask "gets smaller as you owe less", "Open my payoff plan" is filled and the score row says "Your credit score" under its question; Your credit score with no score asks "What is your credit score?" over one Score box, with the day (today unless changed) and the kind under "More details (optional)", and its lender row always says "What lenders see".
+ - [design:claude-b] Goals and Goal prioritizer give one answer (review p5-goals-on-track-contradiction, p5-goals-short-vs-room, p5-goals-first-view, p5-goal-add-errors, j48, j70, j92): the invented family on 2026-12-07 reads "3 of your 4 goals need about $1,897 a month more than goes in now, and your plan has room for it." / "After every goal gets what it needs, about $1,239 a month is still left." (the prioritizer's "Left after every goal" says the same $1,239) with a filled "See which goal to fund first on Goal prioritizer ›"; "You are about ... short" stays where the money really is short or there is no pay; "Use these amounts" sets whole dollars rounded up ($867, not $866), so afterwards Goals says "Every goal is on track" over four green "on track" pills and a filled "See which goal comes first ›" (every goal reached: "See What to do with spare money ›"), and a goal under 50 cents short is drawn on track; the empty Goals says "A goal is an amount by a date. The plan tells you what to put aside each month and whether you are on track.", the date box says "Add a date to see what to put in each month.", and the prioritizer ends with "More on this": "Where should what is left go?" and "What do we spend?", its list now titled "Suggested amounts".
+ - [design:claude-b] Education opens on the answer (review p5-education-first-view): "To pay for all of Cy's college, put in about $750 a month" over "Today $250 a month goes in: with what is set aside, that covers about 37% of the $175,750 four years would cost."; Cy's card has one filled button `Update "Cy's college" to $118,000`; the prices paragraph is under "How fast prices rise"; the page ends with "More on this" (Children's money, Goals); with no children it reads "Saving for college", the prices in two short sentences and a filled "Add your children on People ›".
+ - [design:claude-b] House down payment leads an owner with the income's answer (review j8-house-hero, p5-fold-label-late): the invented family reads "Your next home" over "Your income supports a home of up to about $574,250, or $3,990 a month. Selling your house would leave about $92,200 after its loan and the costs of selling."; "When you get there" says "You have it: the sale covers the cash it takes." (what is left over is under "How the sale is counted"), and on an empty plan the hint is an outlined "Add what you can save a month" that opens that line with the cursor in its box.
+diff --git a/modules/debt/credit-cards/README.md b/modules/debt/credit-cards/README.md
+index 1283a2d..44f26ee 100644
+--- a/modules/debt/credit-cards/README.md
++++ b/modules/debt/credit-cards/README.md
+@@ -201,3 +201,11 @@ and figure is where it was or in a part.
+ The 0% part's status says it is an example ("example: 15 months") until an offer is typed; a rate is said as typed with its
+ word ("29% interest"); "Open my payoff plan" and "+ Add another card" share one row; the cards' own folds keep no status (none
+ on any, so the first view keeps its counts).
++
++## Said once; the next step filled (usability batch va, track a4, 2026-11-26; review p4-credit-cards-repeats)
++- Each card's line reads "If you pay only the minimum: about ..." / "If you pay only what most banks ask: about ..."; the
++  reason it is a range is said once, in the foot: "Banks ask for the month's interest plus about 1% of what you owe (at
++  least $25 to $40), and that gets smaller as you owe less, so the time is a range. ..."
++- "Open my payoff plan" is filled (the page's next step, kit j66), still in one row with the outlined "+ Add another card".
++- The "More on this" row "What is my credit score?" names the page it opens, "Your credit score" (its menu title), and with a
++  score kept "Your score: 712 · Your credit score" (kit j84). No compute change. Tests: tests/va-a4-people-cards.test.mjs.
+diff --git a/modules/debt/credit-cards/module.test.mjs b/modules/debt/credit-cards/module.test.mjs
+index 4f4d544..79d9d29 100644
+--- a/modules/debt/credit-cards/module.test.mjs
++++ b/modules/debt/credit-cards/module.test.mjs
+@@ -57,7 +57,8 @@ test("round 8: paying only what the bank asks takes 16 to 19 years on the $4,500
+ test("round 8: the page leads with what the bank asks, keeps the fixed payment as a second line, and points to the statement's box", async () => {
+   const { pageText } = await import("../../../qa/fixtures/fake-dom.mjs");
+   const text = await pageText(new URL("./view.js", import.meta.url), renterCards(), "2026-11-06");
+-  assert.match(text, /If you pay only the minimum \(it gets smaller as you owe less\): about 16 to 19 years and \$8,900 to \$9,700 of interest/);
++  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
++  assert.match(text, /If you pay only the minimum: about 16 to 19 years and \$8,900 to \$9,700 of interest/);
+   assert.match(text, /Keep paying \$150 even when the minimum drops: done in 4 years 7 months, \$3,610 of interest/);
+   assert.match(text, /Minimum Payment Warning/);
+   const p = renterCards(); p.debts[0].minPayment = 0;
+@@ -123,7 +124,8 @@ test("review UX: one word for the bank's figure, the reason in the line, what ke
+   const t = await cardsPage(renterCards(), "2026-11-06");
+   // the rate is in the pill (20% or more): not again in the detail line
+   assert.match(t, /Visa card \$4,500 90% of limit 29% interest minimum this month \$150 · limit \$5,000/);   // d2 item 9: name and amount on the first line; d2-P18: the rate as typed, with its word
+-  assert.match(t, /If you pay only the minimum \(it gets smaller as you owe less\): about 16 to 19 years and \$8,900 to \$9,700 of interest\./);
++  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
++  assert.match(t, /If you pay only the minimum: about 16 to 19 years and \$8,900 to \$9,700 of interest\./);
+   // $8,933 - $3,610 = $5,323 and $9,661 - $3,610 = $6,051 less
+   assert.match(t, /Keep paying \$150 even when the minimum drops: done in 4 years 7 months, \$3,610 of interest, about \$5,300 to \$6,100 less\./);
+   assert.match(t, /0% transfer \(an example: 15 months, 3% fee\): saves about \$931 over 15 months if you are approved and pay \$309 a month\./);
+@@ -132,7 +134,8 @@ test("review UX: one word for the bank's figure, the reason in the line, what ke
+   const p = renterCards(); p.debts[0].minPayment = 0;
+   const t0 = await cardsPage(p, "2026-11-06");
+   assert.match(t0, /minimum not entered yet \(Debts page\)/); assert.ok(!/\$0 a month required/.test(t0));
+-  assert.match(t0, /If you pay only what most banks ask \(it gets smaller as you owe less\): about/);
++  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
++  assert.match(t0, /If you pay only what most banks ask: about/);
+ });
+ 
+ test("review UX: the transfer saving says what clearing it takes when the month cannot carry it, and what it does at today's payments", async () => {
+@@ -163,12 +166,14 @@ test("verify: a $30 minimum never reads as paid off sooner than keeping $30 a mo
+   // the qa fixture's store card: $900 at 26.9%, $30 required. Keeping $30 level takes 51 months (4 years 3 months); what the bank
+   // asks only drops, so "paying only the minimum" is 51 to 69 months, about 4 to 6 years, never "3 years"
+   const t = await cardsPage(debtPlan(), "2026-09-15");
+-  assert.match(t, /Store card[^]*?If you pay only the minimum \(it gets smaller as you owe less\): about 4 to 6 years and \$610 to \$840 of interest\./);
++  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
++  assert.match(t, /Store card[^]*?If you pay only the minimum: about 4 to 6 years and \$610 to \$840 of interest\./);
+   assert.ok(!/about 3 to 6 years/.test(t), t);
+   // a $20 card with no minimum typed: paid in one month at either floor, said as "1 month"
+   const p = renterCards(); p.accounts.find((a) => a.id === "visa").balance = 20; p.debts[0].minPayment = 0;
+   const t1 = await cardsPage(p, "2026-11-06");
+-  assert.match(t1, /If you pay only what most banks ask \(it gets smaller as you owe less\): about 1 month and/); assert.ok(!/\b1 months\b/.test(t1), t1);
++  // va-a4 (p4-credit-cards-repeats): the bracket is said once, in the page's foot; new words only
++  assert.match(t1, /If you pay only what most banks ask: about 1 month and/); assert.ok(!/\b1 months\b/.test(t1), t1);
+ });
+ 
+ // --- round 8 batch 4 follow-up F3 (2026-11-07): the card's transfer line is worked at the payment it names ----------------------------
+@@ -269,7 +274,8 @@ test("simple first: every fold is a part; the 0% transfer's boxes and the free h
+   const links = r.root.querySelectorAll("a").filter((a) => a.getAttribute("href") === "#/debt/credit-score");
+   assert.equal(links.length, 1, "one way to Your credit score");
+   const link = links[0];
+-  assert.equal(textOf(link).replace(/\s+/g, " ").trim(), "What is my credit score? ›", "the question alone while no score is kept");
++  // va-a4 (kit j84): the row names the page it opens, before a score too
++  assert.equal(textOf(link).replace(/\s+/g, " ").trim(), "What is my credit score? Your credit score ›", "the question and the page it opens while no score is kept");
+   // drawn by core/ui/more.js links() (the "More on this" card, data-links), and reachable without opening anything: a balance
+   // carried no longer puts it behind the shut transfer part (integ2 check 1, finding 3)
+   const foot = r.root.all().find((e) => e.dataset?.links !== undefined);
+diff --git a/modules/debt/credit-cards/view.js b/modules/debt/credit-cards/view.js
+index 694e70d..8c34d55 100644
+--- a/modules/debt/credit-cards/view.js
++++ b/modules/debt/credit-cards/view.js
+@@ -10,6 +10,8 @@ import { headlineOf as scoreHeadline } from "../credit-score/compute.js";
+ import { rateText } from "../../balance/liabilities/view.js";
+ 
+ let pending = null;   // confirmation kept across the shell re-render
++// the row names the page it opens ("Your credit score", its menu title), and once a score is kept the score then the name
++// (va-a4, kit j84: a row that named no page left a person guessing where it went)
+ const SCORE = { href: "#/debt/credit-score", ask: "What is my credit score?" };
+ let transferOpen = false;   // "Use these numbers" was tapped: its section stays open so its green line is seen
+ 
+@@ -45,7 +47,8 @@ export function render(page, ctx) {
+     if (b.kind === "full") return "The bank asks for the whole balance each month: no interest while you keep paying it in full.";
+     const none = b.quick.interest < 0.5 && b.slow.interest < 0.5;
+     if (b.kind === "floor") return `If you pay only the minimum (${money(b.first)} a month until the balance is under it): ${monthsText(b.quick.months)} and ${none ? "no interest" : `${money(b.quick.interest)} of interest`}.`;
+-    const lead = b.kind === "typed" ? "If you pay only the minimum (it gets smaller as you owe less)" : "If you pay only what most banks ask (it gets smaller as you owe less)";
++    // why it is a range ("it gets smaller as you owe less") is said once, in the page's foot (va-a4, p4-credit-cards-repeats)
++    const lead = b.kind === "typed" ? "If you pay only the minimum" : "If you pay only what most banks ask";
+     const why = b.kind === "below-interest" ? ` (your ${money(c.minPayment)} minimum is less than this month's ${money(c.interestMonthly ?? 0)} of interest: check it on your statement)`
+       : b.kind === "unmatched" ? ` (your ${money(c.minPayment)} minimum does not match a bank's usual formula)` : "";
+     return `${lead}: about ${spanText(b.quick.months, b.slow.months)} and ${none ? "no interest while the rate is 0%" : `${range(roughMoney(b.quick.interest), roughMoney(b.slow.interest))} of interest`}${why}.`;
+@@ -116,8 +119,9 @@ export function render(page, ctx) {
+   const limitsBody = [
+     d.under && d.under.less30 > 0.5 ? ui.h("p", {}, `${fmt.money(d.under.less30, cur)} less on the cards gets you under 30% of your limits${d.under.date30 ? `: about ${monthYear(d.under.date30)} at what you pay now` : ""}${d.under.date10 && d.under.less10 > 0.5 ? `, and under 10% (best for your score) about ${monthYear(d.under.date10)}` : ""}.`) : d.under && d.under.less10 > 0.5 ? ui.h("p", {}, `Under 30% already. ${fmt.money(d.under.less10, cur)} less gets you under 10%, best for your score${d.under.date10 ? `: about ${monthYear(d.under.date10)} at what you pay now` : ""}.`) : null,
+   ];
+-  // the way to the payoff plan and "+ Add another card" in one row with the usual gap (d2-P14: stacked, they touched)
+-  const payoffWay = d.under && d.under.less30 > 0.5 ? ui.h("a", { class: "btn secondary", href: "#/debt/payoff" }, "Open my payoff plan") : null;
++  // the way to the payoff plan and "+ Add another card" in one row with the usual gap (d2-P14: stacked, they touched); the
++  // payoff plan is the page's next step, filled (va-a4, kit j66), "+ Add another card" stays outlined (R20)
++  const payoffWay = d.under && d.under.less30 > 0.5 ? ui.h("a", { class: "btn", href: "#/debt/payoff" }, "Open my payoff plan") : null;
+   // each card one row; past six, "N more cards" (core/ui/more.js rest)
+   // a card's row: its name and what is owed on the first line, the rest full width under them (d2 item 9, p4-cards-row-layout)
+   const cardRow = (c) => ui.h("li", {},
+@@ -138,7 +142,7 @@ export function render(page, ctx) {
+     ...limitsBody,
+     // a card not on the list yet: this page had no way to add one, and nothing said where it is done (D1)
+     ui.row(payoffWay, ui.h("a", { class: "btn secondary", href: "#/balance/liabilities?add=credit&back=debt/credit-cards" }, "+ Add another card")),
+-    d.cards.some((c) => c.bank && !["full", "floor"].includes(c.bank.kind)) ? ui.h("p", { class: "muted small" }, `Banks ask for the month's interest plus about ${fmt.pct(ISSUER_SHARE, 0)} of what you owe (at least ${money(ISSUER_FLOORS.low)} to ${money(ISSUER_FLOORS.high)}), so the time is a range. The box called Minimum Payment Warning on your statement has your bank's own figure.`) : null,
++    d.cards.some((c) => c.bank && !["full", "floor"].includes(c.bank.kind)) ? ui.h("p", { class: "muted small" }, `Banks ask for the month's interest plus about ${fmt.pct(ISSUER_SHARE, 0)} of what you owe (at least ${money(ISSUER_FLOORS.low)} to ${money(ISSUER_FLOORS.high)}), and that gets smaller as you owe less, so the time is a range. The box called Minimum Payment Warning on your statement has your bank's own figure.`) : null,
+   ));
+   // a balance carried and either the cards over half full, or little left each month (under $100 after bills, saving and the debt
+   // plan, Next best action) with less cash in the bank than is owed on the cards (all of it, goal money too: Liquidity's nowAll):
+@@ -169,11 +173,12 @@ export function render(page, ctx) {
+     transferForm(), out] } : null;
+   const more = parts(ctx, transfer, help);
+   if (more) root.append(more);
+-  // "More on this": the credit score question, its answer under it once a score is kept there ("Your score: 712"); before
+-  // that the question alone (the page's name under it would answer nothing, and keeps the renter's first view in its count)
++  // "More on this": the credit score question with the page it opens under it, "Your credit score" (its menu title); once a
++  // score is kept there, the answer then the name ("Your score: 712 · Your credit score"), as links() says a row does
+   let kept = null;
+   try { const cs = ctx.computeOf?.("debt/credit-score", { today: fmt.today() }); kept = cs && !cs.empty ? scoreHeadline(cs) : null; } catch { kept = null; }
+-  const deeper = links(ctx, [kept ? { ...SCORE, says: kept } : SCORE]);
++  const scoreName = ctx.modules?.get?.("debt/credit-score")?.title ?? "Your credit score";
++  const deeper = links(ctx, [{ ...SCORE, says: kept ? `${kept} · ${scoreName}` : scoreName }]);
+   if (deeper) root.append(deeper);
+ 
+   /** The two boxes and "Use these numbers": one form (a box in a part sits in a form, and its filled button is that form's
+diff --git a/modules/debt/credit-score/README.md b/modules/debt/credit-score/README.md
+index 78c6832..735875d 100644
+--- a/modules/debt/credit-score/README.md
++++ b/modules/debt/credit-score/README.md
+@@ -78,7 +78,7 @@ Simple first (`docs/OPTIONAL.md`), one sentence per case (R5), each with a test:
+ 
+ | case | headline (`h1`) | under it |
+ |---|---|---|
+-| no score yet | "Your credit score" | "Type your score and the date you saw it. Your bank or card app often shows it for free." and the form, open: Score, The day you saw it, Whose (only with two adults), Which kind (FICO / VantageScore / Not sure); one filled button, Save |
++| no score yet | "What is your credit score?" | "Type your score and the date you saw it. Your bank or card app often shows it for free." and the form, open: Score, Whose (only with two adults); The day you saw it (today) and Which kind (FICO / VantageScore / Not sure) under More details (optional); one filled button, Save |
+ | FICO | "Ana's score: 712" ("Your score" for the unnamed first adult) | "Seen November 2, 2026: good on FICO's scale (670 to 739)." |
+ | VantageScore | as above | "Seen November 2, 2026: VantageScore calls 661 to 780 prime, lower rates than near prime." |
+ | Not sure | as above | "Seen November 2, 2026. Your app names the kind of score (FICO or VantageScore): pick it with your next score to see what it means." (no band words) |
+@@ -156,3 +156,10 @@ not heavy over the four fixtures (Diagnostics' and Settings' file size and Expor
+ - The three freeze ticks sit on one row under "Frozen at" (scoped .cs-ticks; each box's spoken name is "Frozen at Equifax"),
+   and the part says where to freeze: equifax.com, experian.com/freeze, transunion.com/credit-freeze (the companies' own sites).
+ - "More on this" also before a score (one row then, the empty page keeps to its hundred words).
++
++## One box first (usability batch va, track a4, 2026-11-26; review p4-credit-score-empty)
++- The empty page's headline asks "What is your credit score?" (the view's own words; `headlineOf` in compute.js is unchanged,
++  Credit cards reads it). The add form shows Score (and Whose, with two adults) on the first view; "The day you saw it"
++  (optional now, starting at today, never after today) and "Which kind" (starting at the last kind, else Not sure) wait under
++  "More details (optional)", which these page defaults do not open (`moreHeld: false`). A blank day saves as today.
++- The "More on this" row to What lenders see always names it, before a score too. Tests: tests/va-a4-people-cards.test.mjs.
+diff --git a/modules/debt/credit-score/module.test.mjs b/modules/debt/credit-score/module.test.mjs
+index 12e2d92..6636861 100644
+--- a/modules/debt/credit-score/module.test.mjs
++++ b/modules/debt/credit-score/module.test.mjs
+@@ -291,13 +291,16 @@ const words = (s) => s.split(/\s+/).filter(Boolean).length;
+ const shutAround = (e) => { for (let x = e.parentNode; x; x = x.parentNode) if (x.tagName === "DETAILS" && !x.hasAttribute("open")) return true; return false; };
+ const filled = (root) => root.querySelectorAll("button").filter((b) => b.getAttribute("type") !== "button" || !/secondary|chip/.test(b.className)).filter((b) => !/secondary|chip|notice-action/.test(b.className)).concat(root.querySelectorAll("a").filter((a) => /^btn$|^btn /.test(a.className) && !/secondary/.test(a.className))).filter((b) => !shutAround(b));
+ 
+-test("gap #18, test 5: the empty page: one sentence, the form with its four boxes, one filled button, nothing made up", async () => {
++// va-a4 (p4-credit-score-empty): the empty page asks its question, and its form shows the score (and whose) first, the day and
++// the kind under More details (optional); new words only
++test("gap #18, test 5: the empty page: one sentence, the form with its four boxes (two folded), one filled button, nothing made up", async () => {
+   const { root, first, parts } = await draw(familyPlan(T));
+-  assert.match(first, /^Your credit score Type your score and the date you saw it\. Your bank or card app often shows it for free\./);
++  assert.match(first, /^What is your credit score\? Type your score and the date you saw it\. Your bank or card app often shows it for free\./);
+   const form = root.querySelector("form");
+   assert.ok(form, "the form is open while there is no score");
+   const boxes = form.all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName));
+-  assert.deepEqual(boxes.map((b) => b.getAttribute("name")), ["score", "date", "personId", "model"], "score, date, whose, which kind");
++  assert.deepEqual(boxes.map((b) => b.getAttribute("name")), ["score", "personId", "date", "model"], "score, whose, then the day and the kind folded");
++  assert.deepEqual(boxes.filter((b) => !shutAround(b)).map((b) => b.getAttribute("name")), ["score", "personId"], "the day and the kind under a shut More details (optional)");
+   assert.ok(boxes.length <= 5);
+   assert.equal(filled(root).length, 1, filled(root).map((b) => b.textContent).join(" | "));
+   assert.ok(!/\$/.test(first), "no money figure before a score");
+@@ -310,6 +313,7 @@ test("gap #18, test 5: the empty page: one sentence, the form with its four boxe
+   const one = familyPlan(T); one.household.people = [one.household.people[0]];
+   const o = await draw(one);
+   assert.deepEqual(o.root.querySelector("form").all().filter((e) => ["INPUT", "SELECT"].includes(e.tagName)).map((b) => b.getAttribute("name")), ["score", "date", "model"]);
++  assert.deepEqual(o.root.querySelector("form").all().filter((e) => ["INPUT", "SELECT"].includes(e.tagName) && !shutAround(e)).map((b) => b.getAttribute("name")), ["score"], "one box on the first view (va-a4)");
+ });
+ 
+ test("the first view with a score: the score and its sentence, the lever, + Add a newer score; the rest one tap away", async () => {
+diff --git a/modules/debt/credit-score/view.js b/modules/debt/credit-score/view.js
+index a6f1083..496a9e1 100644
+--- a/modules/debt/credit-score/view.js
++++ b/modules/debt/credit-score/view.js
+@@ -47,7 +47,8 @@ export function render(page, ctx) {
+ 
+   // the answer: the score and its sentence, per person; then the one lever (not before there is a score)
+   root.append(ui.h("section", { class: "card accent hero" },
+-    ui.h("h1", {}, headlineOf(d)),
++    // the empty page asks its question (va-a4, p4-credit-score-empty); headlineOf stays as it is (Credit cards reads it)
++    ui.h("h1", {}, d.empty ? "What is your credit score?" : headlineOf(d)),
+     d.empty ? ui.h("p", { class: "lede" }, emptySentence()) : d.shown.flatMap((s) => [ui.h("p", { class: "lede cs-lede" }, sentenceOf(s, d)), staleSentence(s, d) ? ui.h("p", { class: "cs-lede" }, staleSentence(s, d)) : null]),
+     d.empty ? null : ui.h("p", { class: "cs-lever" }, leverSentence(d.lever, cur))));
+   if (just?.part === "add") { const u = pendingUndo; root.append(ui.notice("ok", just.text, u ? { undo: u, undone: (r) => { pending = { part: "add", text: ui.undoneWords(r, "Undone: the score is as it was.") }; } } : {})); }
+@@ -61,23 +62,26 @@ export function render(page, ctx) {
+     const fields = [
+       // no `whole`: the kit would say "Use a whole number, like 12." for 712.5 (12 is not a score); Save says it below instead
+       { key: "score", label: "Score", type: "number", min: SCALE.min, max: SCALE.max, required: true, placeholder: "e.g. 712", missing: "Type the score, a whole number from 300 to 850.", help: "Scores run from 300 to 850." },
+-      { key: "date", label: "The day you saw it", type: "date", required: true, max: "today" },
++      // one box on the first view (va-a4, p4-credit-score-empty): the day (today unless changed) and the kind wait under
++      // "More details (optional)"; a box in a shut part is never an empty required one, so a blank day saves as today
++      { key: "date", label: "The day you saw it", type: "date", required: false, more: true, max: "today" },
+       adults.length > 1 ? { key: "personId", label: "Whose", type: "select", options: adults.map((a) => ({ value: a.id, label: isYou(a.name) ? "You" : a.name })) } : null,
+-      { key: "model", label: "Which kind", type: "select", options: ["fico", "vantage", "unsure"].map((m) => ({ value: m, label: MODEL_LABELS[m] })), help: "Your app names it, like FICO Score 8 or VantageScore 3.0." },
++      { key: "model", label: "Which kind", type: "select", options: ["fico", "vantage", "unsure"].map((m) => ({ value: m, label: MODEL_LABELS[m] })), help: "Your app names it, like FICO Score 8 or VantageScore 3.0.", more: true },
+     ].filter(Boolean);
+     const values = { date: today, personId: adults[0].id, model: last?.model ?? "unsure" };
+     const form = ui.form(fields, values, (v) => {
+       const box = (k) => form.querySelector?.(`[name="${k}"]`);
+       if (!Number.isInteger(v.score) || v.score < SCALE.min || v.score > SCALE.max) return ui.fieldError(box("score"), "Type a whole score from 300 to 850.");
+-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v.date ?? ""))) return ui.fieldError(box("date"), "Type the day you saw it.");
+-      const entry = { id: ui.uid(), personId: adults.length > 1 ? (v.personId ?? adults[0].id) : adults[0].id, date: v.date, score: v.score, model: v.model || "unsure" };
++      const day = v.date || today;   // left blank: the day it is typed
++      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) return ui.fieldError(box("date"), "Type the day you saw it.");
++      const entry = { id: ui.uid(), personId: adults.length > 1 ? (v.personId ?? adults[0].id) : adults[0].id, date: day, score: v.score, model: v.model || "unsure" };
+       const q = structuredClone(plan);
+       if (!saveScore(q, entry)) return false;
+       const after = compute(q, { today });
+       const s = after.people.flatMap((p) => p.scores).find((x) => x.personId === entry.personId && x.date === entry.date);
+       pending = { part: "add", text: savedSentence(after, s) };
+       store.update((draft) => { saveScore(draft, entry); });
+-    }, { submitLabel: "Save", onCancel: withCancel ? () => { holder.replaceChildren(addButton()); } : undefined });
++    }, { submitLabel: "Save", moreHeld: false, onCancel: withCancel ? () => { holder.replaceChildren(addButton()); } : undefined });
+     holder.replaceChildren(ui.h("section", { class: "card" }, withCancel ? ui.h("h2", {}, "Add a newer score") : null, form));
+   };
+   // a saved score can be put right or taken off, with Undo (d2-P11: a typing slip stayed on the page for good)
+@@ -129,7 +133,7 @@ export function render(page, ctx) {
+   // (before a score, one row: the empty page keeps to its hundred words)
+   const deeper = links(ctx, [
+     !d.empty && { href: "#/debt/credit-cards", ask: "Which card should I pay first?", says: "Credit cards" },
+-    { href: "#/debt/ratios", ask: "What would a lender see?", says: d.empty ? null : "What lenders see" },
++    { href: "#/debt/ratios", ask: "What would a lender see?", says: ctx.modules?.get?.("debt/ratios")?.title ?? "What lenders see" },
+   ].filter(Boolean));
+   if (deeper) root.append(deeper);
+ 
+diff --git a/modules/household/people/README.md b/modules/household/people/README.md
+index ce52765..d5b51c8 100644
+--- a/modules/household/people/README.md
++++ b/modules/household/people/README.md
+@@ -76,3 +76,16 @@ The "Two adults but the tax filing status is Single" check is not shown when an
+ A retirement age already passed is saved at once (no pop-up question): the green line says "Bo is 66 now and the retirement age is 62, so the plan counts Bo as already retired. If that is not so, tap Undo and change the age." with an Undo.
+ 
+ A retirement age already passed (e1-P3) is saved and said; the line's Undo is the kit's (on its own row), and it brings the form back as typed with the cursor in Retirement age: "Not saved: the changes to Bo Lee are back in the form as you typed them. Change the retirement age and save." Removing a person has the same kit Undo ("Bo is back, as before.").
++
++## The answer first (usability batch va, track a4, 2026-11-26; review p4-people-stat-tiles)
++- With people on file the page opens on a hero: the names in plan order ("Ana, Bo and Cy"; the unnamed first adult "You"),
++  then `retiringSentence(adults)` and `planSentence(horizonYears, last)` (both exported from view.js, words only): who
++  retires when, soonest first, from compute's `retirementDate`, `retired` and `retirementAge` ("Bo retires in 2050 and Ana in
++  2055.", "Ruth is retired; Sam retires in 2027, at 70."; an adult with no birth date is left out, every adult retired says
++  only the plan sentence), then "The plan lasts N years, until <the adult whose planEndDate is last> is <planEndAge> in
++  <year>." One filled "Check what comes in ›" (no income on file: "Add what comes in ›") leads to Income.
++- The three tiles moved, words unchanged, into one shut "3 more numbers" part (core/ui/more.js, body drawn at once) under the
++  Household card; the third tile's line is now "until Ana is 95" (the same adult as the lede): "plan age" left the page.
++  Opening it writes nothing (module test "S11").
++- Empty: the lede is "Add yourself first, then a partner and anyone who depends on you; birth dates set the ages the plan
++  uses."; the birth-date box's help says what the ages are for. No compute change. Tests: tests/va-a4-people-cards.test.mjs.
+diff --git a/modules/household/people/module.test.mjs b/modules/household/people/module.test.mjs
+index 290e1bb..bba69f1 100644
+--- a/modules/household/people/module.test.mjs
++++ b/modules/household/people/module.test.mjs
+@@ -166,3 +166,50 @@ test("the first adult left unnamed (\"Me\") and \"My spouse\": warnings and Soci
+   const q = withBoExtras(); q.household.people.find((x) => x.id === "p-bo").name = "My spouse";
+   assert.deepEqual(removePerson(q, "p-bo", { keep: true }).removed, ["Your spouse's Social Security"]);
+ });
++
++// ---- va-a4 (p4-people-stat-tiles): the answer first, the three tiles one shut part under Household
++test("S11: opening the 3 more numbers part writes nothing; a save changes only the people, and the part comes back shut", async () => {
++  const { renderPage, FakeElement } = await import("../../../qa/fixtures/fake-dom.mjs");
++  if (!Object.getOwnPropertyDescriptor(FakeElement.prototype, "lastElementChild")) Object.defineProperty(FakeElement.prototype, "lastElementChild", { configurable: true, get() { return this.children.at(-1) ?? null; } });
++  const { familyPlan } = await import("../../../qa/fixtures/family-plan.mjs");
++  const T = "2026-11-13";
++  const plan = familyPlan(T), before = JSON.stringify(plan);
++  const r = await renderPage(new URL("./view.js", import.meta.url).href, plan, T, { route: { rest: [], query: {} } });
++  const part = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "numbers");
++  assert.ok(part && !part.hasAttribute("open"), "shut on the first view");
++  part.setAttribute("open", ""); part.dispatch?.("toggle");
++  assert.equal(r.saved.length, 0); assert.equal(JSON.stringify(plan), before);
++  // a save (the add form): one store.update, only household.people changes
++  const add = r.root.all().find((e) => e.tagName === "BUTTON" && /\+ Add another person/.test(e.textContent ?? ""));
++  add.dispatch?.("click");
++  const form = r.root.querySelector("form");
++  form.querySelector('[name="name"]').value = "Di";
++  form.reset = () => {};   // the stand-in form has no reset (the kit clears a new person's form after the save)
++  form.dispatch("submit");
++  assert.equal(r.saved.length, 1);
++  const after = r.saved[0];
++  assert.equal(after.household.people.length, 4);
++  const strip = (p) => JSON.stringify({ ...p, household: { ...p.household, people: null } });
++  const was = (await import("../../../core/schema/migrate.js")).migrate(structuredClone(plan));
++  assert.equal(strip(after), strip(was));
++  const again = await renderPage(new URL("./view.js", import.meta.url).href, after, T, { route: { rest: [], query: {} } });
++  const p2 = again.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "numbers");
++  assert.ok(p2 && !p2.hasAttribute("open"), "shut again after the save");
++  assert.match(again.text(), /^Ana, Bo, Cy and Di /);
++});
++
++test("va-a4: retiringSentence and planSentence read compute's own fields, soonest first, 'you' for the unnamed first adult", async () => {
++  const { retiringSentence, planSentence } = await import("./view.js");
++  const A = { name: "Ana", retirementDate: "2055-05-20", retirementAge: 65, retired: false, planEndAge: 95, planEndDate: "2085-05-20" };
++  const B = { name: "Bo", retirementDate: "2050-11-02", retirementAge: 62, retired: false, planEndAge: 95, planEndDate: "2083-11-02" };
++  assert.equal(retiringSentence([A, B]), "Bo retires in 2050 and Ana in 2055.");
++  assert.equal(retiringSentence([A]), "Ana retires in 2055, at 65.");
++  assert.equal(retiringSentence([{ ...A, retired: true }, B]), "Ana is retired; Bo retires in 2050, at 62.");
++  assert.equal(retiringSentence([{ ...A, name: "Me", retired: true }, B]), "You are retired; Bo retires in 2050, at 62.");
++  assert.equal(retiringSentence([{ ...A, name: "Me" }]), "You retire in 2055, at 65.");
++  assert.equal(retiringSentence([{ ...A, retired: true }, { ...B, retired: true }]), null, "every adult retired: only the plan sentence");
++  assert.equal(retiringSentence([{ ...A, retirementDate: null }]), null, "no birth date: left out");
++  assert.equal(planSentence(59, A), "The plan lasts 59 years, until Ana is 95 in 2085.");
++  assert.equal(planSentence(59, { ...A, name: "" }), "The plan lasts 59 years, until you are 95 in 2085.");
++  assert.equal(planSentence(null, A), null);
++});
+diff --git a/modules/household/people/view.js b/modules/household/people/view.js
+index 16d08a5..d5cd904 100644
+--- a/modules/household/people/view.js
++++ b/modules/household/people/view.js
+@@ -2,11 +2,12 @@
+ // and the household's tax filing status and state.
+ import { compute, ROLES, FILING_STATUSES, US_STATES, tiedTo, removePerson } from "./compute.js";
+ import { isYou, nameIn, NameIn, nameOf, verbFor, selfOf } from "../../../core/words.js";
++import { part } from "../../../core/ui/more.js";
+ 
+ const FIELDS = (assumptions) => [
+   { key: "name", label: "Name", type: "text", required: true, placeholder: "e.g. Ana" },
+   { key: "role", label: "Who is this", type: "select", options: Object.entries(ROLES).map(([value, r]) => ({ value, label: r.label })) },
+-  { key: "birthDate", label: "Birth date", type: "date", help: "sets the ages the plan uses" },
++  { key: "birthDate", label: "Birth date", type: "date", help: "sets the ages the plan uses for retirement, insurance and how long the money needs to last" },
+   { key: "retirementAge", label: "Retirement age", type: "number", min: 18, max: 100, step: "1", help: `leave blank to use the plan's assumption (${assumptions.retirementAge ?? 65})` },
+   { key: "lifeExpectancy", label: "Plan to age", type: "number", min: 18, max: 120, step: "1", help: `how long the money must last; leave blank for ${assumptions.planEndAge ?? 95}` },
+ ];
+@@ -42,20 +43,30 @@ export function render(root, ctx) {
+     host.append(n);
+   };
+ 
++  let numbers = null;   // the three tiles, one shut part under the Household card (va-a4, p4-people-stat-tiles)
+   if (d.count === 0) {
+     root.append(ui.h("section", { class: "card accent hero" },
+       ui.h("h1", {}, "Who is in this plan?"),
+-      ui.h("p", { class: "lede" }, "Add yourself first, then a partner and anyone who depends on you. Birth dates set the ages the plan uses for retirement, insurance and how long the money needs to last."),
++      ui.h("p", { class: "lede" }, "Add yourself first, then a partner and anyone who depends on you; birth dates set the ages the plan uses."),
+       ui.h("p", { class: "muted small" }, "Only a name and a role are required. You can fill in the rest later."),
+     ));
+   } else {
++    // the answer first (va-a4, p4-people-stat-tiles): who is in the plan, who retires when, how long the plan lasts; every
++    // figure from compute. The adult whose plan ends last is the one the plan must last for.
++    const adults = d.people.filter((p) => p.role !== "dependent");
++    const last = adults.filter((p) => p.planEndDate).sort((a, b) => String(b.planEndDate).localeCompare(String(a.planEndDate)))[0] ?? null;
+     const me = d.self ?? d.people.find((p) => p.role !== "dependent") ?? d.people[0];
++    const lede = [retiringSentence(adults), planSentence(d.horizonYears, last)].filter(Boolean).join(" ");
++    root.append(ui.h("section", { class: "card accent hero" },
++      ui.h("h1", {}, joined(d.people.map((p, i) => (i === 0 ? NameIn(p.name) : nameIn(p.name))))),
++      lede ? ui.h("p", { class: "lede" }, lede) : null,
++      ui.row(ui.h("a", { class: "btn", href: "#/cashflow/income" }, (plan.income ?? []).length ? "Check what comes in ›" : "Add what comes in ›"))));
+     // retired by their own word (Get started) with a later age on file: no future "at 71, in 2027" under "Ruth is retired" (verify 2026-11-07)
+-    root.append(ui.card(null, ui.row(
++    numbers = part(ctx, { id: "numbers", kind: "more", n: 3, noun: "numbers", card: true, body: [ui.row(
+       ui.stat("People", String(d.count), [d.adults ? `${d.adults} adult${d.adults === 1 ? "" : "s"}` : null, d.dependents ? `${d.dependents} dependent${d.dependents === 1 ? "" : "s"}` : null].filter(Boolean).join(", ") || " "),
+       me && me.yearsToRetirement !== null ? ui.stat(me.retired ? `${NameIn(me.name)} ${verbFor(me.name, "is", "are")} retired` : `Years until ${nameIn(me.name)} ${verbFor(me.name, "retires", "retire")}`, me.retired ? "now" : String(me.yearsToRetirement), me.retirementDate && !(me.retired && me.age !== null && me.age < me.retirementAge) ? `at ${me.retirementAge}, in ${me.retirementDate.slice(0, 4)}` : null) : null,
+-      d.horizonYears !== null ? ui.stat("The plan must last", `${d.horizonYears} years`, "until the last adult reaches their plan age") : null,
+-    )));
++      d.horizonYears !== null ? ui.stat("The plan must last", `${d.horizonYears} years`, last && last.planEndAge !== null ? `until ${nameIn(last.name)} ${verbFor(last.name, "is", "are")} ${last.planEndAge}` : " ") : null,
++    )] });
+   }
+   for (const w of d.warnings) {
+     if (w.includes("Change it")) {
+@@ -195,6 +206,7 @@ export function render(root, ctx) {
+   host.append(peopleOut, formHost);
+   if (focusAge) { const box = formHost.querySelector('input[name="retirementAge"]'); if (box) { try { box.focus({ preventScroll: true }); } catch { } ui.reveal?.(box, { block: "nearest" }); } }
+   if (host === formCard) root.append(formCard);
++  if (numbers) root.append(numbers);
+ 
+   const filing = ui.select(Object.entries(FILING_STATUSES).map(([value, label]) => ({ value, label })), d.filingStatus, { onChange: (e) => { pending = { card: "taxes", text: "Saved." }; store.update((p) => { p.household = p.household ?? { people: [], filingStatus: "single", state: "" }; p.household.filingStatus = e.target.value; }); } });
+   const state = ui.select([{ value: "", label: "Choose a state" }, ...US_STATES.map((s) => ({ value: s, label: s }))], d.state, { onChange: (e) => { pending = { card: "taxes", text: "Saved." }; store.update((p) => { p.household = p.household ?? { people: [], filingStatus: "single", state: "" }; p.household.state = e.target.value; }); } });
+@@ -209,6 +221,27 @@ export function render(root, ctx) {
+   root.append(taxCard);
+ }
+ 
++/** "A", "A and B", "A, B and C". */
++const joined = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
++/** Who retires when, soonest first, from compute's own fields; the adults with no birth date are left out; null when every
++ * adult is retired or none has a birth date. "Bo retires in 2050 and Ana in 2055." / "Ruth is retired; Sam retires in 2027, at 70." */
++export function retiringSentence(adults) {
++  const dated = (adults ?? []).filter((p) => p.retirementDate);
++  const done = dated.filter((p) => p.retired), ahead = dated.filter((p) => !p.retired).sort((a, b) => String(a.retirementDate).localeCompare(String(b.retirementDate)));
++  if (!ahead.length) return null;
++  const yr = (p) => String(p.retirementDate).slice(0, 4);
++  const said = (p, start) => `${start ? NameIn(p.name) : nameIn(p.name)} ${verbFor(p.name, "retires", "retire")} in ${yr(p)}`;
++  const rest = ahead.length === 1 ? `${said(ahead[0], !done.length)}, at ${ahead[0].retirementAge}.`
++    : `${joined([said(ahead[0], !done.length), ...ahead.slice(1).map((p) => `${nameIn(p.name)} in ${yr(p)}`)])}.`;
++  if (!done.length) return rest;
++  return `${NameIn(done[0].name)}${done.slice(1).map((p) => ` and ${nameIn(p.name)}`).join("")} ${done.length > 1 || isYou(done[0].name) ? "are" : "is"} retired; ${rest}`;
++}
++/** "The plan lasts 59 years, until Ana is 95 in 2085." for the adult whose plan ends last; null without a horizon. */
++export function planSentence(years, last) {
++  if (years === null || years === undefined || !last || last.planEndAge === null || last.planEndAge === undefined || !last.planEndDate) return null;
++  return `The plan lasts ${years} years, until ${nameIn(last.name)} ${verbFor(last.name, "is", "are")} ${last.planEndAge} in ${String(last.planEndDate).slice(0, 4)}.`;
++}
++
+ /** Whole years from an ISO birth date to today; null without a date. */
+ function ageOn(birth, today) {
+   const b = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(birth ?? "")), t = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(today ?? ""));
+diff --git a/tests/first-view.known.json b/tests/first-view.known.json
+index 52c5f37..90db3c4 100644
+--- a/tests/first-view.known.json
++++ b/tests/first-view.known.json
+@@ -23,8 +23,7 @@
+   "cashflow/recurring": {"checks":{"S18":3}},
+   "cashflow/shared-costs": {"checks":{"S18":2}},
+   "cashflow/subscriptions": {"checks":{"S18":1}},
+-  "debt/credit-cards": {"plan":{"words":280,"figs":35},"checks":{"S17":2,"S18":2}},
+-  "debt/credit-score": {"checks":{"S17":4}},
++  "debt/credit-cards": {"plan":{"words":270,"figs":35}},
+   "debt/mortgage": {"plan":{"boxes":2}},
+   "debt/payoff": {"checks":{"S17":4,"S18":1}},
+   "debt/refinance": {"plan":{"boxes":4}},
+@@ -40,7 +39,7 @@
+   "household/calendar": {"plan":{"words":310}},
+   "household/documents": {"checks":{"S19":4},"hero":50},
+   "household/life-events": {"checks":{"S18":4}},
+-  "household/people": {"empty":{"words":120,"boxes":7},"checks":{"S18":3,"S19":1},"hero":50},
++  "household/people": {"empty":{"words":120,"boxes":7}},
+   "insurance/disability": {"checks":{"S17":2,"S19":2},"hero":60},
+   "insurance/health": {"plan":{"boxes":4},"empty":{"words":120}},
+   "insurance/life-needs": {"plan":{"words":390,"figs":15},"checks":{"S17":3,"S18":2,"S19":1},"hero":50},
+diff --git a/tests/va-a4-people-cards.test.mjs b/tests/va-a4-people-cards.test.mjs
+new file mode 100644
+index 0000000..4e29436
+--- /dev/null
++++ b/tests/va-a4-people-cards.test.mjs
+@@ -0,0 +1,129 @@
++// va-a4 (p4-people-stat-tiles, p4-credit-cards-repeats, p4-credit-score-empty): People opens on who is in the plan and when
++// they retire, with one filled way on and the three tiles one shut part; Credit cards says "it gets smaller as you owe less"
++// once, fills "Open my payoff plan" and names the page its score row opens; Your credit score's empty page asks one box.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { renderPage, textOf, FakeElement } from "../qa/fixtures/fake-dom.mjs";
++import { familyPlan } from "../qa/fixtures/family-plan.mjs";
++import { renterDebtPlan } from "../qa/fixtures/renter-debt-plan.mjs";
++import { retiredCouplePlan } from "../qa/fixtures/retired-couple-plan.mjs";
++import { migrate, emptyPlan } from "../core/schema/migrate.js";
++import { compute as people } from "../modules/household/people/compute.js";
++
++if (!Object.getOwnPropertyDescriptor(FakeElement.prototype, "lastElementChild")) Object.defineProperty(FakeElement.prototype, "lastElementChild", { configurable: true, get() { return this.children.at(-1) ?? null; } });
++
++const T = "2026-11-13";
++const URL_OF = (k) => new URL(`../modules/${k}/view.js`, import.meta.url).href;
++const PLANS = { family: () => familyPlan(T), renterDebt: () => renterDebtPlan(), retiredCouple: () => retiredCouplePlan(), empty: () => emptyPlan() };
++const draw = (k, who) => renderPage(URL_OF(k), PLANS[who](), T, { route: { rest: [], query: {} } });
++const words = (s) => s.split(/\s+/).filter(Boolean).length;
++const sq = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
++const shutAround = (e) => { for (let x = e.parentNode; x; x = x.parentNode) if (x.tagName === "DETAILS" && !x.hasAttribute("open")) return true; return false; };
++const filled = (root) => root.querySelectorAll("button").filter((b) => !/secondary|chip|notice-action/.test(b.className) && b.getAttribute("type") !== "button")
++  .concat(root.querySelectorAll("a").filter((a) => /^btn$|^btn /.test(a.className) && !/secondary/.test(a.className))).filter((b) => !shutAround(b));
++/** The words a person sees before a tap: a shut section's summary, never its body. */
++const seen = (n) => {
++  if (n.tagName === "STYLE") return "";
++  if (n.tagName === "DETAILS" && !n.hasAttribute("open")) return ` ${textOf(n.querySelector("summary") ?? { childNodes: [] })} `;
++  if (!n.childNodes) return n.textContent ?? "";
++  return n.childNodes.map(seen).join(" ");
++};
++
++// ---- People
++test("People with people: the names, who retires when (compute's own fields), one filled way on, the tiles in one shut part", async () => {
++  const want = {
++    family: ["Ana, Bo and Cy", "Bo retires in 2050 and Ana in 2055. The plan lasts 59 years, until Ana is 95 in 2085."],
++    renterDebt: ["Riley", "Riley retires in 2067, at 65. The plan lasts 71 years, until Riley is 95 in 2097."],
++    retiredCouple: ["Ruth and Sam", "Ruth is retired; Sam retires in 2027, at 70. The plan lasts 28 years, until Ruth is 100 in 2054."],
++  };
++  for (const [who, [h1, lede]] of Object.entries(want)) {
++    const r = await draw("household/people", who);
++    const hero = r.root.querySelector("section");
++    assert.equal(sq(textOf(hero.querySelector("h1"))), h1, who);
++    assert.equal(sq(textOf(hero.querySelector(".lede"))), lede, who);
++    // the sentence's figures are compute's own
++    const d = people(migrate(PLANS[who]()), { today: T });
++    for (const p of d.people.filter((x) => x.role !== "dependent")) {
++      if (p.retired) assert.ok(lede.includes(`${p.name} is retired`), who);
++      else assert.ok(lede.includes(`${p.name} in ${p.retirementDate.slice(0, 4)}`) || lede.includes(`${p.name} retires in ${p.retirementDate.slice(0, 4)}`), `${who} ${p.name}`);
++    }
++    assert.ok(lede.includes(`lasts ${d.horizonYears} years`), who);
++    assert.ok(words(sq(textOf(hero)).replace(h1, "")) <= 40, `${who}: first card ${words(textOf(hero))} words`);
++    const f = filled(r.root);
++    assert.equal(f.length, 1, `${who}: ${f.map((x) => textOf(x)).join(" | ")}`);
++    assert.equal(f[0].getAttribute("href"), "#/cashflow/income");
++    assert.ok(/^(Check|Add) what comes in ›$/.test(sq(textOf(f[0]))));
++    const part = r.root.all().find((e) => e.tagName === "DETAILS" && e.dataset.part === "numbers");
++    assert.ok(part && !part.hasAttribute("open"), `${who}: the tiles in a shut part`);
++    assert.equal(sq(textOf(part.querySelector("summary"))), "3 more numbers ›");
++    assert.match(textOf(part), /The plan must last/);
++    assert.ok(!/plan age/.test(r.text()), `${who}: no 'plan age'`);
++    // the order under the hero: Household (with + Add another person outlined), the part, Taxes
++    const text = r.text();
++    assert.ok(text.indexOf("Household") < text.indexOf("3 more numbers") && text.indexOf("3 more numbers") < text.indexOf("Taxes"), who);
++    const add = r.root.all().find((e) => e.tagName === "BUTTON" && sq(textOf(e)) === "+ Add another person");
++    assert.ok(add && /secondary/.test(add.className), "outlined (R20)");
++  }
++  // the income on file says Check; none says Add
++  const noPay = familyPlan(T); noPay.income = [];
++  const r = await renderPage(URL_OF("household/people"), noPay, T, { route: { rest: [], query: {} } });
++  assert.equal(sq(textOf(filled(r.root)[0])), "Add what comes in ›");
++});
++
++test("People, empty: the shorter lede, the open form, one filled Add person; the birth date's help says what the ages are for", async () => {
++  const r = await draw("household/people", "empty");
++  const hero = r.root.querySelector("section");
++  assert.equal(sq(textOf(hero.querySelector("h1"))), "Who is in this plan?");
++  assert.equal(sq(textOf(hero.querySelector(".lede"))), "Add yourself first, then a partner and anyone who depends on you; birth dates set the ages the plan uses.");
++  assert.ok(words(sq(textOf(hero)).replace("Who is in this plan?", "")) <= 40);
++  assert.ok(r.root.querySelector("form"), "the form is open (R20)");
++  assert.deepEqual(filled(r.root).map((b) => sq(textOf(b))), ["Add person"]);
++  assert.match(r.text(), /sets the ages the plan uses for retirement, insurance and how long the money needs to last/);
++  assert.ok(!/plan age/.test(r.text()));
++});
++
++// ---- Credit cards
++test("Credit cards, renterDebt: the range's reason once in the foot, a filled Open my payoff plan, the score row names its page", async () => {
++  const r = await draw("debt/credit-cards", "renterDebt");
++  const lines = r.root.querySelectorAll("li").map((li) => textOf(li));
++  assert.ok(lines.length && lines.every((l) => !/it gets smaller/.test(l)), "no card line repeats it");
++  assert.match(r.text(), /If you pay only the minimum: about 16 to 19 years and \$8,900 to \$9,700 of interest\./);
++  assert.equal((r.text().match(/gets smaller as you owe less/g) ?? []).length, 1, "said once");
++  assert.match(r.text(), /\(at least \$25 to \$40\), and that gets smaller as you owe less, so the time is a range\./);
++  assert.deepEqual(filled(r.root).map((b) => sq(textOf(b))), ["Open my payoff plan"]);
++  const add = r.root.all().find((e) => e.tagName === "A" && sq(textOf(e)) === "+ Add another card");
++  assert.ok(/secondary/.test(add.className), "+ Add another card stays outlined");
++  const row = r.root.all().find((e) => e.dataset?.links !== undefined).querySelectorAll("a").find((a) => a.getAttribute("href") === "#/debt/credit-score");
++  assert.equal(sq(textOf(row.querySelector(".d"))), "Your credit score");
++  assert.ok(words(seen(r.root)) <= 280, `${words(seen(r.root))} words`);
++  // the empty page keeps Add your first card
++  const e = await draw("debt/credit-cards", "empty");
++  assert.deepEqual(filled(e.root).map((b) => sq(textOf(b))), ["Add your first card"]);
++});
++
++// ---- Your credit score
++test("Your credit score, empty: the question as headline, one box in sight, a blank day saves as today with 'unsure'", async () => {
++  for (const who of ["empty", "renterDebt"]) {
++    const r = await draw("debt/credit-score", who);
++    assert.equal(sq(textOf(r.root.querySelector("h1"))), "What is your credit score?");
++    const boxes = r.root.querySelector("form").all().filter((e) => ["INPUT", "SELECT", "TEXTAREA"].includes(e.tagName));
++    assert.deepEqual(boxes.filter((b) => !shutAround(b)).map((b) => b.getAttribute("name")), ["score"], who);
++    const fold = r.root.querySelector("form").all().find((e) => e.tagName === "DETAILS");
++    assert.ok(fold && !fold.hasAttribute("open"), `${who}: More details (optional) shut`);
++    const row = r.root.all().find((e) => e.dataset?.links !== undefined).querySelectorAll("a").find((a) => a.getAttribute("href") === "#/debt/ratios");
++    assert.equal(sq(textOf(row.querySelector(".d"))), "What lenders see");
++  }
++  // the fold untouched: the day is today, the kind 'unsure'
++  const r = await draw("debt/credit-score", "renterDebt");
++  const form = r.root.querySelector("form");
++  form.querySelector('[name="score"]').value = "655";
++  form.dispatch("submit");
++  assert.equal(r.saved.length, 1);
++  assert.deepEqual(r.saved[0].credit.scores.map((s) => [s.score, s.date, s.model]), [[655, T, "unsure"]]);
++  // the day emptied by hand: still today
++  const b = await draw("debt/credit-score", "renterDebt");
++  const f2 = b.root.querySelector("form");
++  f2.querySelector('[name="score"]').value = "700"; f2.querySelector('[name="date"]').value = "";
++  f2.dispatch("submit");
++  assert.deepEqual(b.saved[0].credit.scores.map((s) => [s.score, s.date]), [[700, T]]);
++});

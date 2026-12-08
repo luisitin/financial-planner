@@ -1,3 +1,87 @@
+From 904da84 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 23:00:06 +0000
+Subject: [PATCH] Ledger with a bank file in: answer first, short edit, bank
+ accounts only (uz-z13)
+
+The unfiled count joins the totals card with the one filled button "File them in a
+few taps" (or "See where the money went"); Showing, then the list; Add by hand and
+Back to top at the list foot. A saved line opens on Category and Who or what, with
+Date, amount and account folded. The Account box lists bankFileAccounts only, and a
+new line starts on "Pick the account" unless a link, the filter or a single account
+names one. Rows under a month say 10/27; transfers say Transfer between my accounts.
+The empty heading is "No transactions yet". compute.js untouched.
+
+Agent: claude-b
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0129JtEucwK6akEncVCat8Zo
+---
+ CHANGELOG.md                                |   1 +
+ modules/transactions/ledger/README.md       |  38 +++-
+ modules/transactions/ledger/module.test.mjs |   9 +-
+ modules/transactions/ledger/view.js         | 140 +++++++++----
+ tests/uz-z13-ledger.test.mjs                | 207 ++++++++++++++++++++
+ 5 files changed, 356 insertions(+), 39 deletions(-)
+ create mode 100644 tests/uz-z13-ledger.test.mjs
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c0d9906..b2f8246 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,6 +1,7 @@
+ # Changelog
+ 
+ ## Unreleased
++- [design:claude-b] The Ledger with a bank file in opens on its answer and gets out of the way (review p11-ledger-stack, p11-ledger-edit-accounts, p11-ledger-rows, j7-ledger-scope): the first card reads "From May to Oct 2026 you took in $27,426, spent $13,948 and kept $13,478." / "Moves between your own accounts are left out." / "12 transactions have no category yet." with the one filled button "File them in a few taps" ("See where the money went" once all are filed), then Showing, then the list; "Add a transaction by hand" and, past 20 rows, "Back to top" wait at the list's foot; tapping a line opens Category then Who or what, with Date, amount and account folded under "Date, amount, account and more"; the Account box offers only checking, savings and card accounts, and a new line with more than one starts on "Pick the account"; rows under a month read "10/27 · Travel" and a transfer says "Transfer between my accounts"; the empty page's heading is "No transactions yet".
+ - [design:claude-b] Allocation, Rebalance and Stocks by age tell one story (review p6-rebalance-contradict, p6-unknown-class-hidden, j89, j49): on the invented investor household Allocation's International stocks row reads "on track · Aiming for 20% · close enough, but a full rebalance sells about $40,100 · $216,000 held" while a rebalance is due, and Rebalance's trade reads "Sell VTIAX $40,100 Lee's IRA · International stocks · close enough on its own; sold so the buys can be paid for"; both "How this is worked out" parts end "When any kind is marked, Rebalance brings every kind back to what you aim for, so it also trims or tops up a kind that is close enough."; the three pages say "ACME ($90,000) has no kind yet (stocks, bonds and so on), so it is left out of these figures." with an outlined "Pick a kind for ACME ›" to its form on Holdings; each ends with "More on this" (Rebalance and Risk; Allocation and Tax lots and harvesting; Allocation and Rebalance); and Rebalance with no holdings reads "The trades that bring your mix back to its target: sell where it costs no tax, buy with the cash that frees up."
+ - [design:claude-b] Holdings names each holding it cannot count, with the button that fixes it (review p6-unpriced-holding, p6-unknown-class-hidden, p6-holdings-first-view): the invented family with only VTI, 10 shares, reads "VTI has no price yet" / "Type the price of one share (it is on your statement) so it counts." and one notice "VTI has no price yet, so it is not counted." whose "Add VTI's price" opens VTI's form with the cursor in the price box (it read "$0 invested", "0% In stocks" and "its cost stands in for its value" with no cost typed); a holding of no known kind is named with its worth, "ACME ($90,000) has no kind yet (stocks, bonds and so on), so Allocation, Rebalance and Stocks by age leave it out." with "Pick a kind for ACME", and the In stocks tile says "not counting ACME"; adding a holding with no price and nothing paid is refused at the price box; the lede is "8 funds and stocks in 4 accounts." with an outlined "+ Add a holding" in the hero, and the empty page says "The funds and stocks in each investment account. Type them in, or import the file your brokerage exports."
+ - [design:claude-b] Crypto never builds a tax answer on a missing number (review p6-crypto-no-cost, p6-crypto-empty-first-view): a coin added with "What you paid" left blank stays unknown, so 0.5 BTC at $60,000 now reads "Your crypto is worth $30,000" over "100% of your net worth: a large bet. What you paid is not typed yet, so the gain and the tax are not known.", the tax card says "Type what you paid for BTC to see the tax if you sold." and the coin's row has a "What you paid for them, in all" box with "Save what I paid" (green "Saved: you paid $25,000 for BTC."); with costs typed, one "Gained so far" tile; the empty page's first card is 23 words, the fund sentence moves into "Add a coin", "Its symbol, if another" shows only for "Another coin" (five boxes), and More on this says "Holdings". Coins saved earlier with a blank cost were stored at their worth and still read "+$0" until the cost is changed.
+diff --git a/modules/transactions/ledger/README.md b/modules/transactions/ledger/README.md
+index 660439e..2b557fc 100644
+--- a/modules/transactions/ledger/README.md
++++ b/modules/transactions/ledger/README.md
+@@ -558,4 +558,40 @@ out." under it (and, with a card whose file isn't in, "$300 of the spending went
+ end "From Nov 2025 to Feb 2026"; only the sides that are not zero are named (a category or "money out only" set: "you spent
+ $250."); more out than in: "... and spent $150 more than came in."; nothing matching: "No transactions match what is
+ showing.". Totals are whole dollars; a row is a single transaction and keeps its cents. The lines with no category are said
+-once on the first view, in the box under "Showing" with "File them in a few taps" (the tile no longer counts them).
++once on the first view (the tile no longer counts them): since uz-z13, in the totals card itself with the filled "File them
++in a few taps" (see below).
++
++## With a bank file in: answer first, a short edit, bank accounts only (usability batch uz, z13, 2026-11-26)
++Reviews p11-ledger-stack, p11-ledger-edit-accounts, p11-ledger-rows, j7-ledger-scope. Changes in view.js only; compute.js is
++untouched (its figures, `totalsWords` and `spanOf` are as before).
++- **Empty:** the hero's heading is the answer, "No transactions yet"; each lede, its buttons and (with an account) the outlined
++  "Add a transaction by hand" under the hero stay where they were.
++- **Order with lines:** (1) the totals card: the sentence, "Moves between your own accounts are left out.", then
++  "12 transactions have no category yet." (`uncategorisedAll`, said once, as the 2026-11-26 Ledger entry requires) with the
++  page's one filled button "File them in a few taps" (#/transactions/categorize) and the outlined "N not counted" beside it.
++  With every line filed the filled button is "See where the money went" (#/cashflow/spending). While the Category box is on
++  "Uncategorized" neither the count line nor its button is drawn (the old separate info notice is gone). (2) "Showing", as
++  before (owner, 2026-09-15). (3) The list. The form card shows only while a form is open or a green line waits.
++- **List foot:** "Show more (N left)", then outlined "Add a transaction by hand" (opens the form in its card and brings it into
++  view, as a row tap does; a half-typed new line is held, as before) and, when more than 20 rows show, one outlined "Back to
++  top" that scrolls to the totals card and changes nothing (2026-11-26 Glossary rule: one at the foot).
++- **Rows:** under a month header the grey line starts with `shortDate` ("10/27 · Travel"); with a month set (no header) the
++  full date as before. A transfer row says its category's words, "Transfer between my accounts" (a custom transfer kind: its
++  own label), never the lower-case "transfer". Account names show only with two or more accounts, as before.
++- **Editing a saved line opens short:** Category, then Who or what. Date, Which way, Amount and Account wait in the form's
++  fold, labelled "Date, amount, account and more", with Note, Comment, Tags, the split and "How this counts". ui.form never
++  folds a required box and opens its fold for any folded box that holds a value, so for a saved line Date and Amount are built
++  `required: false, more: true`, the form gets `moreHeld: false`, and `moreOpen: true` only when the line has a split, a mark,
++  a flag, a note, a comment or tags. Save refuses a blank Date ("Type the date it happened.") or a blank Amount ("Type the
++  amount.") at its box (ui.fieldError, which opens the fold); a typed $0.00 still saves. A new line keeps the old order, its
++  required boxes outside and "More details (optional)".
++- **Which accounts a line can belong to:** `accountChoices(plan, current)` (exported from view.js) = `bankFileAccounts(plan)`
++  from import/compute.js (checking, savings, cash, cards, and any account that already holds lines), plus the line's own
++  account if it is no longer in the plan ("An account no longer in the plan"), so a Save never moves a line. The 401(k), the
++  house, the mortgage and the car loan are not offered unless one holds lines.
++- **A new line's account (ug-g1 rule: never file under an account nobody picked or saw named):** `startAccount(plan,
++  { filter, named })` -> the account an arrival link named (`?add=` from the check-in), else the one "Showing" is set to, else
++  the only bank or card account (said under the box: "This goes to Chase checking, your only bank or card account.",
++  `onlyAccountWords`), else none: the box starts on "Pick the account" and Save is refused there with "Pick the account this
++  was paid from or into." (`pickAccountError`).
++- Tests: tests/uz-z13-ledger.test.mjs.
 diff --git a/modules/transactions/ledger/module.test.mjs b/modules/transactions/ledger/module.test.mjs
 index b388909..9a8a82c 100644
 --- a/modules/transactions/ledger/module.test.mjs
@@ -23,7 +107,7 @@ index b388909..9a8a82c 100644
    assert.ok(more.querySelectorAll("button").every((b) => /secondary/.test(b.getAttribute("class") ?? "")));
    // a purchase that is split opens with its parts on show, the Category box on the part that kept the rest
 diff --git a/modules/transactions/ledger/view.js b/modules/transactions/ledger/view.js
-index 8b44904..42d2e2a 100644
+index 8b44904..c4ac59f 100644
 --- a/modules/transactions/ledger/view.js
 +++ b/modules/transactions/ledger/view.js
 @@ -10,8 +10,9 @@
@@ -180,7 +264,7 @@ index 8b44904..42d2e2a 100644
      const isNew = !editing.id;
      // the box shows the size, the choice above it the way (a new line starts on Money out, the common case)
      const values = { ...editing, dir: isNew && editing.amount === null ? "out" : directionOf(editing.amount), amount: editing.amount === null || editing.amount === undefined ? null : Math.abs(Number(editing.amount)), tagsText: tagsOf(editing).join(", ") };
-@@ -201,10 +248,18 @@ export function render(root, ctx) {
+@@ -201,10 +248,20 @@ export function render(root, ctx) {
      const split = splitEditor(ctx, { parts: saved.parts, money2, labelOf, form: () => ledgerForm });
      const count = countEditor(ctx, { line: editing, money2, form: () => ledgerForm });
      const markWas = markOf(editing, plan.transactions), flagWas = !!editing.flag;
@@ -190,6 +274,8 @@ index 8b44904..42d2e2a 100644
        ui.h("h2", {}, isNew ? "New transaction" : `Edit: ${editing.payee}`),
        editing.rawPayee && editing.rawPayee !== editing.payee ? ui.h("p", { class: "muted small" }, `The bank wrote: ${editing.rawPayee}`) : null,
 -      (ledgerForm = ui.form(FIELDS(plan, editing, fmt.today(), who), values, (v) => {
++      // which line this is, since its date and amount wait in the fold (uz-z13)
++      isNew ? null : ui.h("p", { class: "muted small" }, `${money2(Math.abs(Number(editing.amount) || 0))}${Number(editing.amount) > 0 ? " in" : Number(editing.amount) < 0 ? " out" : ""} on ${fmt.date(editing.date)}.`),
 +      (ledgerForm = ui.form(FIELDS(plan, editing, fmt.today(), who, { isNew, start: isNew ? editing.start ?? null : null }), values, (v) => {
 +        // a saved line's Date and Amount wait in the fold, not required there: a blank one is refused at its box, which opens
 +        // the fold (a typed $0.00 still saves, as an imported $0.00 card check does)
@@ -200,7 +286,7 @@ index 8b44904..42d2e2a 100644
          if (isNew && !(Math.abs(Number(v.amount)) > 0)) {
            // the message goes right above the box, where the eyes are (at the top of the form it was off screen; under the box the
            // phone's keyboard covers it)
-@@ -267,7 +322,8 @@ export function render(root, ctx) {
+@@ -267,7 +324,8 @@ export function render(root, ctx) {
          }
          else store.update(write);
          editing = null;
@@ -210,7 +296,7 @@ index 8b44904..42d2e2a 100644
        isNew ? null : ui.h("p", { style: { marginTop: "12px" } }, ui.button("Delete this transaction", () => {
          // at once, with an Undo in the green line (p11-native-confirm): the line and the pair it was half of come back as they were
          const id = editing.id, payee = editing.payee || "The transaction", amt = Number(editing.amount);
-@@ -286,13 +342,28 @@ export function render(root, ctx) {
+@@ -286,13 +344,29 @@ export function render(root, ctx) {
      count.mount(ledgerForm);
    };
  
@@ -226,7 +312,8 @@ index 8b44904..42d2e2a 100644
 +  function openNew() {
 +    if (Date.now() - committedAt < 700 || holdHalf()) return;
 +    editing = newLine(); drawForm();
-+    if (d.total) formCard.scrollIntoView({ behavior: "smooth", block: "start" });
++    // its heading just under the top bar (ui.reveal knows the bar; a smooth scroll left "New transaction" under it)
++    if (d.total) { if (ui.reveal) ui.reveal(formCard, { block: "start" }); else formCard.scrollIntoView?.({ block: "start" }); }
 +  }
    const list = ui.h("div");
    const drawList = () => {
@@ -240,7 +327,7 @@ index 8b44904..42d2e2a 100644
      for (const t of d.rows) {
        const m = String(t.date).slice(0, 7);
        if (m !== lastMonth && !state.month) { items.push(ui.h("li", { class: "muted small", style: { minHeight: "auto", padding: "10px 0 2px", borderBottom: "0", fontWeight: "600" } }, d.months.find((x) => x.ym === m)?.label ?? m)); lastMonth = m; }
-@@ -300,28 +371,26 @@ export function render(root, ctx) {
+@@ -300,28 +374,26 @@ export function render(root, ctx) {
        if (rowBack?.id === t.id) { const n = ui.notice("ok", rowBack.text); items.push(ui.h("li", { class: "row-line" }, n)); rowBack = null; if (typeof document !== "undefined") ui.reveal?.(n, { block: "nearest" }); }
        items.push(ui.h("li", { role: "button", tabindex: "0", style: { cursor: "pointer" },
          onClick: () => {
@@ -268,7 +355,7 @@ index 8b44904..42d2e2a 100644
      }
      if (rowBack) { list.append(ui.notice("ok", rowBack.text)); rowBack = null; }   // the line came back outside these filters
 +    // the foot: Show more, then Add a transaction by hand and, under a long list, one Back to top (it scrolls, nothing more)
-+    const top = d.rows.length > 20 ? ui.button("Back to top", () => totalsHost.scrollIntoView?.({ behavior: "smooth", block: "start" }), { class: "secondary" }) : null;
++    const top = d.rows.length > 20 ? ui.button("Back to top", () => { if (ui.reveal) ui.reveal(totalsHost, { block: "start" }); else totalsHost.scrollIntoView?.({ block: "start" }); }, { class: "secondary" }) : null;
 +    const add = hasAccounts ? ui.button("Add a transaction by hand", openNew, { class: "secondary" }) : null;
      list.append(ui.card(null, ui.h("ul", { class: "page-list" }, items),
        d.hasMore ? ui.row(ui.button(`Show more (${d.matched - d.shown} left)`, () => { state.limit += 100; redraw(); }, { class: "secondary" })) : null,
@@ -489,3 +576,6 @@ index 0000000..ee683c8
 +  assert.match(n.text(), /First add your checking account or card/);
 +  assert.equal(buttons(n.root, "Add a transaction by hand").length, 0);
 +});
+-- 
+2.43.0
+
