@@ -79,3 +79,37 @@ After a filing's Undo, "<payee> is back on the list to file, and the rule is gon
 - A row's grey line (p11-cents-mixed, `groupWords(g, { money, date })` in compute.js): one transaction is a single line, so
   cents and its day ("-$36.32 on 10/4/2026"); two or more a total in whole dollars and their span ("-$106 in total ·
   5/14/2026 to 9/17/2026").
+
+## Sure or a guess, the bulk, pay, every Undo kept, a wrong import taken back (usability job va/a3, 2026-12-08)
+Findings p11-categorize-bulk, j7-file-all-count, j7-select-files-at-once, j7-payroll-no-suggestion, j7-import-no-undo,
+j7-rule-invisible, j7-next-drift.
+- **Sure or a guess.** compute.js marks a suggestion `sure: true` when it comes from a rule ("a rule matches") or from
+  earlier filings of the same payee ("2 earlier were filed there"); the shop, move and pay guesses keep `guess: true`, and the
+  AI's are guesses too. A sure row's pill reads "suggested: Groceries" (accent); a guess "a guess: Transport" (plain pill,
+  `pillWords`). The grey reason under it stays.
+- **The bulk.** The one filled button stands in the first card under "N of M filed so far." With one or more sure payees it
+  reads "File the 2 sure ones (7 transactions)" and files only those; with none but guesses "File the 3 guesses (5
+  transactions)" and files every guess (`bulkWords`). Each guess keeps its own outlined File. Green line: `filedAllSaid`
+  ("Filed 7 transactions from 2 payees. ... Change any on the Ledger."); `filedAllWords` (it said "the Transactions page", a
+  title no page has) stays exported, unchanged, for any reader. "Ask the AI to suggest" stays in the second card, outlined
+  whenever the bulk shows.
+- **Pay from a job** (`payGuess(raw, plan, isIn = true)`): a money-in payee whose words (payeeWords, whole words) hold
+  "payroll", "salary", "paycheck", "direct dep" / "direct deposit" or "dir dep" gets `{ category: "income-salary", label,
+  why: "it looks like pay from a job", guess: true }`, only while the plan's category list (categoriesOf) has income-salary.
+  Tried after transferGuess and before shopGuess; money out ("PAYROLL REFUND" -20) never. Rule of thumb only: no source
+  beyond the words US banks print on a payroll deposit (ACH "PAYROLL", "DIR DEP").
+- **Every filing keeps its Undo while you stay on the page.** apply() and applyAll() use ui.removeWithUndo (name: the payee,
+  or "3 payees"; text: filedWords / filedAllSaid; back: filedBackWords). A second filing while the first Undo is unused takes
+  it along ("... Undo also puts back Corner Market."); one Undo puts both payees and both rules back. The line stands where
+  the row stood.
+- **The rule is seen.** A filing that writes a rule carries a quiet "See your rules ›" (#/transactions/rules) on its line.
+- **A wrong import taken back.** `say(text, { importId, fileName, added })` (Import passes it; `say(text)` is as before): the
+  "Added 10 transactions from chase-checking.csv." line carries an Undo that runs import/compute.js removeImport inside
+  ui.undoable on this page, then says `takenBackWords`: "The 10 transactions from chase-checking.csv are out again; you can
+  import the file again." The Undo goes with the next change (trade-off e1-G2); Past imports' Remove stays the lasting way.
+- **The way back to the check-in.** The page reads ctx.route.query: opened with from=review&review=YYYY-MM, its links ("See
+  where the money went", "See your rules ›", "Import a bank file") carry the same two keys.
+- The empty page's hero reads "No transactions to file yet" over "Once a bank file is in, this page lists the transactions
+  with no category, grouped by payee, so you can file dozens in a few taps."
+Tests: tests/va-a3-categorize-sure-undo.test.mjs. Older digests of compute() (rules/module.test.mjs gap #42) take the sure
+flag and the pay guess back out first (tests/va-a3-words-back.mjs).

@@ -218,6 +218,7 @@ async function invarianceDigests() {
   const { prepareImport } = await import("../import/compute.js");
   const cat = await import("../categorize/compute.js");
   const ai = await import("../../ai/categorizer/compute.js");
+  const { a3Back } = await import("../../../tests/va-a3-words-back.mjs");   // (va/a3: Categorize's sure flag and pay guess, added on purpose, taken out before the digest)
   const dig = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("base64url").slice(0, 22);
   const out = {};
   for (const { name, plan: q, csvs, ids, spend } of await invariancePlans()) {
@@ -228,7 +229,7 @@ async function invarianceDigests() {
     const choices = ai.groupsFor(q, "open").slice(0, 6).map((g, k) => ({ key: g.key, ids: g.ids, rawPayee: g.rawPayee, category: spend[k % spend.length] }));
     let n = 0;
     const filed = ai.applyChoices(draft, choices, { uid: () => `u${++n}`, today: "2026-11-15" });
-    out[name] = dig({ compute: compute(q), run: applyRules(q.rules, txs), forced: applyRules(q.rules, txs, { force: true }), fits, imports, categorize: cat.compute(q), filed, rules: draft.rules, lines: draft.transactions.map((t) => [t.payee, t.rawPayee, t.category]) });
+    out[name] = dig({ compute: compute(q), run: applyRules(q.rules, txs), forced: applyRules(q.rules, txs, { force: true }), fits, imports, categorize: a3Back(cat.compute(q)), filed, rules: draft.rules, lines: draft.transactions.map((t) => [t.payee, t.rawPayee, t.category]) });
   }
   return out;
 }

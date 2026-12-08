@@ -8,10 +8,10 @@
 // guess), and the Import button off until one is (ug/g1, p11-import-account-guess).
 // A Quicken QIF file and a European bank's CAMT.053 statement (item 43, 2026-11-14) are read by compute.js into the same shape
 // and shown in the same preview (isStatement, prepareStatement); their notes sit in "See the lines".
-import { compute, prepareImport, importRecord, looksLikeBankFile, isStatement, prepareStatement, decodeFile, setBalanceFromFile, canUndoBalance, undoBalance, safeFileName, OFX_A, columnChanges, profileFor, undoCategories, addKindFor, formatSaid, formatNotes, goneWords, categoryLine, tidyName, plainName, fileAccountsWords, pickFirstWords, bankFileAccounts, guessFileAccount, guessWords, pickAccountWords, pickAccountLabel } from "./compute.js";
+import { compute, prepareImport, importRecord, looksLikeBankFile, isStatement, prepareStatement, decodeFile, setBalanceFromFile, canUndoBalance, safeFileName, OFX_A, columnChanges, profileFor, addKindFor, formatSaid, formatNotes, goneWords, categoryLine, tidyName, plainName, fileAccountsWords, pickFirstWords, bankFileAccounts, guessFileAccount, guessWords, pickAccountWords, pickAccountLabel, removeImport } from "./compute.js";
 import { categoriesOf } from "../categories/compute.js";
 import { txKey, monthLabel, shortDate, isQuietImport } from "../ledger/compute.js";
-import { say as sayOnCategorize } from "../categorize/view.js";
+import { say as sayOnCategorize, takenBackWords } from "../categorize/view.js";
 import { parsePositions } from "../../investments/holdings/compute.js";
 import { ownMoney, rateMoney, currencyName, shareWords } from "../../balance/net-worth/worked.js";
 
@@ -51,6 +51,13 @@ export function render(root, ctx) {
   // opened from the Monthly review's "Bring in the Visa file" (?accountId=a-visa): that account, as if picked by hand, so a
   // file laid out like another account's only warns instead of switching the box (2026-11-02)
   const qa = ctx.route?.query?.accountId ?? "";
+  // opened from a step of the check-in (?from=review&review=YYYY-MM): Categorize, where an import lands, keeps that way back (va-a3)
+  const backQuery = () => { const q = ctx.route?.query ?? {}; return q.from === "review" ? { from: "review", ...(q.review ? { review: q.review } : {}) } : {}; };
+  // the Undo on a line that says a file was just added: its lines, its record and the categories it brought taken out again
+  const takeBackOpts = ({ importId, fileName, added }) => { let used = false; return {
+    undo: () => { if (used) return { done: 0, kept: 0 }; used = true; return ui.undoable(store, (p) => { removeImport(p, importId); }) ? { done: 1, kept: 0 } : { done: 0, kept: 1 }; },
+    undone: (r) => { pending = ["ok", ui.undoneWords(r, takenBackWords(added, fileName))]; },
+  }; };
   const asked = d.accounts.some((a) => a.id === qa) ? qa : "";
   // a CSV's account box: the accounts a bank file can belong to (compute.js bankFileAccounts: checking, savings, cash and
   // cards, and any account that holds lines), and the one the page was opened for. Nothing starts picked unless it is the
@@ -306,18 +313,19 @@ export function render(root, ctx) {
       const from = name === "pasted text" ? "the pasted text" : name;
       if (!app) {
         // said on the page it lands on (stress test T4)
-        sayOnCategorize(`Added ${added} transaction${added === 1 ? "" : "s"} from ${from}.${needCat ? " Now give them a category." : ""}`);
-        ctx.go("transactions", "categorize");
+        sayOnCategorize(`Added ${added} transaction${added === 1 ? "" : "s"} from ${from}.${needCat ? " Now give them a category." : ""}`, { importId, fileName: from, added });
+        ctx.go("transactions", "categorize", [], backQuery());
         return;
       }
       // another app's file: the next of its accounts is brought in here, the file kept for it (gap #33)
       if (others.length) {
         held = { text, fileName: name, shown, done: [...done, fa], next: others[0].name, acctFor: { ...acctFor }, catChoices: cats, at: Date.now() };
-        pending = ["ok", formatSaid({ added, kept, app, from, to: nameOf(acct), next: { ...others[0], name: tidyName(others[0].name) } })];
+        // with its Undo here, on Import (va-a3): the file's lines for this account taken out again, as Past imports' Remove does
+        pending = ["ok", formatSaid({ added, kept, app, from, to: nameOf(acct), next: { ...others[0], name: tidyName(others[0].name) } }), takeBackOpts({ importId, fileName: from, added })];
         return;
       }
-      sayOnCategorize(formatSaid({ added, kept, app, from, to: nameOf(acct), needCat }));
-      ctx.go("transactions", "categorize");
+      sayOnCategorize(formatSaid({ added, kept, app, from, to: nameOf(acct), needCat }), { importId, fileName: from, added });
+      ctx.go("transactions", "categorize", [], backQuery());
     }, worse ? { class: "secondary" } : {})) : null;
     // where the file starts and stops: a month it cuts is only partly in your spending and budget pages
     // with days missing before the file (the warning below says which), only the month it stops in is still said here (2026-11-02)
@@ -554,8 +562,8 @@ export function render(root, ctx) {
           p.imports.push(importRecord(now, { id: importId, at: when, accountId: acct, fileName: name, balance: undo }));
           for (const r of p.rules ?? []) r.hits = (r.hits ?? 0) + (now.ruleHits[r.id] ?? 0);
         });
-        sayOnCategorize(`Added ${many(added)} from ${name === "pasted text" ? "the pasted text" : shown} to ${acctName}.${balanced ? ` The balance of ${acctName} is now ${owed(balanced.amount)} as of ${fmt.date(balanced.date)}.` : ""}${others.length ? ` The file also holds ${others.join(" and ")}: choose it again on Import to bring that in.` : ""}${needCat ? " Now give them a category." : ""}`);
-        ctx.go("transactions", "categorize");
+        sayOnCategorize(`Added ${many(added)} from ${name === "pasted text" ? "the pasted text" : shown} to ${acctName}.${balanced ? ` The balance of ${acctName} is now ${owed(balanced.amount)} as of ${fmt.date(balanced.date)}.` : ""}${others.length ? ` The file also holds ${others.join(" and ")}: choose it again on Import to bring that in.` : ""}${needCat ? " Now give them a category." : ""}`, { importId, fileName: name === "pasted text" ? "the pasted text" : shown, added });
+        ctx.go("transactions", "categorize", [], backQuery());
       }));
       importBtn.style.marginTop = "8px";
       previewHost.append(importBtn);
@@ -619,7 +627,7 @@ export function render(root, ctx) {
           // back); its Undo brings the file, its lines, the balance and the categories it added back as they were
           // (ui.removeWithUndo: a second file taken out right after keeps the first one's Undo too: e1-P2)
           let gone = [];
-          const said = ui.removeWithUndo(store, (p) => { undoBalance(p, im); p.transactions = (p.transactions ?? []).filter((t) => t.importId !== im.id); p.imports = (p.imports ?? []).filter((x) => x.id !== im.id); gone = undoCategories(p, im); },
+          const said = ui.removeWithUndo(store, (p) => { gone = removeImport(p, im.id).gone; },
             im.added ? im.fileName || "that import" : "those days", { at: i,
               text: (im.added ? `Removed the ${im.added} transaction${im.added === 1 ? "" : "s"} from ${im.fileName || "that import"}.${back ? ` ${acctName(im.accountId)}'s balance is back to ${moneyOf(im.accountId, back.was)}.` : kept}` : "Those days are no longer counted as checked."),
               back: im.added ? `${im.fileName || "That import"} is back, with its ${im.added} transaction${im.added === 1 ? "" : "s"}.` : "Those days are counted as checked again." });

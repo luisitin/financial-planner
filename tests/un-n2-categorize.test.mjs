@@ -36,7 +36,9 @@ test("Categorize on the page: one filled button; each row's button is outlined a
   const { root, saved } = await draw(p);
   const sug = categorize(migrate(structuredClone(p))).groups.filter((g) => g.suggestion).length;
   assert.ok(sug >= 1);
-  assert.deepEqual(filled(root).map(textOf), [`File all ${sug} suggested`]);
+  // (va/a3, j7-file-all-count: the bulk files the sure payees and counts them and their lines; it said "File all N suggested")
+  const sure = categorize(migrate(structuredClone(p))).groups.filter((g) => g.suggestion?.sure), lines = sure.reduce((s, g) => s + g.count, 0);
+  assert.deepEqual(filled(root).map(textOf), [`File the ${sure.length} sure one${sure.length === 1 ? "" : "s"} (${lines} transaction${lines === 1 ? "" : "s"})`]);
   const rows = root.querySelectorAll("button").filter((b) => textOf(b) === "File");
   assert.equal(rows.length, sug);
   assert.ok(rows.every((b) => /secondary/.test(b.getAttribute("class")) && /^File .+ under .+/.test(b.getAttribute("aria-label"))));

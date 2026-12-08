@@ -55,7 +55,8 @@ test("a first bank file: well-known shops and moves between your own accounts co
   assert.equal(by["Online Transfer to SAV 1234"].category, "transfer");
   assert.equal(by["CHASE CREDIT CRD AUTOPAY"].category, "transfer");
   assert.equal(by["SHELLEY JONES"], null, "whole words only");
-  assert.equal(by["ACME CORP PAYROLL"], null);
+  // (va/a3, j7-payroll-no-suggestion: pay from a job is a guess now, marked as one; it was null)
+  assert.equal(by["ACME CORP PAYROLL"].category, "income-salary"); assert.equal(by["ACME CORP PAYROLL"].guess, true);
   assert.equal(shopGuess("NETFLIX.COM"), "subscriptions");
   p.accounts = p.accounts.filter((a) => a.type === "checking");
   assert.equal(compute(p).groups.find((g) => g.rawPayee === "CHASE CREDIT CRD AUTOPAY").suggestion, null, "no card in the plan: not called a transfer");

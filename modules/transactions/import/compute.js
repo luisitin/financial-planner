@@ -778,6 +778,23 @@ export function undoBalance(draft, im) {
 }
 
 /**
+ * Take one import back out of the plan (a draft inside store.update): the balance it set put back while the account still
+ * holds it, its lines, its record and the categories it added that nothing else uses. The same steps, in the same order, as
+ * Past imports' Remove, which calls this; Categorize's Undo on "Added 10 transactions ..." calls it too (va-a3).
+ * -> { removed: the number of lines taken out, gone: the categories taken out (undoCategories) }; nothing on file: { 0, [] }.
+ */
+export function removeImport(draft, importId) {
+  const im = (draft.imports ?? []).find((x) => x.id === importId);
+  if (!im) return { removed: 0, gone: [] };
+  undoBalance(draft, im);
+  const was = (draft.transactions ?? []).length;
+  draft.transactions = (draft.transactions ?? []).filter((t) => t.importId !== im.id);
+  draft.imports = (draft.imports ?? []).filter((x) => x.id !== im.id);
+  const gone = undoCategories(draft, im);
+  return { removed: was - draft.transactions.length, gone };
+}
+
+/**
  * A file name with account numbers taken out: every run of 6 or more digits, counting dashes, dots and spaces between
  * them ("0040-2899-64_activity.qfx" -> "XXXX_activity.qfx"; a date in the name goes too), then the account's last 4 with
  * any digits before them ("Chase1234_Activity.QFX" -> "ChaseXXXX_Activity.QFX").

@@ -47,8 +47,23 @@ export function transferGuess(raw, plan, isIn, { onCard = false } = {}) {
 }
 
 /**
+ * Pay from a job coming in (j7-payroll-no-suggestion): a money-in line whose words hold "payroll", "direct dep", "dir dep",
+ * "salary" or "paycheck" is a guess of Pay from a job, when the plan's category list has it. Money out ("PAYROLL REFUND"
+ * paid back) is never pay. -> { category, label, why, guess: true } | null
+ */
+export function payGuess(raw, plan, isIn = true) {
+  if (!isIn) return null;
+  if (!categoriesOf(plan).some((c) => c.id === "income-salary")) return null;
+  const line = ` ${payeeWords(raw)} `;
+  // whole words, as shopGuess: "PAYROLLX" is not pay; "DIRECT DEPOSIT" is
+  if (!/ (payroll|salary|paycheck|direct dep(osit)?|dir dep) /.test(line)) return null;
+  return { category: "income-salary", label: categoryLabel(plan, "income-salary"), why: "it looks like pay from a job", guess: true };
+}
+
+/**
  * compute(plan) -> {
- *   groups: [{ key, payee, rawPayee, count, total, ids: [txId], first, last, suggestion: { category, label, why } | null }],
+ *   groups: [{ key, payee, rawPayee, count, total, ids: [txId], first, last, suggestion: { category, label, why, sure? | guess? } | null }],
+ *     (sure: true when it comes from a rule or from earlier filings; guess: true when it is read from the line itself)
  *   uncategorised, total, done (categorised count), share (done / total),
  *   flagged?: [{ id, date, payee, amount, note, accountId, categoryLabel, mark }]   the lines flagged to look at later (gap
  *     #32; ledger flagged), newest first; the key is absent when none is flagged
@@ -83,11 +98,12 @@ export function compute(plan) {
     const sample = open.find((t) => t.id === g.ids[0]);
     const rule = rules.find((r) => matchRule(r, sample));
     let suggestion = null;
-    if (rule) suggestion = { category: rule.category, label: categoryLabel(plan, rule.category), why: "a rule matches" };
-    else if (known.has(g.key)) { const c = Object.entries(known.get(g.key).counts).sort((a, b) => b[1] - a[1])[0]; suggestion = { category: c[0], label: categoryLabel(plan, c[0]), why: `${c[1]} earlier ${c[1] === 1 ? "one was" : "were"} filed there` }; }
+    if (rule) suggestion = { category: rule.category, label: categoryLabel(plan, rule.category), why: "a rule matches", sure: true };
+    else if (known.has(g.key)) { const c = Object.entries(known.get(g.key).counts).sort((a, b) => b[1] - a[1])[0]; suggestion = { category: c[0], label: categoryLabel(plan, c[0]), why: `${c[1]} earlier ${c[1] === 1 ? "one was" : "were"} filed there`, sure: true }; }
     // a guess from the line itself when nothing in the plan says: money moved between your own accounts, a well-known shop
     const onCard = g.ids.every((id) => isCardAccount(acctOf.get(txOf.get(id)?.accountId)));
     if (!suggestion && transferGuess(g.rawPayee, plan, g.total >= 0, { onCard })) suggestion = { category: "transfer", label: categoryLabel(plan, "transfer"), why: onCard && g.total >= 0 ? "it looks like a payment to the card from your other accounts" : "it looks like money moved between your own accounts", guess: true };
+    if (!suggestion && g.total >= 0) suggestion = payGuess(g.rawPayee, plan, true);
     if (!suggestion && g.total < 0) { const c = shopGuess(g.rawPayee); if (c) suggestion = { category: c, label: categoryLabel(plan, c), why: "usual for this kind of business", guess: true }; }
     return { ...g, suggestion, in: g.total >= 0 };
   }).sort((a, b) => b.count - a.count || Math.abs(b.total) - Math.abs(a.total));
