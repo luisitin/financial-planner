@@ -43,7 +43,7 @@ export function render(root, ctx) {
   // out of the totals waits for none: gap #32), one line on what the list is for, and the one filled next step
   const shown = d.categories.filter((c) => !c.hidden).length;
   const n = d.total ? computeCategorize(plan).uncategorised : 0;
-  const headline = !d.total ? `${shown} categories, ready for your first bank file`
+  const headline = !d.total ? `${shown} ${shown === 1 ? "category" : "categories"}, ready for your first bank file`
     : n ? `${n} of your ${d.total} transactions ${n === 1 ? "has" : "have"} no category yet` : `All ${d.total} transactions have a category`;
   const [goLabel, goHref] = !d.total ? ["Import a bank file", "#/transactions/import"] : n ? ["File what is not sorted ›", "#/transactions/categorize"] : ["See where the money went", "#/cashflow/spending"];
   root.append(ui.h("section", { class: "card accent hero" },
